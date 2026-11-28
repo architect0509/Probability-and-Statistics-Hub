@@ -262,7 +262,7 @@ const EVENTS_FUN = [
       { t: '20골드에 산다', run: () => evEnd('godric', '「탁월한 안목이야!」 고드릭이 신나서 사라진다.\n손바닥 위의 「드래곤 비늘」을 본다. 뒷면에 「강가 조약돌」이라고 적혀 있다.', { gold: -20, item: 'pebble' }, 'happy') },
       { t: '「저는 드래곤을 만 마리 잡았는데요」', run: () => evEnd('godric', '고드릭이 눈을 크게 뜬다. 「…형님!」\n그날 이후 고드릭은 당신을 형님이라 부른다. 빵도 하나 얻었다.', { item: 'bread', aff: 2 }) }] })) },
   // 비둘기 왕의 행차
-  { w: 1, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['구구구구—', '구구구구구구!!', '(파닥파닥)'], () => ({ who: 'pigeon', mood: 'neutral',
+  { w: 0.25, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['구구구구—', '구구구구구구!!', '(파닥파닥)'], () => ({ who: 'pigeon', mood: 'neutral',
     desc: '비둘기 수십 마리가 줄지어 행진한다. 맨 앞에는 작은 왕관을 쓴 비둘기.\n행렬이 당신 앞에 멈춘다. 왕관 비둘기가 날개로 당신 가방을 가리킨다. 통행세를 내라는 것 같다.',
     choices: [
       { t: '빵 부스러기를 바친다', run: () => S.items.bread > 0 ? evEnd('pigeon', '「구우~」 비둘기 왕이 만족스럽게 고개를 끄덕인다. 신하 비둘기들이 반짝이는 동전을 하나씩 물어다 준다.', { take: 'bread', gold: 14, aff: 2 }) : evEnd('pigeon', '가방을 뒤졌지만 빵이 없다. 비둘기 왕이 실망한 눈으로 보더니, 당신 머리 위를 의미심장하게 날아 지나갔다.\n…어깨가 축축하다.', { hp: -1 }) },

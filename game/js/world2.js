@@ -730,7 +730,7 @@ const EVENTS = [
     { t: '돌격 자세를 고쳐 준다', tag: '힘 11', run: () => { const r = check('힘', 11); return Object.assign(npcTurn('leon', r.ok ? '「무게중심을 낮추라… 오! 진짜 덜 넘어져요!」' : '시범을 보이다 당신이 또 넘어졌다. 철푸덕.'), { roll: r.line, fx: applyFx(r.ok ? { aff: 2, status: { 고양: 2 } } : { hp: -1 }, 'leon') }); } },
     { t: '엉덩이를 문지르며 자리를 뜬다', run: () => null }] })) },
   // 비둘기 공습
-  { w: 2, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['푸드드드득!', '철퍽!!', '…?'], () => ({ who: 'pigeon', mood: 'neutral', desc: '하늘에서 비둘기 떼가 지나갔다. 그리고 무언가가 어깨에 철퍽 떨어졌다.\n…동전이다. 피존 2세가 위에서 내려다본다. 「구구. 세금 환급.」', choices: [
+  { w: 0.4, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['푸드드드득!', '철퍽!!', '…?'], () => ({ who: 'pigeon', mood: 'neutral', desc: '하늘에서 비둘기 떼가 지나갔다. 그리고 무언가가 어깨에 철퍽 떨어졌다.\n…동전이다. 피존 2세가 위에서 내려다본다. 「구구. 세금 환급.」', choices: [
     { t: '고맙다고 인사한다', run: () => Object.assign(npcTurn('pigeon', '「구구. 기대도수만큼만 준 거요.」'), { fx: applyFx({ gold: 4 }) }) },
     { t: '하늘을 다시 올려다본다', tag: '운 12', run: () => { const r = check('운', 12); return Object.assign(simple('하늘', 'sign', r.ok ? '두 번째 동전이 떨어진다. 짤랑!' : '두 번째로 떨어진 건… 동전이 아니었다.'), { roll: r.line, fx: applyFx(r.ok ? { gold: 6 } : { status: { 피로: 2 } }) }); } },
     { t: '못 본 척 걷는다', run: () => null }] }), 4) },
@@ -850,11 +850,11 @@ function maybeQuizEncounter() {
   if (S.qzSteps < S.qzNext * (dun ? .7 : 1)) return false;
   S.qzSteps = 0; S.qzNext = f[0] + (Math.random() * (f[1] - f[0]) | 0);
   const dinfo = DUNGEON_INFO[MAP.id];
-  const who = dun ? 'skelly' : MAP.theme === 'interior' ? 'toby' : 'pigeon';
+  const who = dun ? 'skelly' : (MAP.theme === 'interior' || Math.random() < .8) ? 'toby' : 'pigeon'; // 비둘기는 가끔만
   const intro = who === 'pigeon' ? '푸드덕! 피존 2세가 머리 위로 날아와 쪽지를 떨어뜨린다. 「구구. 돌발 퀴즈. 맞히면 사례하겠소.」' : who === 'skelly' ? '덜그럭덜그럭! 어둠 속에서 스켈리가 튀어나온다. 「깜짝 퀴즈! 300년 동안 이것만 기다렸어!」' : '「저, 저기요!」 견습생 토비가 숨을 헐떡이며 달려온다. 「스승님 숙제인데요, 같이 풀어 주실래요?」';
   onoma(who === 'pigeon' ? '푸드덕!' : who === 'skelly' ? '덜그럭!' : '헉헉!', { size: 30, color: '#9fe8ff' });
   S.qStreak = S.qStreak || 0;
-  openTurn(quizTurn({ who, ch: dinfo ? dinfo.ch : 0, head: `<b>❓ 돌발 퀴즈</b> · 연속 정답 ${S.qStreak}\n${intro}`, after: (ok, q) => {
+  openTurn(quizTurn({ who, casual: true, ch: dinfo ? dinfo.ch : 0, head: `<b>❓ 돌발 퀴즈</b> · 연속 정답 ${S.qStreak}\n${intro}`, after: (ok, q) => {
     let fx;
     if (ok) { S.qStreak++; fx = applyFx({ gold: 4 + (Math.random() * 6 | 0), focus: S.qStreak % 3 === 0 ? 1 : 0 }); if (S.qStreak % 5 === 0) fx = fx.concat(applyFx({ item: 'potion' })); }
     else { S.qStreak = 0; fx = applyFx(dun ? { hp: -1 } : {}); }

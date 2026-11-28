@@ -162,6 +162,9 @@ function openTurn(turn) {
   const prevDesc = curTurn && dlgOpen ? curTurn.desc || '' : null;
   curTurn = turn; dlgOpen = true; clearHeld();
   const d = $('#dlg'); d.classList.add('open');
+  // 그냥 넘어가면 안 되는 장면: 닫기(✕) · Esc · 「자리를 뜬다」를 숨긴다
+  turn._lock = !!(turn.noClose || turn.isDeath || (turn.isQuiz && !turn.casual) || turn.title === '성장' || /class="bossbar"/.test(turn.desc || ''));
+  { const cb = $('#dlg-close'); if (cb) cb.style.display = turn._lock ? 'none' : ''; }
   // 초상화
   const pt = $('#dlg-portrait');
   if (turn.who && NPCS[turn.who]) {
@@ -196,7 +199,7 @@ function openTurn(turn) {
   $('#dlg-status').innerHTML = statusHTML();
   // 선택지 3개
   const ch = (turn.choices || []).slice(0, 3);
-  while (ch.length < 3) ch.push({ t: '자리를 뜬다', tag: '', run: () => null });
+  while (ch.length < 3 && !turn._lock) ch.push({ t: '자리를 뜬다', tag: '', run: () => null });
   const box = $('#dlg-choices'); box.innerHTML = '';
   ch.forEach((c, i) => {
     const b = document.createElement('button');
@@ -351,7 +354,7 @@ function quizTurn(o) {
     return res;
   };
   return {
-    isQuiz: true,
+    isQuiz: true, casual: !!o.casual,
     who: o.who, obj: o.obj, title: o.title, sub: o.sub,
     help: { q, o },
     desc: `${head}<div class="quiz"><span class="qch">${q.ch}장</span> ${esc(q.q).replace(/\n/g, '<br>')}</div>${o.hint ? `<div class="hint">💡 힌트: ${esc(o.hint)}</div>` : ''}${o.showF ? formulaHTML(q) : ''}${o.peeked ? solutionHTML(q, false) : ''}`,
@@ -1534,7 +1537,7 @@ function onKey(e) {
   if (dlgOpen) {
     if (inInput) { if (e.key === 'Enter') submitFree(); if (e.key === 'Escape') document.activeElement.blur(); return; }
     if (['1', '2', '3'].includes(e.key)) pick(+e.key - 1);
-    if (e.key === 'Escape') closeDlg();
+    if (e.key === 'Escape' && !(curTurn && curTurn._lock)) closeDlg();
     if (e.key === 'Enter' || e.key === ' ') { const t = $('#dlg-desc .typing'); if (t && t._finish) { t._finish(); e.preventDefault(); } }
     return;
   }

@@ -12,7 +12,8 @@ const DIARY_KIND = {
   C: { n: '카드', c: 'dk-c' },
   E: { n: '쉬운 설명', c: 'dk-e' },
   D: { n: '칙령', c: 'dk-d' },
-  G: { n: '낱말', c: 'dk-g' }
+  G: { n: '낱말', c: 'dk-g' },
+  R: { n: '기록', c: 'dk-r' }
 };
 let DIARY_VIEW = { tab: 'all', open: null };
 
@@ -47,6 +48,7 @@ function diaryScan(old) {
   Object.keys(S.read || {}).forEach(id => { if (LESSONS[id]) dyAdd('L:' + id, 'L', null, old); });
   if (typeof CARDS !== 'undefined') Object.keys(S.cards || {}).forEach(id => { if (CARDS.find(c => c.id === id)) dyAdd('C:' + id, 'C', null, old); });
   if (typeof EASY !== 'undefined') Object.keys(S.easyDone || {}).forEach(t => { if (EASY.find(e => e.t === t)) dyAdd('E:' + t, 'E', null, old); });
+  if (typeof LORE_BY !== 'undefined') Object.keys(S.lore || {}).forEach(id => { if (LORE_BY[id]) dyAdd('R:' + id, 'R', null, old); });
   if (old) Object.keys(S.solvedQ || {}).forEach(id => { const q = QUIZ.find(x => x.id === id); if (q) dyAdd('Q:' + id, 'Q', dyQuizSnap(q), true); });
 }
 function dyQuizSnap(q) {
@@ -71,6 +73,7 @@ function dyTopic(e) {
   if (e.kind === 'E') return [e.k.slice(2), ''];
   if (e.kind === 'D') return [e.snap ? e.snap.n : '?', ''];
   if (e.kind === 'G') return [e.snap ? e.snap.t.split(' (')[0] : '?', ''];
+  if (e.kind === 'R') { const b = typeof LORE_BY !== 'undefined' && LORE_BY[e.k.slice(2)]; return b ? [b.t, b.kind] : ['?', '']; }
   if (e.kind === 'Q') { const t = e.snap ? e.snap.q.replace(/\s+/g, ' ') : '?'; return [t.length > 26 ? t.slice(0, 26) + '…' : t, '']; }
   return ['?', ''];
 }
@@ -80,6 +83,7 @@ const DY_FEEL = {
   C: ['예시가 너무 이상해서 오히려 안 잊힐 듯.', '카드 컬렉션이 늘어난다 히히.', '가방에 잘 넣어 뒀다.'],
   E: ['이지 쌤 설명 들으니까 바로 이해됨 ㅋㅋ', '비유가 좀 더럽지만 기억에 남는다…', '어디서 나타나시는 거지?'],
   D: ['왕실 서기는 매일 새벽에 일어나나 보다.', '주문처럼 외워 두자.'],
+  R: ['읽고 나서 한참 그 자리에 서 있었다.', '이 도시가 늘 웃는 이유를 조금 알 것 같다.', '…아무한테도 말 못 하겠다.', '오늘따라 분수 소리가 다르게 들린다.', '내일 왕녀님 얼굴을 똑바로 볼 수 있을까.'],
   G: ['모르는 말은 바로바로 찾아보기!', '밑줄 친 말 눌러 보길 잘했다.', '이제 이 말 나오면 안 쫄 듯.']
 };
 function dySentence(e) {
@@ -95,6 +99,7 @@ function dySentence(e) {
   if (e.kind === 'E') return `이지 쌤이 갑자기 뛰어와서 「${t}」${을를(t)} 쉽게 설명해 줬다.`;
   if (e.kind === 'D') return `광장 벽보에 붙은 칙령 「${t}」${을를(t)} 읽었다.`;
   if (e.kind === 'G') return `「${t}」${이라는(t)} 말이 무슨 뜻인지 알게 되었다.`;
+  if (e.kind === 'R') { const k = dyTopic(e)[1]; return k === 'mural' ? `벽에 남은 그림 「${t}」${을를(t)} 오래 보았다.` : k === 'carving' ? `돌에 새겨진 글 「${t}」${을를(t)} 읽었다.` : `「${t}」${을를(t)} 주워 읽었다.`; }
   return t;
 }
 const DY_WEATHER = ['맑음', '구름 조금', '흐림', '비 조금', '바람 붊', '별이 많음', '쌀쌀함'];
@@ -160,6 +165,7 @@ function renderDiaryDetail(body) {
   if (e.kind === 'C') { const c = CARDS.find(x => x.id === e.k.slice(2)); inner = c && typeof cardBodyHTML === 'function' ? cardBodyHTML(c) : ''; }
   if (e.kind === 'E') { const x = EASY.find(z => z.t === e.k.slice(2)); inner = x ? `<div class="dy-easy">${dyEsc(x.x).replace(/\n/g, '<br>')}</div>` : ''; }
   if (e.kind === 'D' && e.snap) inner = `<div class="lesson decree-f"><b>${dyEsc(e.snap.n)}</b> <small>(${e.snap.ch}장)</small><br><span class="big-f">${dyEsc(e.snap.f)}</span></div><div class="dy-easy">${dyEsc(e.snap.lore)}</div>`;
+  if (e.kind === 'R' && typeof LORE_BY !== 'undefined' && LORE_BY[e.k.slice(2)]) { const b = LORE_BY[e.k.slice(2)]; inner = loreDocHTML(b) + (loreCount() === LORE_BITS.length && b.no === LORE_BITS.length ? `<div class="lore-doc lore-end"><div class="lore-h">벨레스타의 그늘 · 전부</div><div class="lore-x">${esc(LORE_END).replace(/\n/g, '<br>')}</div></div>` : ''); }
   if (e.kind === 'G' && e.snap) inner = `<div class="dy-gloss"><b>${e.snap.t}</b><div class="gt-d">${e.snap.d}</div><div class="gt-e"><b>예시</b> ${e.snap.e}</div></div>`;
   const prev = D.log.indexOf(e) - 1, next = D.log.indexOf(e) + 1;
   body.innerHTML = `<div class="dy-book dy-detail">

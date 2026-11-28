@@ -749,3 +749,23 @@
 
 .dz-note { margin: 8px 0 0; font-size: 11.5px; color: #a08a6a; }
 .dz-stage img#dz-img { height: auto; width: auto; max-width: none; }
+
+/* =========================================================================
+ * 벨레스타의 그늘 (lore.js) — 바랜 종이 · 돌 · 벽화
+ * ========================================================================= */
+.lore-in { display: block; color: #6a5a4a; font-size: 13px; margin-bottom: 6px; }
+.lore-doc { position: relative; margin: 6px 0 4px; padding: 14px 16px 16px; border-radius: 3px; font-family: 'Nanum Myeongjo', 'Noto Serif KR', 'Batang', serif; font-size: 14px; line-height: 1.85; color: #2e241c; white-space: normal; }
+.lore-h { font-family: Pretendard Variable, Pretendard, sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 2px; color: #8a6a4a; margin-bottom: 8px; }
+.lore-letter, .lore-page { background: #efe3c6; background-image: radial-gradient(circle at 82% 18%, rgba(120,80,40,.18) 0 10%, transparent 11%), radial-gradient(circle at 12% 88%, rgba(110,70,30,.14) 0 14%, transparent 15%), linear-gradient(180deg, rgba(255,255,255,.25), rgba(0,0,0,.04)); box-shadow: inset 0 0 0 1px rgba(90,60,30,.25), inset 0 0 22px rgba(120,80,40,.18), 2px 3px 0 rgba(0,0,0,.12); transform: rotate(-.4deg); }
+.lore-page { background-color: #e6d6ae; transform: rotate(.5deg); }
+.lore-carving { background: #6e7079; background-image: linear-gradient(135deg, rgba(255,255,255,.07) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.07) 50%, rgba(255,255,255,.07) 75%, transparent 75%); background-size: 8px 8px; color: #e9e6df; text-shadow: 0 1px 0 rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.15); box-shadow: inset 0 0 0 1px #4a4c55, inset 0 0 30px rgba(0,0,0,.35); }
+.lore-carving .lore-h { color: #c9c6be; }
+.lore-mural { background: #3a2a26; background-image: radial-gradient(circle at 30% 40%, rgba(150,40,40,.35) 0 18%, transparent 19%), radial-gradient(circle at 75% 65%, rgba(150,40,40,.25) 0 14%, transparent 15%); color: #ead8c8; box-shadow: inset 0 0 0 1px #5a3a32, inset 0 0 40px rgba(0,0,0,.5); }
+.lore-mural .lore-h { color: #c08a7a; }
+.lore-doll { background: #e9e2d6; box-shadow: inset 0 0 0 1px #c8b8a0, inset 0 0 20px rgba(100,60,40,.15); }
+.lore-end { background: #1f1a22; color: #e6dcea; box-shadow: inset 0 0 0 1px #4a3a52; font-size: 13.5px; }
+.lore-end .lore-h { color: #b89ad0; }
+.lore-note { display: block; margin-top: 6px; font-size: 12.5px; font-style: italic; color: #7a4a4a; }
+.lore-doc .term { color: inherit; border-bottom-color: currentColor; }
+.dk-r .dy-tx { color: #5a2a3a; } .dy-tab.dk-r.on { border-bottom-color: #5a2a3a; }
+.dy-content .lore-doc { font-size: 13.5px; }

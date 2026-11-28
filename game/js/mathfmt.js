@@ -172,7 +172,7 @@ const MF = (() => {
   }
 
   const BOX_SEL = '.lesson, .fhint, .quiz, .sol, .decree-f, .big-f, .mc-f, .mc-sum span, .dy-formula, .gt-e, .gt-d';
-  const SKIP_SEL = '.term, code, button, input, textarea, .mf-frac, .mf-rad, .mf-pg, .paren-aside, .symleg, .qch, script, style, svg';
+  const SKIP_SEL = '.lore-doc, .term, code, button, input, textarea, .mf-frac, .mf-rad, .mf-pg, .paren-aside, .symleg, .qch, script, style, svg';
 
   function mathify(root) {
     if (!root || root.nodeType !== 1) return;
