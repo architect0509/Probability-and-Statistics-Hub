@@ -5,6 +5,7 @@
 // =========================================================================
 const DESIGN = {
   gender: [['m', '남자'], ['f', '여자']],
+  dot: [['art', '그림 도트'], ['custom', '직접 꾸미기']],
   beast: [['fox', '여우'], ['wolf', '늑대'], ['cat', '고양이']],
   fur: ['#c8642a', '#e09040', '#f2cf8a', '#8a5a3a', '#4a3a3a', '#9a9aa8', '#f4f1ea', '#2a2a30', '#e8a0b8', '#6a8ad0'],
   tip: ['#fff4e6', '#2a2a30', '#f2cf8a', '#ffb3c6'],
@@ -13,14 +14,15 @@ const DESIGN = {
     ['shortbob', '짧은 단발'], ['bob', '단발'], ['hime', '히메컷'], ['long', '긴 머리'], ['wavy', '웨이브'], ['pony', '포니테일'], ['hipony', '하이 포니테일'], ['sidetail', '사이드 테일'], ['twin', '양갈래'], ['braid', '땋은 머리'], ['bun', '똥머리'], ['dbun', '양 똥머리']],
   eyeShape: [['round', '동그란 눈'], ['big', '왕눈'], ['sparkle', '반짝이는 눈'], ['star', '별빛 눈'], ['droopy', '처진 눈'], ['sharp', '날카로운 눈'], ['angry', '화난 눈'], ['focus', '집중한 눈'], ['cat', '고양이 눈'],
     ['sleepy', '졸린 눈'], ['tired', '피곤한 눈'], ['smile', '웃는 눈'], ['wink', '윙크'], ['closed', '실눈'], ['teary', '글썽 눈'], ['dot', '점 눈'], ['heart', '하트 눈'], ['dizzy', '어질어질'], ['blank', '멍한 눈']],
+  mouthShape: [['basic', '기본'], ['smile', '방긋'], ['grin', '활짝'], ['open', '놀람'], ['cat', '고양이 입'], ['flat', '무표정'], ['frown', '시무룩'], ['tongue', '메롱'], ['fang', '송곳니'], ['smirk', '씩'], ['kiss', '뽀뽀'], ['teeth', '이 드러냄'], ['none', '입 없음']],
   eye: ['#c98a2a', '#3a7ad0', '#3a9a4a', '#c03030', '#8a4ac0', '#2a2a3a', '#e0b020'],
   skin: SKIN.slice(0, 5),
   cloth: ['#4f7fd6', '#c0405a', '#3f8a4a', '#8a5ad0', '#e0a030', '#3a3a46', '#f4f1ea', '#e87aa0', '#2a9a9a', '#8a5a3a']
 };
-function defaultDesign() { return { gender: 'm', beast: 'fox', fur: '#c8642a', tailTip: '#fff4e6', hair: '#5a3a2a', hairStyle: 'short', eyeShape: 'round', eye: '#c98a2a', skin: SKIN[0], cloth: '#4f7fd6' }; }
+function defaultDesign() { return { gender: 'm', beast: 'fox', fur: '#c8642a', tailTip: '#fff4e6', hair: '#5a3a2a', hairStyle: 'short', eyeShape: 'round', mouthShape: 'basic', eye: '#c98a2a', skin: SKIN[0], cloth: '#4f7fd6' }; }
 function randomDesign() {
   const r = a => a[Math.random() * a.length | 0];
-  return { gender: r(DESIGN.gender)[0], beast: r(DESIGN.beast)[0], fur: r(DESIGN.fur), tailTip: r(DESIGN.tip), hair: r(DESIGN.hair), hairStyle: r(DESIGN.style)[0], eyeShape: r(DESIGN.eyeShape)[0], eye: r(DESIGN.eye), skin: r(DESIGN.skin), cloth: r(DESIGN.cloth) };
+  return { gender: r(DESIGN.gender)[0], beast: r(DESIGN.beast)[0], fur: r(DESIGN.fur), tailTip: r(DESIGN.tip), hair: r(DESIGN.hair), hairStyle: r(DESIGN.style)[0], eyeShape: r(DESIGN.eyeShape)[0], mouthShape: r(DESIGN.mouthShape)[0], eye: r(DESIGN.eye), skin: r(DESIGN.skin), cloth: r(DESIGN.cloth) };
 }
 
 // ---- 의상 (look 덮어쓰기). 병맛 의상 다수 ----
@@ -110,17 +112,17 @@ function drawCostumeBoxes(ctx, t, vx0, vy0, vx1, vy1) {
 
 // ---- 스프라이트 미리보기 (그림 파일로 만들어 <img>에 넣는다) ----
 const _sprCache = new Map();
-function spriteURL(look, dir, fr, scale) {
-  const key = JSON.stringify(look); let sp = _sprCache.get(key); if (!sp) { sp = buildSprite(look); if (_sprCache.size > 60) _sprCache.clear(); _sprCache.set(key, sp); }
+function spriteURL(look, dir, fr, scale, fitH) {
+  const key = JSON.stringify(look); let sp = _sprCache.get(key); if (!sp) { sp = (typeof heroBuilder === 'function' ? heroBuilder(look) : buildSprite)(look); if (_sprCache.size > 60) _sprCache.clear(); _sprCache.set(key, sp); }
   const f = sp[dir || 0][fr || 0], c = document.createElement('canvas');
-  const s = scale || 6; c.width = f.width * s; c.height = f.height * s;
+  const s = fitH ? Math.max(1, Math.floor(fitH / f.height)) : Math.max(1, Math.round((scale || 6) / (f.hd || 1))); c.width = f.width * s; c.height = f.height * s;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(f, 0, 0, c.width, c.height);
   return c.toDataURL();
 }
 function costumeLook(id, design) {
   const base = Object.assign({ skin: SKIN[0] }, (S && S.look) || ORIGINS.free.look, design || (S && S.design) || {});
   if (!base.beast) Object.assign(base, { beast: 'fox', fur: base.hair || '#c8642a', tailTip: '#fff4e6' });
-  const c = COSTUME_BY[id];
+  const c = COSTUME_BY[id]; base._costume = id || 'travel';
   if (c && c.id !== 'travel') { ['hat', 'hatColor', 'hatBand', 'glasses', 'mask', 'goggles', 'collar', 'cloth2'].forEach(k => delete base[k]); Object.assign(base, c.look); }
   return base;
 }
@@ -167,36 +169,48 @@ function renderWardrobePanel(title, body) {
   body.querySelector('[data-back]').onclick = () => openPanel('bag');
 }
 
-// ---- 캐릭터 디자인 화면 ----
+// ---- 캐릭터 디자인 화면: 항목을 하나씩 펼쳐서 고른다 ----
+const DZ_SECTIONS = [
+  { id: 'body', n: '기본', parts: [['gender', '성별', 'ch'], ['beast', '종족', 'ch', null, 'custom']] },
+  { id: 'fur', n: '귀와 꼬리', parts: [['fur', '털 색', 'sw'], ['tailTip', '꼬리 끝', 'sw', 'tip', 'custom']] },
+  { id: 'hair', n: '머리', parts: [['hairStyle', '모양', 'th', 'style', 'custom'], ['hair', '색', 'sw']] },
+  { id: 'eye', n: '눈', parts: [['eyeShape', '모양', 'th', null, 'custom'], ['eye', '색', 'sw']] },
+  { id: 'mouth', n: '입', parts: [['mouthShape', '모양', 'th', null, 'custom']], only: 'custom' },
+  { id: 'wear', n: '피부와 옷', parts: [['skin', '피부', 'sw'], ['cloth', '옷 색', 'sw']] }
+];
+let DZ_OPEN = 'body';
 function openDesigner(onDone, again) {
   let d = Object.assign(defaultDesign(), S.design || {});
   let el = document.getElementById('designer');
   if (!el) { el = document.createElement('div'); el.id = 'designer'; document.body.appendChild(el); }
   panelOpen = true; clearHeld();
-  const sw = (key, arr) => `<div class="dz-sw">${arr.map(c => `<button class="dz-c ${d[key] === c ? 'on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
+  const list = (key, src) => DESIGN[src || key];
+  const nameOf = (key, src, v) => { const a = list(key, src); const f = a && a.find(x => Array.isArray(x) && x[0] === v); return f ? f[1] : ''; };
+  const sw = (key, arr) => `<div class="dz-sw">${arr.map(c => `<button class="dz-c ${d[key] === c ? 'on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div>`;
   const ch = (key, arr) => `<div class="dz-ch">${arr.map(([v, n]) => `<button class="dz-b ${d[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  // 모양 고르기: 실제 얼굴을 작게 그려서 보여 준다
+  const zoom = { hairStyle: 3, eyeShape: 6, mouthShape: 6 };
+  const th = (key, arr) => `<div class="dz-th dz-th-${key}">${arr.map(([v, n]) => { const look = costumeLook(S.costume || 'travel', Object.assign({}, d, { [key]: v })); return `<button class="dz-t ${d[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}"><span class="dz-tf"><img alt="" src="${spriteURL(look, 0, 0, zoom[key])}"></span><span class="dz-tn">${n}</span></button>`; }).join('')}</div>`;
+  const partsOf = sec => sec.parts.filter(pt => !pt[4]);
+  const summary = sec => partsOf(sec).map(([key, , kind, src]) => kind === 'sw' ? `<i class="dz-dot" style="background:${d[key]}"></i>` : `<span>${nameOf(key, src, d[key])}</span>`).join('');
   let dir = 0, fr = 0;
   const render = () => {
+    const secHTML = DZ_SECTIONS.filter(sec => !sec.only).map(sec => {
+      const open = DZ_OPEN === sec.id;
+      const body = open ? `<div class="dz-sec-b">${partsOf(sec).map(([key, label, kind, src]) => `<div class="dz-part"><label>${label}</label>${kind === 'sw' ? sw(key, list(key, src)) : kind === 'th' ? th(key, list(key, src)) : ch(key, list(key, src))}</div>`).join('')}</div>` : '';
+      return `<section class="dz-sec ${open ? 'open' : ''}"><button class="dz-sec-h" data-sec="${sec.id}"><b>${sec.n}</b><span class="dz-sum">${summary(sec)}</span><i class="dz-chev"></i></button>${body}</section>`;
+    }).join('');
     el.innerHTML = `<div class="dz-box"><div class="dz-h"><b>${again ? '외모 다시 꾸미기' : '나의 수인 모험가 만들기'}</b><small>${again ? '입고 있는 의상은 그대로예요' : '나중에 가방 → 옷장에서 다시 바꿀 수 있어요'}</small></div>
-      <div class="dz-body"><div class="dz-left"><div class="dz-stage"><img id="dz-img" alt=""><img class="dz-port" alt="" src="assets/portraits/player_${d.gender || 'm'}.webp"></div><div class="dz-rot"><button data-rot="-1">‹</button><span>돌려 보기</span><button data-rot="1">›</button></div></div>
-      <div class="dz-right">
-        <label>성별</label>${ch('gender', DESIGN.gender)}
-        <label>종족</label>${ch('beast', DESIGN.beast)}
-        <label>털 색</label>${sw('fur', DESIGN.fur)}
-        <label>꼬리 끝</label>${sw('tailTip', DESIGN.tip)}
-        <label>머리 모양</label>${ch('hairStyle', DESIGN.style)}
-        <label>머리 색</label>${sw('hair', DESIGN.hair)}
-        <label>눈 모양</label>${ch('eyeShape', DESIGN.eyeShape)}
-        <label>눈 색</label>${sw('eye', DESIGN.eye)}
-        <label>피부</label>${sw('skin', DESIGN.skin)}
-        <label>옷 색</label>${sw('cloth', DESIGN.cloth)}
-      </div></div>
+      <div class="dz-body"><div class="dz-left"><div class="dz-stage"><img id="dz-img" alt=""><img class="dz-port" alt="" src="assets/portraits/player_${d.gender || 'm'}.webp" onerror="this.remove()"></div><div class="dz-rot"><button data-rot="-1" aria-label="왼쪽으로 돌리기">‹</button><span>돌려 보기</span><button data-rot="1" aria-label="오른쪽으로 돌리기">›</button></div></div>
+      <div class="dz-right">${secHTML}</div></div>
       <div class="dz-foot"><button class="dz-rand">랜덤</button>${again ? '<button class="dz-cancel">취소</button>' : ''}<button class="dz-ok">${again ? '이대로 저장' : '이 모습으로 시작'}</button></div></div>`;
+    el.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { DZ_OPEN = DZ_OPEN === b.dataset.sec ? '' : b.dataset.sec; AudioSys.sfx('select'); render(); const o = el.querySelector('.dz-sec.open'); if (o) o.scrollIntoView({ block: 'nearest' }); });
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, v = b.dataset.v;
       // 성별을 바꾸면 기본 머리 모양도 일러스트에 맞춰 준다
       if (k === 'gender' && v !== d.gender) { if (v === 'f' && d.hairStyle === 'short') d.hairStyle = 'long'; if (v === 'm' && d.hairStyle === 'long') d.hairStyle = 'short'; }
-      d[k] = v; AudioSys.sfx('select'); render();
+      const sc = el.querySelector('.dz-right').scrollTop;
+      d[k] = v; AudioSys.sfx('select'); render(); el.querySelector('.dz-right').scrollTop = sc;
     });
     el.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { dir = (dir + (+b.dataset.rot) + 4) % 4; paint(); });
     el.querySelector('.dz-rand').onclick = () => { d = randomDesign(); AudioSys.sfx('select'); render(); };
@@ -205,7 +219,7 @@ function openDesigner(onDone, again) {
     paint();
   };
   const ORDER = [0, 1, 3, 2]; // 앞 → 왼 → 뒤 → 오
-  const paint = () => { const img = el.querySelector('#dz-img'); if (img) img.src = spriteURL(costumeLook(S.costume || 'travel', d), ORDER[dir], fr, 10); };
+  const paint = () => { const img = el.querySelector('#dz-img'); if (img) { const st = el.querySelector('.dz-stage'); img.src = spriteURL(costumeLook(S.costume || 'travel', d), ORDER[dir], fr, 10, Math.max(80, (st ? st.clientHeight : 230) - 24)); } };
   const anim = setInterval(() => { fr = (fr + 1) % 3; paint(); }, 260);
   const close = ok => {
     clearInterval(anim); el.classList.remove('open'); panelOpen = false;

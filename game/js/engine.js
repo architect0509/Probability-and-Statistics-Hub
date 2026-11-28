@@ -1302,8 +1302,9 @@ function render(t) {
     const bob = (a.bob ? Math.sin(t / 300) * 2 : 0) - (a.hop ? Math.sin(Math.min(1, a.hop) * Math.PI) * 4 : 0);
     // 그림자
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(a.px + 8, a.py + 15, a.big ? 12 : 6, a.big ? 4 : 2.5, 0, 0, 7); ctx.fill();
-    const w = frm.width, h = frm.height;
-    ctx.drawImage(frm, Math.round(a.px + 8 - w / 2), Math.round(a.py + 16 - h + bob));
+    const hd = frm.hd || 1, w = frm.width / hd, h = frm.height / hd;
+    if (hd > 1) ctx.drawImage(frm, Math.round((a.px + 8 - w / 2) * hd) / hd, Math.round((a.py + 16 - h + bob) * hd) / hd, w, h);
+    else ctx.drawImage(frm, Math.round(a.px + 8 - w / 2), Math.round(a.py + 16 - h + bob));
   });
   // 파티클 (월드)
   particles.forEach(p => {
@@ -1346,7 +1347,7 @@ function render(t) {
   if (typeof drawCinemaScreen === 'function' && !titleMode) { ctx.save(); drawCinemaScreen(ctx, toScreen, W, H, t, dpr); ctx.restore(); ctx.font = `800 ${fs}px "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; }
   const tgt = (!dlgOpen && !panelOpen && !titleMode) ? findTarget() : null;
   ACTORS.forEach(a => {
-    const n = NPCS[a.id] || (typeof CUT_CAST !== 'undefined' && CUT_CAST[a.id] ? Object.assign({ acts: [] }, CUT_CAST[a.id]) : null); if (!n) return; const h = a.spr ? a.spr[0][0].height : 26;
+    const n = NPCS[a.id] || (typeof CUT_CAST !== 'undefined' && CUT_CAST[a.id] ? Object.assign({ acts: [] }, CUT_CAST[a.id]) : null); if (!n) return; const h = a.spr ? a.spr[0][0].height / (a.spr[0][0].hd || 1) : 26;
     const [x, y] = toScreen(a.px + 8, a.py + 16 - h - 2 + (a.bob ? Math.sin(t / 300) * 2 : 0));
     if (x < -100 || x > W + 100 || y < -40 || y > H + 60) return;
     const close = Math.abs(a.x - PLAYER.x) + Math.abs(a.y - PLAYER.y) <= 6;
@@ -1354,7 +1355,7 @@ function render(t) {
   });
   if (!titleMode) { const [x, y] = toScreen(PLAYER.px + 8, PLAYER.py - 12); tag(S.name, x, y, '#ffd84d'); }
   if (tgt && !titleMode && !tgt.minor) {
-    const [wx, wy] = tgt.npc ? [tgt.npc.px + 8, tgt.npc.py - (tgt.npc.spr ? tgt.npc.spr[0][0].height : 26) + 4] : [tgt.tile[0] * TS + 8, tgt.tile[1] * TS - 6];
+    const [wx, wy] = tgt.npc ? [tgt.npc.px + 8, tgt.npc.py - (tgt.npc.spr ? tgt.npc.spr[0][0].height / (tgt.npc.spr[0][0].hd || 1) : 26) + 4] : [tgt.tile[0] * TS + 8, tgt.tile[1] * TS - 6];
     const [x, y] = toScreen(wx, wy);
     const b = Math.sin(t / 150) * 3 * dpr;
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1d2b'; ctx.lineWidth = 2 * dpr;
@@ -1682,7 +1683,7 @@ function renderSlots() {
   });
 }
 function playerLook() { if (typeof costumeLook === 'function') return costumeLook(S.costume || 'travel'); const base = Object.assign({ skin: SKIN[0] }, S.look || ORIGINS.free.look); if (!base.beast) Object.assign(base, { beast: 'fox', fur: base.hair || '#c8642a', tailTip: '#fff4e6' }); return base; }
-function playerSprite() { return PLAYER_OVR || buildSprite(playerLook()); }
+function playerSprite() { if (PLAYER_OVR) return PLAYER_OVR; const L = playerLook(); try { if (typeof heroBuilder === 'function') return heroBuilder(L)(L); } catch (e) { console.warn('chibi', e); } return (typeof buildSpriteHD === 'function' ? buildSpriteHD : buildSprite)(L); }
 let PLAYER_OVR = null;
 function startGame(state, fresh) {
   S = state; titleMode = false;

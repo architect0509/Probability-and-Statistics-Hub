@@ -365,15 +365,15 @@ function conceptBoxHTML(q) {
 (function cboxCss() {
   const st = document.createElement('style');
   st.textContent = `
-  #dlg-desc .qrecap { background: #fff7e6; border: 1.5px solid #e3c48a; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-weight: 700; color: #3b2a20; line-height: 1.6; }
+  #dlg-desc .qrecap { background: #fff7e6; border: 1.5px solid #e3c48a; border-radius: 5px; padding: 7px 10px; margin-bottom: 8px; font-weight: 700; color: #3b2a20; line-height: 1.6; }
   #dlg-desc .qrecap .qch { margin-right: 6px; }
   #dlg-desc .qpick { margin-top: 4px; font-size: 12.5px; color: #7a2a3a; }
-  #dlg-desc .cbox { margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1.5px solid #b9c8ec; background: #f5f8ff; }
+  #dlg-desc .cbox { margin-top: 10px; border-radius: 5px; overflow: hidden; border: 1.5px solid #b9c8ec; background: #f5f8ff; }
   #dlg-desc .cbox-h { background: linear-gradient(90deg, #3d5ea8, #5c7ed1); color: #fff; font-weight: 900; font-size: 13px; padding: 6px 10px; }
   #dlg-desc .cbox-h small { font-weight: 600; opacity: .8; margin-left: 6px; }
   #dlg-desc .cbox-c { padding: 8px 10px; font-size: 13.5px; line-height: 1.7; color: #1f2a44; border-bottom: 1px dashed #c9d4ee; }
-  #dlg-desc .cbox-c b { color: #23509e; } #dlg-desc .cbox-ch { font-size: 10.5px; font-weight: 800; color: #fff; background: #7a8fc4; border-radius: 6px; padding: 1px 6px; }
-  #dlg-desc .cbox-e { margin-top: 4px; font-size: 12.5px; color: #2f6a2a; background: #eef8e8; border-radius: 8px; padding: 4px 8px; }
+  #dlg-desc .cbox-c b { color: #23509e; } #dlg-desc .cbox-ch { font-size: 10.5px; font-weight: 800; color: #fff; background: #7a8fc4; border-radius: 4px; padding: 1px 6px; }
+  #dlg-desc .cbox-e { margin-top: 4px; font-size: 12.5px; color: #2f6a2a; background: #eef8e8; border-radius: 4px; padding: 4px 8px; }
   #dlg-desc .cbox-z { padding: 8px 10px; font-size: 13px; line-height: 1.7; background: #fff6e0; color: #5a3a1a; }`;
   document.head.appendChild(st);
 })();

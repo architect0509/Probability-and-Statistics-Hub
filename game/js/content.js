@@ -295,7 +295,7 @@ const NPCS = {
     acts: [
       { t: '추정의 인장을 달라고 한다 (시험 3문제)', req: S => !has('seal_est') && flag('confi_ok'), go: npc => trialTurn(npc, 7, 3, 2, { item: 'seal_est', aff: 3, flag: 'got_est', grow: true }, '「…세 문제 중 둘. 추정의 기준은 넘었군.」 에스티마가 별 모양 인장을 던지듯 건넨다. 「잃어버리지 마. 그거 하나뿐이다.」', { hp: -5, status: { 혼란: 3 }, aff: -1 }, '에스티마가 손가락을 튕긴다. 별빛이 당신 머릿속을 휘젓는다. 「다시 와. 표본을 늘려서.」') },
       { t: '별자리 렌즈를 내밀며 거래를 제안한다', req: S => has('lens') && !has('seal_est'), ok: '에스티마가 처음으로 몸을 돌린다. 렌즈를 받아 들고 한참 들여다본다. 「…40년 찾던 거다.」 인장이 당신 손에 놓인다. 시험 없이.', okFx: { take: 'lens', item: 'seal_est', aff: 4, flag: 'got_est' } },
-      { t: '인장을 몰래 노린다', req: S => !has('seal_est'), s: '민첩', dc: 18, ok: '망원경 옆 받침대에서 인장을 집었다. 에스티마는… 등을 돌린 채 웃는다. 「추정했지. 네가 그럴 확률 12%. 가져가. 대신 넌 나한테 빚진 거다.」', fail: '손이 닿기도 전에 별빛 사슬이 손목을 감는다. 「예측 범위 안이야.」 탑 밖으로 내던져졌다.', okFx: { item: 'seal_est', flag: 'got_est', aff: -2 }, failFx: { hp: -8, status: { 혼란: 3 }, aff: -3, warp: 'town' } },
+      { t: '인장을 몰래 노린다', req: S => !has('seal_est'), s: '민첩', dc: 13, ok: '망원경 옆 받침대에서 인장을 집었다. 에스티마는… 등을 돌린 채 웃는다. 「추정했지. 네가 그럴 확률 12%. 가져가. 대신 넌 나한테 빚진 거다.」', fail: '손이 닿기도 전에 별빛 사슬이 손목을 감는다. 「예측 범위 안이야.」 탑 밖으로 내던져졌다.\n<span class="ex">다른 길도 있다: 콘피의 시험을 통과한 뒤 에스티마의 시험(3문제 중 2문제)을 보거나, 도서관 지하에 있다는 별자리 렌즈를 찾아오면 된다.</span>', okFx: { item: 'seal_est', flag: 'got_est', aff: -2 }, failFx: { hp: -8, status: { 혼란: 3 }, aff: -3, warp: 'town' } },
       { t: '별자리 렌즈에 대해 묻는다', req: S => !has('seal_est') && !has('lens'), ok: '「…40년 전 도서관에 빌려줬다. 그 늙은 사서가 지하 어딘가에 처박았겠지.」', okFx: { flag: 'know_lens' } },
       LEAVE
     ] },
@@ -318,7 +318,7 @@ const NPCS = {
     acts: [
       { t: '검정의 인장을 요청한다 (배심원 재판 · 8장 2문제)', req: S => !has('seal_test'), go: npc => trialTurn(npc, 8, 2, 2, { item: 'seal_test', aff: 3, flag: 'got_test', grow: true }, '「…판결. 배심원의 판단은 유의하다.」 하이포가 저울 모양 인장을 단상 아래로 내민다.', { gold: -10, aff: -1 }, '「배심원 실격. 법정 모독 벌금 10골드.」 쾅.') },
       { t: '유령 눌의 증언서를 제출한다', req: S => has('testimony') && !flag('null_judged'), go: npc => nullJudgeTurn(npc) },
-      { t: '판관에게 뇌물을 내민다 (30골드)', req: S => !has('seal_test') && S.gold >= 30, s: '설득', dc: 19, ok: '하이포가 오랫동안 금화를 본다. 「…법정 수리비로 받겠다.」 인장이 나온다. 뒤에서 검사 알파가 이를 간다.', fail: '「제1종 오류를 유도하려는 시도. 기각.」 금화는 압수되고 당신은 「의심받음」 낙인이 찍혔다.', cost: { gold: 30 }, okFx: { item: 'seal_test', flag: 'got_test', affs: { alpha: -3 } }, failFx: { status: { 의심받음: 6 }, aff: -3 } },
+      { t: '판관에게 뇌물을 내민다 (30골드)', req: S => !has('seal_test') && S.gold >= 30, s: '설득', dc: 14, ok: '하이포가 오랫동안 금화를 본다. 「…법정 수리비로 받겠다.」 인장이 나온다. 뒤에서 검사 알파가 이를 간다.', fail: '「제1종 오류를 유도하려는 시도. 기각.」 금화는 압수되고 당신은 「의심받음」 낙인이 찍혔다.\n<span class="ex">다른 길도 있다: 하이포의 배심원 재판(8장 2문제)에 응하거나, 지하 감옥 유령 눌의 증언서를 가져오면 된다.</span>', cost: { gold: 30 }, okFx: { item: 'seal_test', flag: 'got_test', affs: { alpha: -3 } }, failFx: { status: { 의심받음: 6 }, aff: -3 } },
       LEAVE
     ] },
   alpha: { n: '알파', title: '검사', map: 'court1', look: L({ hair: '#c0392b', cloth: '#5a1a2a', type: 'robe', hairStyle: 'pony', accent: '#e1b13d', eye: '#ff5d5d' }), mood: 'angry', aff: -1,

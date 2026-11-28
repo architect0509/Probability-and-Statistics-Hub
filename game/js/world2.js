@@ -640,7 +640,7 @@ function drawDecreeBoard(ctx, t) {
   #hud-guide { font-size: 11px; font-weight: 800; color: #ffe9a8; line-height: 1.35; max-width: 260px; }
   #hud-guide:empty { display: none; }
   #hud-guide em { font-style: normal; color: #9fe8ff; margin-left: 4px; }
-  .symleg { margin-top: 6px; font-size: 12.5px; line-height: 1.7; background: rgba(61,123,217,.08); border: 1.5px dashed #3d7bd9; border-radius: 10px; padding: 6px 9px; color: #23345e; font-weight: 600; }
+  .symleg { margin-top: 6px; font-size: 12.5px; line-height: 1.7; background: rgba(61,123,217,.08); border: 1.5px dashed #3d7bd9; border-radius: 5px; padding: 6px 9px; color: #23345e; font-weight: 600; }
   .symleg b { color: #23509e; margin-right: 4px; } .symleg span { display: inline-block; margin-right: 10px; white-space: nowrap; } .symleg i { font-style: normal; font-weight: 900; color: #7a2a3a; margin-right: 2px; }
   .term.sym { border-bottom-style: solid; border-bottom-width: 2px; border-color: rgba(61,123,217,.55); color: inherit; padding: 0 1px; }
   #dlg-desc .decree-f { text-align: center; background: linear-gradient(180deg, #fff6de, #f4e2b4); border: 3px double #7a2a3a; }

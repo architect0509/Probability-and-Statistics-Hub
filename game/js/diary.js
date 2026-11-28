@@ -7,12 +7,12 @@
 'use strict';
 
 const DIARY_KIND = {
-  L: { e: '📖', n: '개념', c: 'dk-l' },
-  Q: { e: '✏️', n: '문제', c: 'dk-q' },
-  C: { e: '🃏', n: '카드', c: 'dk-c' },
-  E: { e: '💡', n: '이지 쌤', c: 'dk-e' },
-  D: { e: '📜', n: '칙령', c: 'dk-d' },
-  G: { e: '💬', n: '용어', c: 'dk-g' }
+  L: { n: '개념', c: 'dk-l' },
+  Q: { n: '문제', c: 'dk-q' },
+  C: { n: '카드', c: 'dk-c' },
+  E: { n: '쉬운 설명', c: 'dk-e' },
+  D: { n: '칙령', c: 'dk-d' },
+  G: { n: '낱말', c: 'dk-g' }
 };
 let DIARY_VIEW = { tab: 'all', open: null };
 
@@ -91,55 +91,53 @@ function dySentence(e) {
     return `${x ? x + '에서' : at ? at + '에서' : ''} 「${t}」${을를(t)} 알게 되었다.`;
   }
   if (e.kind === 'Q') return `「${t}」 문제를 풀었다! 답은 ${e.snap ? e.snap.a : '?'}.`;
-  if (e.kind === 'C') return `${x} 「${t}」 카드를 주웠다.`;
+  if (e.kind === 'C') return `「${t}」 카드를 주웠다.`;
   if (e.kind === 'E') return `이지 쌤이 갑자기 뛰어와서 「${t}」${을를(t)} 쉽게 설명해 줬다.`;
   if (e.kind === 'D') return `광장 벽보에 붙은 칙령 「${t}」${을를(t)} 읽었다.`;
   if (e.kind === 'G') return `「${t}」${이라는(t)} 말이 무슨 뜻인지 알게 되었다.`;
   return t;
 }
-const DY_WEATHER = ['☀️ 맑음', '⛅ 구름 조금', '☁️ 흐림', '🌧️ 비', '🌬️ 바람', '🌙 별 많음', '❄️ 쌀쌀함'];
+const DY_WEATHER = ['맑음', '구름 조금', '흐림', '비 조금', '바람 붊', '별이 많음', '쌀쌀함'];
 function dyDayKey(ts) { const d = new Date(ts + 9 * 3600e3); return d.toISOString().slice(0, 10); }
 function dyDayLabel(key) {
   const [y, m, d] = key.split('-').map(Number); const wd = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${y}년 ${m}월 ${d}일 ${wd}요일`;
 }
-function dyTime(ts) { const d = new Date(ts + 9 * 3600e3); const h = d.getUTCHours(), mi = d.getUTCMinutes(); return `${h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '밤'} ${(h % 12) || 12}:${String(mi).padStart(2, '0')}`; }
+function dyTime(ts) { const d = new Date(ts + 9 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; }
+function dyDayShort(key) { const [y, m, d] = key.split('-').map(Number); const wd = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; return `${m}월 ${d}일 ${wd}요일`; }
 
 // ---------- 일기장 그리기 ----------
 function dyEsc(s) { return typeof esc === 'function' ? esc(s) : String(s); }
 function renderDiaryPanel(title, body) {
   const D = dyEnsure(); D.unread = 0; dySyncBadge();
-  title.textContent = '📔 모험 일기';
+  title.textContent = '모험 일기';
   const pbox = document.querySelector('#panel .pbox'); if (pbox) pbox.classList.add('diary');
   if (DIARY_VIEW.open) { renderDiaryDetail(body); return; }
-  const tabs = [['all', '전체']].concat(Object.keys(DIARY_KIND).map(k => [k, DIARY_KIND[k].e + ' ' + DIARY_KIND[k].n]));
+  const counts = {}; D.log.forEach(e => { counts[e.kind] = (counts[e.kind] || 0) + 1; });
+  const tabs = [['all', '전체', D.log.length]].concat(Object.keys(DIARY_KIND).filter(k => counts[k]).map(k => [k, DIARY_KIND[k].n, counts[k]]));
+  if (DIARY_VIEW.tab !== 'all' && !counts[DIARY_VIEW.tab]) DIARY_VIEW.tab = 'all';
   const list = D.log.filter(e => DIARY_VIEW.tab === 'all' || e.kind === DIARY_VIEW.tab);
   const days = []; let cur = null;
-  list.forEach((e, i) => {
-    const key = e.old ? 'old' : dyDayKey(e.at);
-    if (!cur || cur.key !== key) { cur = { key, items: [] }; days.push(cur); }
-    cur.items.push(e);
-  });
-  const counts = {}; D.log.forEach(e => { counts[e.kind] = (counts[e.kind] || 0) + 1; });
+  list.forEach(e => { const key = e.old ? 'old' : dyDayKey(e.at); if (!cur || cur.key !== key) { cur = { key, items: [] }; days.push(cur); } cur.items.push(e); });
   const nDays = new Set(D.log.filter(e => !e.old).map(e => dyDayKey(e.at))).size;
   const pageHTML = days.map(day => {
     const head = day.key === 'old'
-      ? `<div class="dy-date">일기 쓰기 전에 알게 된 것들 <span class="dy-w">✎ 기억을 더듬어</span></div>`
-      : `<div class="dy-date">${dyDayLabel(day.key)} <span class="dy-w">${DY_WEATHER[dyHash(day.key) % DY_WEATHER.length]}</span></div>`;
+      ? `<div class="dy-date"><span>일기 쓰기 전에 알게 된 것들</span></div>`
+      : `<div class="dy-date"><span>${dyDayShort(day.key)}</span><i>${DY_WEATHER[dyHash(day.key) % DY_WEATHER.length]}</i></div>`;
     const lines = day.items.map(e => {
       const K = DIARY_KIND[e.kind], idx = D.log.indexOf(e);
       const feel = DY_FEEL[e.kind] ? DY_FEEL[e.kind][dyHash(e.k) % DY_FEEL[e.kind].length] : '';
       const showFeel = dyHash(e.k + 'f') % 3 === 0;
-      return `<button class="dy-line ${K.c}" data-dy="${idx}"><span class="dy-ic">${K.e}</span><span class="dy-tx">${e.old ? '' : `<em class="dy-tm">${dyTime(e.at)}</em> `}${dyEsc(dySentence(e))}${showFeel ? `<span class="dy-feel">— ${dyEsc(feel)}</span>` : ''}</span><span class="dy-go">펼치기 ›</span></button>`;
+      return `<button class="dy-line ${K.c}" data-dy="${idx}" title="${K.n}"><span class="dy-m">${e.old ? '' : dyTime(e.at)}</span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}${showFeel ? `<span class="dy-feel">${dyEsc(feel)}</span>` : ''}</span><span class="dy-go">›</span></button>`;
     }).join('');
     return `<section class="dy-day">${head}${lines}</section>`;
   }).join('');
-  const empty = `<div class="dy-empty">아직 아무것도 안 적었다.<br>표지판을 읽거나, 문제를 풀거나, <u>밑줄 친 말</u>을 눌러 보면<br>여기에 하나씩 적힌다.</div>`;
+  const empty = `<div class="dy-empty">아직 빈 페이지.<br>표지판을 읽거나 문제를 풀거나<br>밑줄 친 낱말을 눌러 보면 한 줄씩 적힌다.</div>`;
   body.innerHTML = `<div class="dy-book">
-    <div class="dy-cover"><b>${dyEsc(S.name)}의 확통 일기</b><span>알게 된 것 ${D.log.length}개${nDays ? ` · 일기 쓴 날 ${nDays}일` : ''}</span></div>
-    <div class="dy-tabs">${tabs.map(([k, n]) => `<button class="dy-tab ${DIARY_VIEW.tab === k ? 'on' : ''}" data-tab="${k}">${n}${k !== 'all' && counts[k] ? ` <small>${counts[k]}</small>` : ''}</button>`).join('')}</div>
-    <div class="dy-page">${pageHTML || empty}</div>
-    <p class="dy-tip">💡 줄을 누르면 그때 배운 내용을 다시 볼 수 있어요. 단축키 J</p></div>`;
+    <div class="dy-head"><b>${dyEsc(S.name)}의 공부 일기</b><span>알게 된 것 ${D.log.length}${nDays ? ` · 쓴 날 ${nDays}` : ''}</span></div>
+    <nav class="dy-tabs">${tabs.map(([k, n, c]) => `<button class="dy-tab ${k === 'all' ? '' : DIARY_KIND[k].c} ${DIARY_VIEW.tab === k ? 'on' : ''}" data-tab="${k}">${n}<small>${c}</small></button>`).join('')}</nav>
+    <div class="dy-paper"><div class="dy-page">${pageHTML || empty}</div></div>
+    <p class="dy-tip">줄을 누르면 그날 배운 내용을 다시 볼 수 있어요 · 단축키 J</p></div>`;
   body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { DIARY_VIEW.tab = b.dataset.tab; AudioSys.sfx('select'); openPanel('diary'); });
   body.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { DIARY_VIEW.open = +b.dataset.dy; AudioSys.sfx('open'); openPanel('diary'); });
   body.scrollTop = 0;
@@ -152,26 +150,26 @@ function renderDiaryDetail(body) {
   if (e.kind === 'L') {
     const id = e.k.slice(2), L = LESSONS[id];
     inner = L ? `<div class="lesson">${lessonHTML(L.x)}</div>` : '';
-    act = L ? `<button class="dy-act" data-lesson="${id}">🪧 표지판 앞에 선 것처럼 다시 읽기</button>` : '';
+    act = L ? `<button class="dy-act" data-lesson="${id}">표지판 다시 읽기 →</button>` : '';
   }
   if (e.kind === 'Q' && e.snap) {
     const s = e.snap;
     inner = `<div class="quiz"><span class="qch">${s.ch}장</span> ${dyEsc(s.q).replace(/\n/g, '<br>')}</div>`
-      + `<div class="sol"><b>📖 풀이</b><br>${s.f ? `공식: ${dyEsc(s.f)}` : ''}${s.s && s.s.length ? `<ol>${s.s.map(x => `<li>${dyEsc(x)}</li>`).join('')}</ol>` : `<br>${dyEsc(s.ex)}`}정답: <b>${dyEsc(s.a)}</b></div>`;
+      + `<div class="sol"><b>풀이</b><br>${s.f ? `공식: ${dyEsc(s.f)}` : ''}${s.s && s.s.length ? `<ol>${s.s.map(x => `<li>${dyEsc(x)}</li>`).join('')}</ol>` : `<br>${dyEsc(s.ex)}`}정답: <b>${dyEsc(s.a)}</b></div>`;
   }
   if (e.kind === 'C') { const c = CARDS.find(x => x.id === e.k.slice(2)); inner = c && typeof cardBodyHTML === 'function' ? cardBodyHTML(c) : ''; }
   if (e.kind === 'E') { const x = EASY.find(z => z.t === e.k.slice(2)); inner = x ? `<div class="dy-easy">${dyEsc(x.x).replace(/\n/g, '<br>')}</div>` : ''; }
-  if (e.kind === 'D' && e.snap) inner = `<div class="lesson decree-f"><b>✦ ${dyEsc(e.snap.n)}</b> <small>(${e.snap.ch}장)</small><br><span class="big-f">${dyEsc(e.snap.f)}</span></div><div class="dy-easy">📜 ${dyEsc(e.snap.lore)}</div>`;
-  if (e.kind === 'G' && e.snap) inner = `<div class="dy-gloss"><b>📘 ${e.snap.t}</b><div class="gt-d">${e.snap.d}</div><div class="gt-e"><b>예시</b> ${e.snap.e}</div></div>`;
+  if (e.kind === 'D' && e.snap) inner = `<div class="lesson decree-f"><b>${dyEsc(e.snap.n)}</b> <small>(${e.snap.ch}장)</small><br><span class="big-f">${dyEsc(e.snap.f)}</span></div><div class="dy-easy">${dyEsc(e.snap.lore)}</div>`;
+  if (e.kind === 'G' && e.snap) inner = `<div class="dy-gloss"><b>${e.snap.t}</b><div class="gt-d">${e.snap.d}</div><div class="gt-e"><b>예시</b> ${e.snap.e}</div></div>`;
   const prev = D.log.indexOf(e) - 1, next = D.log.indexOf(e) + 1;
   body.innerHTML = `<div class="dy-book dy-detail">
-    <div class="dy-nav"><button class="dy-back" data-back="1">‹ 일기장으로</button><span>${prev >= 0 ? `<button class="dy-pn" data-dy="${prev}">‹ 이전</button>` : ''}${next < D.log.length ? `<button class="dy-pn" data-dy="${next}">다음 ›</button>` : ''}</span></div>
-    <div class="dy-page">
-      <div class="dy-date">${e.old ? '일기 쓰기 전' : dyDayLabel(dyDayKey(e.at)) + ' · ' + dyTime(e.at)}${e.map ? ` <span class="dy-w">📍 ${dyEsc(e.map)}</span>` : ''}</div>
-      <div class="dy-line static ${K.c}"><span class="dy-ic">${K.e}</span><span class="dy-tx">${dyEsc(dySentence(e))}</span></div>
+    <div class="dy-nav"><button class="dy-link" data-back="1">← 목록으로</button><span>${prev >= 0 ? `<button class="dy-link" data-dy="${prev}">이전</button>` : ''}${next < D.log.length ? `<button class="dy-link" data-dy="${next}">다음</button>` : ''}</span></div>
+    <div class="dy-paper"><div class="dy-page">
+      <div class="dy-date"><span>${e.old ? '일기 쓰기 전' : dyDayShort(dyDayKey(e.at))}</span><i>${e.old ? '' : dyTime(e.at)}${e.map ? ` · ${dyEsc(e.map)}` : ''}</i></div>
+      <div class="dy-line static ${K.c}"><span class="dy-m"></span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}</span></div>
       <div class="dy-content">${inner || '<p class="muted">내용을 찾을 수 없다.</p>'}</div>
       ${act}
-    </div></div>`;
+    </div></div></div>`;
   const ct = body.querySelector('.dy-content'); if (ct) { mathify(ct); if (typeof symbolize === 'function') symbolize(ct); if (typeof glossify === 'function') glossify(ct); }
   body.querySelector('[data-back]').onclick = () => { DIARY_VIEW.open = null; AudioSys.sfx('close'); openPanel('diary'); };
   body.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { DIARY_VIEW.open = +b.dataset.dy; AudioSys.sfx('select'); openPanel('diary'); });

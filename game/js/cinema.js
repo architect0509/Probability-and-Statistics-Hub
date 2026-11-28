@@ -26,6 +26,9 @@ const CINE = { on: false, phase: '', cast: {}, speaker: null, emote: null, emote
   #cut .cut-box #cut-left .cutimg { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; object-position: top; display: block; }
   #cut .cut-box #cut-left .cutpic { width: 100%; aspect-ratio: 5 / 6; background: url(assets/portraits_cut.webp) no-repeat; background-size: 800% 800%; }
   #cut .cut-box > #cut-name, #cut .cut-box > #cut-text { position: relative; z-index: 1; }
+  /* 일러스트가 이름 줄까지 내려오므로(특히 비둘기처럼 몸통이 큰 그림) 이름은 일러스트 오른쪽으로 비켜 쓴다 */
+  #cut .cut-box { --por-r: calc(max(3vw, 6px) + min(36vw, 250px)); }
+  #cut .cut-box:has(> #cut-left.on:not(.dim)) > #cut-name { padding-left: max(0px, calc(var(--por-r) - max(6vw, 18px) + 16px)); transition: padding-left .2s; }
   #cut .cut-box > .cut-hint { position: absolute; z-index: 1; }
   #cut #cut-right { display: none; }
   #cut .cut-box { left: 0; right: 0; bottom: 7vh; overflow: visible; transform: none; width: auto; min-height: 0; border: none; border-radius: 0; z-index: 2;
@@ -41,8 +44,8 @@ const CINE = { on: false, phase: '', cast: {}, speaker: null, emote: null, emote
   #cut .cine-tag { position: absolute; left: max(6vw, 18px); top: calc(9vh + 12px); z-index: 4; font-size: 11px; font-weight: 900; letter-spacing: 4px; color: rgba(255,255,255,.75); }
   body.cine #hud { opacity: 0 !important; pointer-events: none; transition: opacity .3s; }
   body.cine #joyzone { pointer-events: none; }
-  @media (max-width: 640px) { #cut #cut-text { font-size: 15.5px; } #cut .cut-box #cut-left { width: min(44vw, 200px); } }
-  @media (max-height: 500px) { #cut .cut-box { padding: 26px max(5vw, 18px) 14px; } #cut .cut-box::before { top: 56px; } #cut #cut-name { font-size: 17px; margin-bottom: 10px; } #cut #cut-text { font-size: 15px; min-height: 44px; line-height: 1.6; } #cut .cut-box #cut-left { width: min(30vw, 46vh); bottom: calc(100% - 38px); } #cut.open .bar.top { height: 7vh; } #cut.open .bar.bot { height: 5vh; } #cut .cut-box { bottom: 5vh; } }`;
+  @media (max-width: 640px) { #cut .cut-box { --por-r: calc(max(3vw, 6px) + min(44vw, 200px)); } #cut #cut-text { font-size: 15.5px; } #cut .cut-box #cut-left { width: min(44vw, 200px); } }
+  @media (max-height: 500px) { #cut .cut-box { --por-r: calc(max(3vw, 6px) + min(30vw, 46vh)); padding: 26px max(5vw, 18px) 14px; } #cut .cut-box::before { top: 56px; } #cut #cut-name { font-size: 17px; margin-bottom: 10px; } #cut #cut-text { font-size: 15px; min-height: 44px; line-height: 1.6; } #cut .cut-box #cut-left { width: min(30vw, 46vh); bottom: calc(100% - 38px); } #cut.open .bar.top { height: 7vh; } #cut.open .bar.bot { height: 5vh; } #cut .cut-box { bottom: 5vh; } }`;
   document.head.appendChild(st);
   const cut = document.getElementById('cut');
   // 일러스트를 대사 바 안으로 옮겨서 바 위에 올라서게
@@ -250,7 +253,7 @@ function updateCinema(dt) {
 // 말풍선 (화면 좌표)
 function drawCinemaScreen(ctx, toScreen, W, H, t, dpr) {
   if (!CINE.on || !CINE.speaker || !CINE.emote) return;
-  const a = CINE.speaker, h = a.spr ? a.spr[0][0].height : 26;
+  const a = CINE.speaker, h = a.spr ? a.spr[0][0].height / (a.spr[0][0].hd || 1) : 26;
   const [x, y] = toScreen(a.px + 8, a.py + 16 - h - 6);
   const pop = Math.min(1, CINE.emoteT / 160), s = (0.6 + 0.4 * pop) * dpr;
   const bw = 34 * s, bh = 24 * s, bx = x + 8 * s, by = y - bh - 4 * s;

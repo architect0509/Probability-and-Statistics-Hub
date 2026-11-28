@@ -728,6 +728,7 @@ function humanoid(p, dir, fr) {
   // 머리 + 몸
   stamp(g, TPL[side ? 'headS' : up ? 'headB' : 'headF'], pal, 0, bob);
   if (p.eyeShape && p.eyeShape !== 'round' && !up) drawEyeShape(g, p.eyeShape, side, pal, bob);
+  if (p.mouthShape && p.mouthShape !== 'basic' && !up) drawMouthShape(g, p.mouthShape, side, pal, bob);
   stamp(g, TPL[side ? 'bodyS' : up ? 'bodyB' : 'bodyF'], pal, 0, bob);
   if (armor && !side) { stamp(g, { 15: '..MMM......MMM..', 16: '..mMm......mMm..' }, { M: '#dde2ec', m: '#8a91a2' }, 0, bob); }
   if (armor && side) stamp(g, { 15: '.....MMMM.......', 16: '.....mMMm.......' }, { M: '#dde2ec', m: '#8a91a2' }, 0, bob);
@@ -801,6 +802,28 @@ const EYE_SHAPES = {
   angry:   [['ES', 'Ee', 'ff'], ['SE', 'eE', 'ff']],
   focus:   [['EE', 'Ef', 'SS'], ['EE', 'fE', 'SS']]
 };
+// 입 모양: 앞모습은 13~14행의 5~10칸, 옆모습은 13~14행의 3~5칸
+//  m 입선 · w 이 · t 혀 · p 입술 · S 피부 · s 턱 그늘 · . 그대로
+const MOUTH_SHAPES = {
+  smile:  { F: ['SmSSmS', 'ssmmss'], S: ['mmS', 'ssm'] },
+  grin:   { F: ['SmwwmS', 'ssmmss'], S: ['mwS', 'smm'] },
+  open:   { F: ['SSmmSS', 'ssttss'], S: ['mmS', 'tss'] },
+  cat:    { F: ['mSmmSm', 'smssms'], S: ['mSS', 'sms'] },
+  flat:   { F: ['SmmmmS', 'ssssss'], S: ['mmS', 'sss'] },
+  frown:  { F: ['SSmmSS', 'smssms'], S: ['SmS', 'mss'] },
+  tongue: { F: ['SmmmmS', 'ssttss'], S: ['mmS', 'tts'] },
+  fang:   { F: ['SmmmmS', 'swssws'], S: ['mmS', 'wss'] },
+  smirk:  { F: ['SSSmmm', 'ssssss'], S: ['mmm', 'sss'] },
+  kiss:   { F: ['SSppSS', 'ssssss'], S: ['pSS', 'sss'] },
+  teeth:  { F: ['SwwwwS', 'smmmms'], S: ['wwS', 'mms'] },
+  none:   { F: ['SSSSSS', 'ssssss'], S: ['SSS', 'sss'] }
+};
+function drawMouthShape(g, shape, side, pal, bob) {
+  const m = MOUTH_SHAPES[shape]; if (!m) return;
+  const xp = Object.assign({ w: '#ffffff', t: '#ff7a8f', p: '#e0506a' }, pal);
+  const rows = side ? m.S : m.F, x0 = side ? 3 : 5;
+  rows.forEach((r, j) => { const y = 13 + j + bob; if (!g[y]) return; for (let i = 0; i < r.length; i++) { const ch = r[i]; if (ch === '.') continue; if (g[y][x0 + i] === undefined || g[y][x0 + i] === null || g[y][x0 + i] === 0 || g[y][x0 + i] === '') continue; g[y][x0 + i] = xp[ch] || g[y][x0 + i]; } });
+}
 function drawEyeShape(g, shape, side, pal, bob) {
   const s = EYE_SHAPES[shape]; if (!s) return;
   const xp = Object.assign({ T: '#7ec8ff', D: shade(pal.S, -0.22), R: '#e8405a', Y: '#ffd84d' }, pal);
@@ -893,6 +916,104 @@ function creature(kind, p, dir, fr) {
 }
 
 // npc.look → {dirs:[[canvas x3] x4]} (아래, 왼, 오, 위)
+// ---- 주인공 고해상도 도트: 16×24로 짠 뒤 2배(32×48)로 늘리고 반 칸짜리 디테일을 더한다 ----
+//  · 대각선은 Scale2x로 매끈하게 · 눈동자 하이라이트 · 볼터치 디더 · 가는 입선 · 머리카락 결 · 옷 주름
+//  · 캔버스에 hd = 2 를 붙여 두면 그릴 때 절반 크기로 줄여서 같은 자리에 그린다
+function upscaleHD(g, p, dir) {
+  const H = g.length, W = g[0].length, out = gridNew(W * 2, H * 2);
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : g[y][x];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const P = g[y][x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+    let e0 = P, e1 = P, e2 = P, e3 = P;
+    if (C === A && C !== D && A !== B) e0 = A;
+    if (A === B && A !== C && B !== D) e1 = B;
+    if (D === C && D !== B && C !== A) e2 = C;
+    if (B === D && B !== A && D !== C) e3 = D;
+    // 투명한 칸이 몸 안쪽을 파먹지 않게: 원래 칸이 비어 있지 않으면 비우지 않는다
+    if (P) { if (!e0) e0 = P; if (!e1) e1 = P; if (!e2) e2 = P; if (!e3) e3 = P; }
+    out[y * 2][x * 2] = e0; out[y * 2][x * 2 + 1] = e1; out[y * 2 + 1][x * 2] = e2; out[y * 2 + 1][x * 2 + 1] = e3;
+  }
+  const sk = p.skin || '#ffe0c4', eye = p.eye || '#3b2a4a', hr = p.hair || '#5a3a2a', cl = p.type === 'armor' ? '#a7aebd' : (p.cloth || '#4f7fd6');
+  const iris = eye, pupil = shade(eye, -0.38), glint = mix(eye, '#ffffff', .75), blush = mix(sk, '#ff7f8f', .45), mouth = mix(shade(sk, -0.45), '#b0404a', .4);
+  const hairL = shade(hr, 0.3), clD = shade(cl, -0.1);
+  const put = (x, y, i, j, c, only) => { const X = x * 2 + i, Y = y * 2 + j; if (only !== undefined && out[Y][X] !== only) return; out[Y][X] = c; };
+  const face = dir !== 3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = g[y][x]; if (!c) continue;
+    if (face && c === iris) { put(x, y, 0, 0, glint, iris); put(x, y, 1, 1, pupil, iris); }
+    else if (face && c === pupil) { put(x, y, 1, 0, mix(pupil, iris, .5), pupil); }
+    else if (face && c === blush) { put(x, y, 1, 0, sk, blush); put(x, y, 0, 1, sk, blush); }
+    else if (face && c === mouth && y >= 12) { put(x, y, 0, 0, sk, mouth); put(x, y, 1, 0, sk, mouth); }
+    else if (c === hr) {
+      // 머리 윗부분에 빛 띠(천사링) — 끊어진 짧은 선
+      const inner = at(x, y - 1) === hr && at(x - 1, y) === hr && at(x + 1, y) === hr;
+      if (inner && y >= 4 && y <= 5 && x % 3 !== 0) put(x, y, 0, y === 4 ? 1 : 0, hairL, hr);
+    } else if (c === cl) {
+      // 세로 옷 주름 한 줄
+      if (at(x - 1, y) === cl && at(x + 1, y) === cl && at(x, y - 1) === cl && x % 4 === 2) { put(x, y, 1, 0, clD, cl); put(x, y, 1, 1, clD, cl); }
+    }
+  }
+  return out;
+}
+// ---- 미형 얼굴: 2배 해상도에서 눈 · 눈썹 · 입 · 턱 · 앞머리 끝을 다시 그린다 (일러스트 그림체 참고) ----
+//  E 윗속눈썹 · U 눈동자 위(진함) · I 눈동자 · L 눈동자 아래(밝음) · w 하이라이트 · W 흰자 · l 아랫속눈썹 · S 피부
+const ANIME_EYE = {
+  F: ['.EEEE', 'EEUUE', 'SUwUU', 'SUIIU', 'SILLI', 'SWLLW', 'SSllS'],
+  S: ['EEEE', 'UwUE', 'UIIS', 'LLIS', 'LLWS', 'llSS']
+};
+const ANIME_OK = { round: 1, big: 1, sparkle: 1, star: 1 };
+function animeFace(o, p, dir) {
+  if (dir === 3 || p.glasses || p.mask || p.kind) return;
+  const shape = p.eyeShape || 'round'; if (!ANIME_OK[shape]) return;
+  const sk = p.skin || '#ffe0c4', eye = p.eye || '#3b2a4a', hr = p.hair || '#5a3a2a';
+  const skS = shade(sk, -0.16), blush = mix(sk, '#ff7f8f', .45), mouth = mix(shade(sk, -0.45), '#b0404a', .4);
+  const soft = new Set([sk, skS, blush, '#2a1d2b', '#ffffff', eye, shade(eye, -0.38), mix(eye, '#ffffff', .75), mix(pupilMix(eye), eye, .5), mouth, '#7ec8ff', shade(sk, -0.22), '#e8405a', '#ffd84d']);
+  const H = o.length, W = o[0].length;
+  const isSkin = (x, y) => y >= 0 && y < H && x >= 0 && x < W && soft.has(o[y][x]);
+  const set = (x, y, c) => { if (isSkin(x, y)) o[y][x] = c; };
+  const col = { E: '#241826', U: shade(eye, -0.45), I: eye, L: mix(eye, '#ffffff', .38), w: '#ffffff', W: '#fff8f2', l: shade(sk, -0.38), S: sk };
+  if (shape === 'star') col.w = '#ffe066';
+  const draw = (x0, rows, mirror) => rows.forEach((r, j) => { const rr = mirror ? r.split('').reverse().join('') : r; for (let i = 0; i < rr.length; i++) { const ch = rr[i]; if (ch === '.') continue; set(x0 + i, 19 + j, col[ch]); } });
+  if (dir === 0) {
+    // 옛 눈 지우기
+    for (let y = 18; y <= 26; y++) for (let x = 8; x <= 23; x++) if (isSkin(x, y)) o[y][x] = sk;
+    draw(9, ANIME_EYE.F, false); draw(18, ANIME_EYE.F, true);
+    if (shape === 'sparkle') { set(12, 23, '#ffffff'); set(19, 23, '#ffffff'); }
+    // 가는 눈썹
+    const brow = shade(hr, -0.25);
+    [[10, 17], [11, 16], [12, 16], [19, 16], [20, 16], [21, 17]].forEach(([x, y]) => set(x, y, brow));
+    // 볼터치 (성글게)
+    [[8, 26], [10, 26], [9, 27], [21, 26], [23, 26], [22, 27]].forEach(([x, y]) => set(x, y, blush));
+    // 작은 입 (기본 입일 때만)
+    if (!p.mouthShape || p.mouthShape === 'basic') { for (let y = 26; y <= 27; y++) for (let x = 13; x <= 18; x++) if (isSkin(x, y)) o[y][x] = y === 27 && x > 13 && x < 18 ? sk : o[y][x] === mouth ? sk : o[y][x]; set(15, 27, mouth); set(16, 27, mouth); }
+    // V자 턱
+    [[8, 27], [23, 27], [9, 28], [10, 28], [21, 28], [22, 28], [10, 29], [11, 29], [12, 29], [19, 29], [20, 29], [21, 29]].forEach(([x, y]) => { if (isSkin(x, y)) o[y][x] = null; });
+  } else {
+    for (let y = 18; y <= 26; y++) for (let x = 6; x <= 12; x++) if (isSkin(x, y)) o[y][x] = sk;
+    draw(7, ANIME_EYE.S, false);
+    set(8, 16, shade(hr, -0.25)); set(9, 16, shade(hr, -0.25)); set(10, 17, shade(hr, -0.25));
+    set(11, 26, blush); set(12, 27, blush);
+  }
+  // 앞머리 끝을 뾰족하게: 머리카락 바로 아래가 얼굴이면 띄엄띄엄 깎는다
+  const hairSet = new Set([hr, shade(hr, -0.3), shade(hr, 0.32), shade(hr, 0.3)]);
+  for (let y = 12; y <= 24; y++) for (let x = 7; x <= 24; x++) if (hairSet.has(o[y][x]) && isSkin(x, y + 1) && isSkin(x, y + 2) && (x % 3 === 1)) o[y][x] = sk;
+}
+function pupilMix(eye) { return shade(eye, -0.38); }
+function buildSpriteHD(look) {
+  if (look.kind) return buildSprite(look);
+  const out = [];
+  for (let dir = 0; dir < 4; dir++) {
+    const frames = [];
+    for (let fr = 0; fr < 3; fr++) {
+      const realDir = dir === 2 ? 1 : dir;
+      const hg = upscaleHD(humanoid(look, realDir, fr), look, realDir); animeFace(hg, look, realDir);
+      const cv = gridToCanvas(hg, true, dir === 2);
+      cv.hd = 2; frames.push(cv);
+    }
+    out.push(frames);
+  }
+  return out;
+}
 function buildSprite(look) {
   const out = [];
   for (let dir = 0; dir < 4; dir++) {
