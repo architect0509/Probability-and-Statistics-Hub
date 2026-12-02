@@ -37,7 +37,7 @@ function dyEnsure() {
 function dyAdd(k, kind, snap, old) {
   const D = dyEnsure(); if (!D || D.seen[k]) return false;
   D.seen[k] = 1;
-  D.log.push({ k, kind, at: old ? (S.savedAt || Date.now()) : Date.now(), map: MAP ? MAP.name : '', old: !!old, snap: snap || null });
+  D.log.push({ k, kind, at: old ? (S.savedAt || Date.now()) : Date.now(), gt: old ? null : (S.time || 0), map: MAP ? MAP.name : '', old: !!old, snap: snap || null });
   if (!old) { D.unread = (D.unread || 0) + 1; dySyncBadge(); }
   return true;
 }
@@ -103,6 +103,7 @@ function dySentence(e) {
   return t;
 }
 const DY_WEATHER = ['맑음', '구름 조금', '흐림', '비 조금', '바람 붊', '별이 많음', '쌀쌀함'];
+function dyKeyRank(k) { if (k === 'old') return -1e15; if (k[0] === 'g') return +k.slice(1) + 1e12; return Date.parse(k.slice(1)) / 1e9; }
 function dyDayKey(ts) { const d = new Date(ts + 9 * 3600e3); return d.toISOString().slice(0, 10); }
 function dyDayLabel(key) {
   const [y, m, d] = key.split('-').map(Number); const wd = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
@@ -122,29 +123,49 @@ function renderDiaryPanel(title, body) {
   const tabs = [['all', '전체', D.log.length]].concat(Object.keys(DIARY_KIND).filter(k => counts[k]).map(k => [k, DIARY_KIND[k].n, counts[k]]));
   if (DIARY_VIEW.tab !== 'all' && !counts[DIARY_VIEW.tab]) DIARY_VIEW.tab = 'all';
   const list = D.log.filter(e => DIARY_VIEW.tab === 'all' || e.kind === DIARY_VIEW.tab);
-  const days = []; let cur = null;
-  list.forEach(e => { const key = e.old ? 'old' : dyDayKey(e.at); if (!cur || cur.key !== key) { cur = { key, items: [] }; days.push(cur); } cur.items.push(e); });
-  const nDays = new Set(D.log.filter(e => !e.old).map(e => dyDayKey(e.at))).size;
-  const pageHTML = days.map(day => {
-    const head = day.key === 'old'
-      ? `<div class="dy-date"><span>일기 쓰기 전에 알게 된 것들</span></div>`
-      : `<div class="dy-date"><span>${dyDayShort(day.key)}</span><i>${DY_WEATHER[dyHash(day.key) % DY_WEATHER.length]}</i></div>`;
-    const lines = day.items.map(e => {
+  // 게임 속 날짜별로 묶기 (게임 시간이 없는 옛 기록은 「일기 쓰기 전」)
+  const keyOf = e => e.old ? 'old' : (typeof e.gt === 'number' ? 'g' + gameClock(e.gt).n : 'r' + dyDayKey(e.at));
+  const map = new Map();
+  list.forEach(e => { const k = keyOf(e); if (!map.has(k)) map.set(k, []); map.get(k).push(e); });
+  const order = [...map.keys()].sort((a, b) => dyKeyRank(b) - dyKeyRank(a)); // 최근 날짜가 위로
+  const nDays = new Set(D.log.filter(e => !e.old).map(keyOf)).size;
+  if (!DIARY_VIEW.fold) DIARY_VIEW.fold = {};
+  const today = S ? 'g' + gameClock().n : '';
+  const pageHTML = order.map((key, di) => {
+    const items = map.get(key);
+    const open = DIARY_VIEW.fold[key] != null ? DIARY_VIEW.fold[key] : di < 2;
+    let title, sub = '';
+    if (key === 'old') title = '일기 쓰기 전에 알게 된 것들';
+    else if (key[0] === 'g') { const c = gameClock(+key.slice(1) * DAY); title = `${c.ord}일째 · ${c.dateLabel}`; sub = DY_WEATHER[dyHash(key) % DY_WEATHER.length]; }
+    else { title = dyDayShort(key.slice(1)); sub = '(현실 날짜)'; }
+    const cnt = {}; items.forEach(e => { cnt[e.kind] = (cnt[e.kind] || 0) + 1; });
+    const chips = Object.keys(cnt).map(k => `<i class="dy-chip ${DIARY_KIND[k].c}">${DIARY_KIND[k].n} ${cnt[k]}</i>`).join('');
+    let lastPart = '';
+    const lines = items.map(e => {
       const K = DIARY_KIND[e.kind], idx = D.log.indexOf(e);
       const feel = DY_FEEL[e.kind] ? DY_FEEL[e.kind][dyHash(e.k) % DY_FEEL[e.kind].length] : '';
       const showFeel = dyHash(e.k + 'f') % 3 === 0;
-      return `<button class="dy-line ${K.c}" data-dy="${idx}" title="${K.n}"><span class="dy-m">${e.old ? '' : dyTime(e.at)}</span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}${showFeel ? `<span class="dy-feel">${dyEsc(feel)}</span>` : ''}</span><span class="dy-go">›</span></button>`;
+      const gc = typeof e.gt === 'number' ? gameClock(e.gt) : null;
+      let divider = '';
+      if (gc && gc.part !== lastPart) { lastPart = gc.part; divider = `<div class="dy-part">${gc.part}</div>`; }
+      const tm = e.old ? '' : gc ? gc.hm : dyTime(e.at);
+      return `${divider}<button class="dy-line ${K.c}" data-dy="${idx}" title="${K.n}${e.map ? ' · ' + dyEsc(e.map) : ''}"><span class="dy-m">${tm}</span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}${showFeel ? `<span class="dy-feel">${dyEsc(feel)}</span>` : ''}</span><span class="dy-go">›</span></button>`;
     }).join('');
-    return `<section class="dy-day">${head}${lines}</section>`;
+    return `<section class="dy-day ${open ? 'open' : ''}" id="dyd-${key}" data-key="${key}">
+      <button class="dy-dhead" data-fold="${key}" aria-expanded="${open}"><span class="dy-dt">${key === today ? '<em>오늘</em>' : ''}${dyEsc(title)}</span>${sub ? `<span class="dy-wx">${dyEsc(sub)}</span>` : ''}<span class="dy-chips">${chips}</span><span class="dy-n">${items.length}줄</span><svg class="dy-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="dy-lines">${lines}</div></section>`;
   }).join('');
+  const jump = order.length > 2 ? `<nav class="dy-jump">${order.map(k => `<button data-jump="${k}">${k === 'old' ? '이전' : k[0] === 'g' ? (+k.slice(1) + 1) + '일째' : dyDayShort(k.slice(1)).replace(/ .요일$/, '')}</button>`).join('')}</nav>` : '';
   const empty = `<div class="dy-empty">아직 빈 페이지.<br>표지판을 읽거나 문제를 풀거나<br>밑줄 친 낱말을 눌러 보면 한 줄씩 적힌다.</div>`;
   body.innerHTML = `<div class="dy-book">
-    <div class="dy-head"><b>${dyEsc(S.name)}의 공부 일기</b><span>알게 된 것 ${D.log.length}${nDays ? ` · 쓴 날 ${nDays}` : ''}</span></div>
+    <div class="dy-head"><b>${dyEsc(S.name)}의 공부 일기</b><span>오늘은 ${gameClock().ord}일째 ${gameClock().hm} · 알게 된 것 ${D.log.length}${nDays ? ` · 쓴 날 ${nDays}` : ''}</span></div>
     <nav class="dy-tabs">${tabs.map(([k, n, c]) => `<button class="dy-tab ${k === 'all' ? '' : DIARY_KIND[k].c} ${DIARY_VIEW.tab === k ? 'on' : ''}" data-tab="${k}">${n}<small>${c}</small></button>`).join('')}</nav>
-    <div class="dy-paper"><div class="dy-page">${pageHTML || empty}</div></div>
+    ${jump}<div class="dy-paper"><div class="dy-page">${pageHTML || empty}</div></div>
     <p class="dy-tip">줄을 누르면 그날 배운 내용을 다시 볼 수 있어요 · 단축키 J</p></div>`;
   body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { DIARY_VIEW.tab = b.dataset.tab; AudioSys.sfx('select'); openPanel('diary'); });
   body.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { DIARY_VIEW.open = +b.dataset.dy; AudioSys.sfx('open'); openPanel('diary'); });
+  body.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const sec = b.closest('.dy-day'), on = !sec.classList.contains('open'); sec.classList.toggle('open', on); b.setAttribute('aria-expanded', on); DIARY_VIEW.fold[b.dataset.fold] = on; AudioSys.sfx('blip'); });
+  body.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const sec = body.querySelector('#dyd-' + b.dataset.jump); if (!sec) return; sec.classList.add('open'); DIARY_VIEW.fold[b.dataset.jump] = true; sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   body.scrollTop = 0;
 }
 function renderDiaryDetail(body) {
@@ -171,7 +192,7 @@ function renderDiaryDetail(body) {
   body.innerHTML = `<div class="dy-book dy-detail">
     <div class="dy-nav"><button class="dy-link" data-back="1">← 목록으로</button><span>${prev >= 0 ? `<button class="dy-link" data-dy="${prev}">이전</button>` : ''}${next < D.log.length ? `<button class="dy-link" data-dy="${next}">다음</button>` : ''}</span></div>
     <div class="dy-paper"><div class="dy-page">
-      <div class="dy-date"><span>${e.old ? '일기 쓰기 전' : dyDayShort(dyDayKey(e.at))}</span><i>${e.old ? '' : dyTime(e.at)}${e.map ? ` · ${dyEsc(e.map)}` : ''}</i></div>
+      <div class="dy-date"><span>${e.old ? '일기 쓰기 전' : typeof e.gt === 'number' ? `${gameClock(e.gt).ord}일째 · ${gameClock(e.gt).dateLabel}` : dyDayShort(dyDayKey(e.at))}</span><i>${e.old ? '' : typeof e.gt === 'number' ? gameClock(e.gt).hm : dyTime(e.at)}${e.map ? ` · ${dyEsc(e.map)}` : ''}</i></div>
       <div class="dy-line static ${K.c}"><span class="dy-m"></span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}</span></div>
       <div class="dy-content">${inner || '<p class="muted">내용을 찾을 수 없다.</p>'}</div>
       ${act}

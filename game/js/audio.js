@@ -206,7 +206,7 @@ const AudioSys = (() => {
     return { energetic, epic: song.wave === 'sawtooth', wet: song.echo ? 0.55 : energetic ? 0.3 : 0.45, padVel: energetic ? 0.016 : 0.022 };
   }
   function schedule(horizon) {
-    if (!ctx || !cur) return;
+    if (!ctx || !cur || !SONGS[cur]) return;
     ensureNoise();
     const song = SONGS[cur], spb = 60 / song.bpm / 2, st = styleOf(song);
     const until = horizon !== undefined ? horizon : ctx.currentTime + 0.3;
@@ -262,8 +262,40 @@ const AudioSys = (() => {
     ({ ctx, master, musicBus, sfxBus, delay, delayFb, dry, verbIn, noiseBuf, cur, step, nextT } = live);
     return buf;
   }
+  // ---------------- 메인 테마 (녹음된 곡 파일) ----------------
+  // 마을(낮·밤)·건물 안·타이틀은 전부 메인 테마 한 곡으로. 동굴·숲·던전·보스 등은 합성 곡 그대로.
+  const THEME_FILE = 'assets/bgm/minstrel.mp3';
+  const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm']);
+  const THEME_GAIN = 0.55;
+  let themeEl = null, themeFade = null, themeWant = 0, themeRetry = false;
+  const themeTarget = () => (vol.on ? vol.music * THEME_GAIN : 0);
+  function themeRamp(to, ms, after) {
+    if (!themeEl) return; clearInterval(themeFade);
+    const from = themeEl.volume, t0 = performance.now();
+    themeFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); themeEl.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(themeFade); after && after(); } }, 30);
+  }
+  function themeStart() {
+    if (!themeEl) { themeEl = new Audio(THEME_FILE); themeEl.loop = true; themeEl.preload = 'auto'; themeEl.volume = 0; }
+    themeWant = 1;
+    const p = themeEl.play();
+    if (p && p.catch) p.catch(() => { // 자동 재생이 막히면 첫 클릭/키 입력 때 다시
+      if (themeRetry) return; themeRetry = true;
+      const go = () => { themeRetry = false; window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); if (themeWant) themeStart(); };
+      window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+    });
+    themeRamp(themeTarget(), 1200);
+  }
+  function themeStop() { themeWant = 0; if (themeEl && !themeEl.paused) themeRamp(0, 500, () => { if (!themeWant) themeEl.pause(); }); }
+
   function play(name, night) {
     name = ALIAS[name] || name;
+    if (THEME_MAPS.has(name)) {
+      if (cur === 'minstrel') return;
+      resume();
+      if (ctx) { const g = musicBus.gain, now = ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.25); }
+      cur = 'minstrel'; themeStart(); return;
+    }
+    if (cur === 'minstrel' && SONGS[name]) themeStop();
     if (night && SONGS[name] && name !== 'title' && name !== 'boss' && name !== 'ending') name = nightOf(name);
     if (!SONGS[name] || name === cur) return;
     resume(); if (!ctx) return;
@@ -324,8 +356,8 @@ const AudioSys = (() => {
   function sfx(name) { if (!ctx || !vol.on) return; try { SFX[name] && SFX[name](); } catch (e) {} }
 
   function save() { try { localStorage.setItem('belesta_audio', JSON.stringify(vol)); } catch (e) {} }
-  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; save(); }
-  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; save(); }
+  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; if (themeEl) themeEl.volume = cur === 'minstrel' ? themeTarget() : 0; save(); }
+  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (themeEl && cur === 'minstrel') { clearInterval(themeFade); themeEl.volume = themeTarget(); } save(); }
   function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.35; save(); }
   return { play, sfx, resume, vol, setOn, setMusic, setSfx, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
 })();

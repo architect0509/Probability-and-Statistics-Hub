@@ -354,8 +354,23 @@ function heroGrid(look, V, npc) {
     }
     g.push(row);
   }
+  heroFillHoles(g, P);
   if (noBeast) heroStripEars(g, P);
   return g;
+}
+// 원화를 도트로 옮길 때 흰색(눈 흰자·하이라이트·흰 깃)이 투명으로 빠져서 뒤 배경이 비쳤다.
+// 바깥과 이어지지 않은 '구멍' 칸은 흰색으로 채운다 (얼굴 쪽은 눈 흰자, 몸 쪽은 옷의 흰 부분).
+const _holeCache = new WeakMap();
+function heroFillHoles(g, P) {
+  let holes = _holeCache.get(P);
+  if (!holes) {
+    const W = P.w, H = P.h, empty = (x, y) => P.px[y].substr(x * 2, 2) === '..', seen = new Uint8Array(W * H), st = [];
+    for (let x = 0; x < W; x++) st.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) st.push([0, y], [W - 1, y]);
+    while (st.length) { const [x, y] = st.pop(); if (x < 0 || y < 0 || x >= W || y >= H || seen[y * W + x] || !empty(x, y)) continue; seen[y * W + x] = 1; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+    holes = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (empty(x, y) && !seen[y * W + x]) holes.push([x, y]);
+    _holeCache.set(P, holes);
+  }
+  holes.forEach(([x, y]) => { const nearEye = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (P.cat[y + b] || '')[x + a] === 'E'); g[y][x] = nearEye ? '#ffffff' : '#f3eee6'; });
 }
 // 귀 · 꼬리를 뗀 자리에 남은 외곽선 조각 정리
 function heroStripEars(g, P) {
@@ -401,7 +416,8 @@ function heroFrame(g, fr, flip) {
 }
 function buildHeroArt(look, npc) {
   if (typeof HERO_ART === 'undefined') return buildChibi(look);
-  const F = heroGrid(look, 'F', npc), Sg = heroGrid(look, 'S', npc), B = heroGrid(look, 'B', npc);
+  let F = heroGrid(look, 'F', npc), Sg = heroGrid(look, 'S', npc), B = heroGrid(look, 'B', npc);
+  if (!npc && look._costume && typeof costumeDress === 'function') { const poses = HERO_ART[look.gender === 'f' ? 'f' : 'm'].poses; F = costumeDress(F, poses.F, look, 'F'); Sg = costumeDress(Sg, poses.S, look, 'S'); B = costumeDress(B, poses.B, look, 'B'); }
   return [F, Sg, Sg, B].map((g, dir) => [0, 1, 2].map(fr => heroFrame(g, fr, dir === 2)));
 }
 // 주인공은 언제나 그림 도트

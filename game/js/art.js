@@ -488,7 +488,7 @@ function renderMapLayer(map) {
     const ch = at(x, y), r = rng(x * 3121 ^ y * 5113 ^ 77), px = x * TS, py = y * TS, N = (dx, dy) => at(x + dx, y + dy);
     if (ROOFCH.includes(ch)) drawRoof(ctx, px, py, ch, N, r);
     else if (ch === 'W' || ch === 'w') drawFacade(ctx, px, py, ch === 'w' && 'DE'.includes(N(0, 1)) ? 'W' : ch, N, theme);
-    else if (ch === 'E') { drawFacade(ctx, px, py, 'W', N, theme); drawDoor(ctx, px, py, N, true); }
+    else if (ch === 'E') { drawFacade(ctx, px, py, 'W', N, theme); drawDoor(ctx, px, py, N); } // 민가 문도 이제 열린다
     else if (ch === 'D' && theme === 'town') { drawFacade(ctx, px, py, 'W', N, theme); drawDoor(ctx, px, py, N); }
     else if (ch === 'D' && theme === 'forest') { P(ctx, px, py, 16, 16, '#7d7468'); P(ctx, px + 2, py + 2, 12, 14, '#120d10'); P(ctx, px + 4, py, 8, 2, '#120d10'); }
     switch (ch) {

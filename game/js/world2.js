@@ -465,27 +465,47 @@ function npcHome(id) {
   return null;
 }
 function npcByName(str) { for (const id in NPCS) { const n = NPCS[id]; if (n.n && n.n.length >= 2 && str.includes(n.n)) return id; } return null; }
-// 퀘스트 → 목표 {map, x, y, npc, label}
+// 퀘스트 → 목표 {map, x, y, npc, label, hint, act}
+//  hint: 거기 가서 정확히 무엇을 하면 되는지 (HUD·퀘스트 창·대화창에 표시)
+//  act : 그 NPC 대화에서 골라야 할 선택지 앞부분 (대화창에서 📍로 강조)
 function questGoal(qid) {
   const Q = QUESTS[qid], s = S.quests[qid]; if (!Q || !s || s.done) return null;
   const step = s.step;
-  const npc = id => { const p = npcHome(id); return p ? { map: NPCS[id].map, x: p[0], y: p[1], npc: id, label: `${NPCS[id].n} (${MAPS[NPCS[id].map].name})` } : null; };
-  const tile = (map, ch, label) => { const m = MAPS[map]; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.g[y][x] === ch) return { map, x, y, label }; return null; };
+  const npc = (id, hint, act) => { const p = npcHome(id); return p ? { map: NPCS[id].map, x: p[0], y: p[1], npc: id, label: `${NPCS[id].n} (${MAPS[NPCS[id].map].name})`, hint, act } : null; };
+  const tile = (map, ch, label, hint) => { const m = MAPS[map]; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.g[y][x] === ch) return { map, x, y, label, hint }; return null; };
   if (qid === 'main') {
-    if (step === 0) return npc('owen');
-    if (step === 1) { const need = [['seal_est', 'estima'], ['seal_test', 'hypo'], ['seal_cat', 'categoria']].find(([s2]) => !has(s2)); return need ? npc(need[1]) : npc('owen'); }
-    if (step === 2) return flag('gate_open') ? tile('dun1', 'v', '분산의 미궁 아래층 계단') : tile('cave', 'g', '이상치 동굴의 봉인문');
-    return npc('outlier');
+    if (step === 0) return npc('owen', '오웬에게 말을 걸고(E) 「대분산과 인장에 대해 묻는다」를 고르자.', '대분산과 인장에 대해');
+    if (step === 1) {
+      const got = ['seal_est', 'seal_test', 'seal_cat'].filter(k => has(k)).length, cnt = ` (인장 ${got}/3)`;
+      if (!has('seal_est')) {
+        if (!flag('confi_ok')) {
+          if (flag('elise_pass')) return npc('confi', `문지기 골렘 콘피에게 「엘리스가 보냈다고 말한다」를 고르면 통과다. 그다음 2층 대현자에게 간다.${cnt}`, '엘리스가 보냈다고');
+          return Object.assign(npc('confi', `대현자 에스티마는 문지기 골렘 콘피를 통과해야 시험을 내 준다. 콘피에게 「통과 시험을 받는다」(7장 1문제)를 고르자. 어려우면 사서 엘리스에게 「대현자를 만나게 해 달라고 한다」를 먼저 해도 된다.${cnt}`, '통과 시험을 받는다'), { alt: [['elise', '대현자를 만나게']] });
+        }
+        return npc('estima', `탑 2층(오른쪽 위 계단) 에스티마에게 「추정의 인장을 달라고 한다」를 고르자. 7장 문제 3개 중 2개를 맞히면 된다. 틀려도 다시 도전할 수 있다.${cnt}`, '추정의 인장을 달라고');
+      }
+      if (!has('seal_test')) return npc('hypo', `검정 재판소의 판관 하이포에게 「검정의 인장을 요청한다」를 고르자. 8장 문제 2개를 모두 맞혀야 한다. 틀려도 다시 도전할 수 있다(벌금 10G).${cnt}`, '검정의 인장을 요청');
+      if (!has('seal_cat')) return npc('categoria', `범주 상회의 카테고리아에게 「범주의 인장을 요청한다」를 고르자. 9장 문제 2개를 모두 맞혀야 한다. 60골드가 있으면 「상회에 투자한다」로도 받을 수 있다.${cnt}`, '범주의 인장을 요청');
+      return npc('owen', '인장 셋을 모았다. 광장으로 돌아가자.');
+    }
+    if (step === 2) {
+      if (flag('gate_open')) return tile('dun1', 'v', '분산의 미궁 아래층 계단', '계단을 밟고 최하층으로 내려가자.');
+      const where = MAP.id === 'cave' ? '동굴 깊은 곳의 봉인문(돌문)을 조사(E)하면 인장 셋이 끼워지고 문이 열린다.' : MAP.id === 'forest' ? '숲 동쪽 끝 절벽의 동굴 입구로 들어가자. 그 안쪽 깊은 곳에 봉인문이 있다.' : '동쪽 성문으로 나가 속삭이는 숲을 지나, 숲 동쪽 끝 이상치 동굴로 들어가자. 동굴 깊은 곳 봉인문을 조사(E)하면 된다.';
+      return tile('cave', 'g', '이상치 동굴의 봉인문', where);
+    }
+    const o = npc('outlier', MAP.id === 'dun2' ? '아웃라이어 군주에게 말을 걸어(E) 「싸운다」를 고르자. 먼저 「대화를 시도한다」에 성공하면 첫 공격이 약해진다. 포션을 챙기자.' : '봉인문 아래 분산의 미궁으로 내려가, 1층의 아래층 계단을 찾아 최하층으로 가자.', '싸운다');
+    return o;
   }
   if (qid === 's_dungeon') {
-    if (step === 0) return npc('stokas');
-    if (step >= 2 || dunCleared().length === 3) return npc('stokas');
+    if (step === 0) return npc('stokas', '북쪽 왕성 알현실의 국왕에게 「세 던전에 대해 묻는다」를 고르자.', '세 던전에 대해');
+    if (step >= 2 || dunCleared().length === 3) return npc('stokas', '국왕에게 「세 던전 정복을 보고한다」를 고르자.', '세 던전 정복을');
     const d = ['dunW', 'dunS', 'dunE'].find(d2 => !flag('clear_' + d2));
-    const b = DUNGEON_INFO[d].boss, p = npcHome(b);
-    return { map: d, x: p[0], y: p[1], npc: b, label: `${DUNGEON_INFO[d].n}의 수호자` };
+    const I = DUNGEON_INFO[d], b = I.boss, p = npcHome(b), sc = signCount();
+    const hint = sc < I.need ? `${I.dir} 성문은 표지판을 ${I.need}개 읽어야 열린다 (지금 ${sc}개). 마을 곳곳의 표지판부터 읽자.` : `${I.n} 가장 안쪽의 수호자에게 말을 걸어 시험(${I.ch}장)을 통과하자.`;
+    return { map: d, x: p[0], y: p[1], npc: b, label: `${I.n}의 수호자`, hint };
   }
   if (qid === 's_signs') { const g = nearestUnreadSign(); if (g) return g; }
-  const id = npcByName(Q.giver); return id ? npc(id) : null;
+  const id = npcByName(Q.giver); return id ? npc(id, Q.steps[Math.min(step, Q.steps.length - 1)]) : null;
 }
 function nearestUnreadSign() {
   const order = [MAP.id, 'town', 'castle'].concat(Object.keys(MAPS));
@@ -495,16 +515,21 @@ function nearestUnreadSign() {
 function storyGoal() {
   const st = typeof nextStory === 'function' ? nextStory() : null; if (!st || (st.cond && !st.cond())) return null;
   const m = MAPS[st.map]; if (!m) return null;
-  if (st.area) { const ox = st.rel ? m.cx : 0, oy = st.rel ? m.cy : 0; return { map: st.map, x: ox + Math.round((st.area[0] + st.area[2]) / 2), y: oy + Math.round((st.area[1] + st.area[3]) / 2), label: `📖 ${st.ch} · ${st.where}`, story: true }; }
-  return { map: st.map, enter: true, label: `📖 ${st.ch} · ${st.where}`, story: true };
+  if (st.area) { const ox = st.rel ? m.cx : 0, oy = st.rel ? m.cy : 0; return { map: st.map, x: ox + Math.round((st.area[0] + st.area[2]) / 2), y: oy + Math.round((st.area[1] + st.area[3]) / 2), label: `📖 ${st.ch} · ${st.where}`, hint: `${m.name} 한가운데(분수 근처)로 걸어가면 이야기가 시작된다.`, story: true, area: true }; }
+  return { map: st.map, enter: true, label: `📖 ${st.ch} · ${st.where}`, hint: `${m.name}에 들어가면 이야기가 시작된다.`, story: true };
 }
 function currentGoal() {
   const tr = S.guide || 'auto';
   if (tr === 'off') return null;
-  if (tr === 'story') return storyGoal();
+  if (tr === 'story') return storyGoal() || questGoal('main');
   if (tr !== 'auto') { const g = questGoal(tr); if (g) return g; }
-  const sg = storyGoal(); if (sg) return sg;
-  for (const q of ['main', 's_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; }
+  // 자동: 메인 퀘스트가 기준. 스토리 컷씬 중 「건물에 들어가면」 나오는 장은 메인 퀘스트 길목에서
+  // 자연히 나오므로 따로 안내하지 않는다 (예전엔 스토리 안내와 퀘스트 목표가 서로 다른 곳을 가리켰다).
+  // 광장에서 「걸어 들어가야」 나오는 장(1·5·종장)만 먼저 들르게 한다.
+  const sg = storyGoal(), mg = questGoal('main');
+  if (sg && (!mg || sg.area)) return sg;
+  if (mg) return mg;
+  for (const q of ['s_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; }
   return null;
 }
 // 맵 사이 연결
@@ -560,14 +585,14 @@ function updateGuide(dt) {
   if (!g) { if (el) el.textContent = ''; return; }
   let goals = null, note = '';
   if (g.map === MAP.id) {
-    if (g.enter) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))} <em>도착!</em>`; return; }
+    if (g.enter) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))} <em>도착!</em>${hintHTML(g)}`; return; }
     let tx = g.x, ty = g.y;
     if (g.npc) { const a = ACTORS.find(a2 => a2.id === g.npc); if (a) { tx = a.x; ty = a.y; } }
     GUIDE.dest = [tx, ty];
     goals = [[tx, ty], [tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]].filter(([x, y]) => x >= 0 && y >= 0 && x < MAP.w && y < MAP.h);
   } else {
     const route = mapRoute(MAP.id, g.map);
-    if (!route || route.length < 2) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}`; return; }
+    if (!route || route.length < 2) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}${hintHTML(g)}`; return; }
     const nxt = route[1], ex = exitsOf(MAP.id).filter(e => e.to === nxt);
     goals = ex.map(e => [e.x, e.y]); GUIDE.dest = goals[0];
     note = ` · ${MAPS[nxt].name} 쪽으로`;
@@ -575,19 +600,43 @@ function updateGuide(dt) {
   }
   const p = goals.length ? tilePath(goals) : null;
   GUIDE.path = p || [];
-  if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}${note}${p ? ` <em>${p.length}칸</em>` : ''}`;
+  if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}${note}${p ? ` <em>${p.length}칸</em>` : ''}${hintHTML(g)}`;
 }
+function hintHTML(g) { return g && g.hint ? `<small class="gh">💡 ${esc(g.hint)}</small>` : ''; }
 function drawGuideWorld(ctx, t) {
   if (S.guide === 'off' || !GUIDE.path || !GUIDE.path.length || dlgOpen || cutOpen) return;
   const p = GUIDE.path, n = Math.min(p.length, 60);
+  // 십자 반짝이 (크기 r, 밝기 a)
+  const star = (x, y, r, a, col) => {
+    ctx.fillStyle = `rgba(${col},${a})`;
+    ctx.fillRect(x - .5, y - r, 1, r * 2); ctx.fillRect(x - r, y - .5, r * 2, 1);
+    if (r > 2.2) { ctx.fillRect(x - 1, y - 1, 2, 2); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - .5, y - .5, 1, 1); }
+  };
+  ctx.save();
   for (let i = 0; i < n; i++) {
     const [x, y] = p[i];
-    const ph = ((t / 90) - i) % 12; const a = ph > 0 && ph < 3 ? 1 : .55;
-    ctx.fillStyle = `rgba(255,216,77,${a * (1 - i / (n + 8))})`;
-    const off = (i % 2 ? 3 : -3);
-    ctx.fillRect(x * 16 + 7 + off, y * 16 + 6, 3, 4);
-    ctx.fillStyle = `rgba(42,29,43,${.5 * a})`; ctx.fillRect(x * 16 + 7 + off, y * 16 + 10, 3, 1);
+    const ph = ((t / 75) - i) % 14, hot = ph > 0 && ph < 3.5;          // 앞으로 흘러가는 물결
+    const fade = Math.max(.4, 1 - i / (n + 10));
+    const seed = (x * 73 + y * 37) % 17, tw = .55 + .45 * Math.sin(t / 260 + seed);  // 칸마다 다른 박자로 깜빡
+    const cx = x * 16 + 8 + ((seed % 5) - 2), cy = y * 16 + 9 + ((seed % 3) - 1);
+    // 빛무리
+    const R = hot ? 9 : 6, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, `rgba(255,232,120,${(hot ? .7 : .32) * fade})`); g.addColorStop(1, 'rgba(255,232,120,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    // 큰 반짝이 + 작은 반짝이 둘
+    star(cx, cy, hot ? 4 : 2.5 + tw, (hot ? 1 : .7 * tw + .25) * fade, hot ? '255,250,210' : '255,220,90');
+    const s2 = (t / 400 + seed) % 1;
+    star(cx + 4 - seed % 3, cy - 3 - s2 * 3, 1.5, (1 - s2) * .9 * fade, '255,244,190');
+    if (seed % 2) star(cx - 4, cy + 2, 1.2, tw * .7 * fade, '255,236,150');
   }
+  // 목적지: 커졌다 작아지는 고리 + 큰 반짝이
+  if (GUIDE.dest && GUIDE.target && GUIDE.target.map === MAP.id) {
+    const [gx, gy] = GUIDE.dest, cx = gx * 16 + 8, cy = gy * 16 + 12, k = (t % 1200) / 1200;
+    ctx.strokeStyle = `rgba(255,216,77,${1 - k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, cy, 4 + k * 8, 2 + k * 4, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,170,.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, 5, 2.5, 0, 0, 7); ctx.stroke();
+    star(cx, cy - 14 - Math.sin(t / 300) * 2, 5, .95, '255,240,150');
+  }
+  ctx.restore();
 }
 // 화면 가장자리 화살표 (목표가 화면 밖일 때)
 function drawGuideScreen(ctx, toScreen, W, H, t, dpr) {
@@ -640,16 +689,19 @@ function drawDecreeBoard(ctx, t) {
   #hud-guide { font-size: 11px; font-weight: 800; color: #ffe9a8; line-height: 1.35; max-width: 260px; }
   #hud-guide:empty { display: none; }
   #hud-guide em { font-style: normal; color: #9fe8ff; margin-left: 4px; }
+  #hud-guide small.gh { display: block; margin-top: 2px; font-size: 10px; font-weight: 600; color: #fff6d8; opacity: .92; }
   .symleg { margin-top: 6px; font-size: 12.5px; line-height: 1.7; background: rgba(61,123,217,.08); border: 1.5px dashed #3d7bd9; border-radius: 5px; padding: 6px 9px; color: #23345e; font-weight: 600; }
   .symleg b { color: #23509e; margin-right: 4px; } .symleg span { display: inline-block; margin-right: 10px; white-space: nowrap; } .symleg i { font-style: normal; font-weight: 900; color: #7a2a3a; margin-right: 2px; }
   .term.sym { border-bottom-style: solid; border-bottom-width: 2px; border-color: rgba(61,123,217,.55); color: inherit; padding: 0 1px; }
   #dlg-desc .decree-f { text-align: center; background: linear-gradient(180deg, #fff6de, #f4e2b4); border: 3px double #7a2a3a; }
   #dlg-desc .decree-f .big-f { display: inline-block; margin-top: 4px; font-size: 17px; font-weight: 900; color: #23243e; }
-  @media (max-width: 640px) { #hud-guide { max-width: 46vw; font-size: 10px; } }`;
+  @media (max-width: 640px) { #hud-guide { max-width: 46vw; font-size: 10px; } #hud-guide small.gh { font-size: 9px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }`;
   document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'onoma'; document.body.appendChild(d);
 })();
+// 화면에 떠오르던 의성어 글자는 없앴다 (대사창으로 상황을 알려 준다). 호출은 남겨 두고 아무것도 하지 않는다.
 function onoma(txt, opt = {}) {
+  return;
   const box = document.getElementById('onoma'); if (!box) return;
   const el = document.createElement('div'); el.className = 'ono'; el.textContent = txt;
   el.style.left = (opt.x ?? (35 + Math.random() * 30)) + '%'; el.style.top = (opt.y ?? (30 + Math.random() * 20)) + '%';
@@ -671,7 +723,6 @@ function runnerEvent(npcId, words, turnFn) {
     EVT = { a, dx: -dx, dy: -dy, left: 5, step: 0, words, turnFn, phase: 'run' };
     clearHeld();
     const [px, py] = playerScreenPct();
-    onoma(words[0], { x: px + dx * 18, y: py + dy * 14 - 6, size: 34, color: '#ffe066', rot: -6 });
     AudioSys.sfx('step');
     return true;
   }
@@ -693,13 +744,11 @@ function updateEvents(dt) {
         a.px = a.x * TS; a.py = a.y * TS; a.fr = 0;
         shake(10); AudioSys.sfx('hit');
         const [px, py] = playerScreenPct();
-        onoma(e.words[1] || '어이쿠!', { x: px, y: py - 10, size: 40, color: '#ff8fa3', rot: 8 });
-        setTimeout(() => onoma(e.words[2] || '(철푸덕)', { x: px + 6, y: py + 6, size: 26, color: '#e8dcf5', rot: -4 }), 380);
         // 넘어져서 한 칸 밀림
         const bx = PLAYER.x + e.dx, by = PLAYER.y + e.dy;
         if (walkable(bx, by) && !edgeOn(bx, by)) { PLAYER.x = bx; PLAYER.y = by; PLAYER.mdx = e.dx; PLAYER.mdy = e.dy; PLAYER.moveDur = PLAYER.moving = 180; }
         PLAYER.dir = e.dx > 0 ? 1 : e.dx < 0 ? 2 : e.dy > 0 ? 3 : 0;
-        const go = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go, 400); const turn = e.turnFn(); EVT.phase = 'talk'; openTurn(turn); };
+        const go = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go, 400); const turn = withIntro(e.turnFn(), e.words, '누군가 달려와 당신과 정면으로 부딪혔다!'); EVT.phase = 'talk'; openTurn(turn); };
         setTimeout(go, 900);
       }
     }
@@ -709,13 +758,19 @@ function updateEvents(dt) {
 // 그 자리에서 벌어지는 이벤트 (달려오는 사람 없이)
 // 돌발 이벤트 결과 화면 (제목·그림·설명 + 계속하기)
 function simple(title, obj, desc, choices) { return { title, obj, desc, choices: choices || [{ t: '계속 간다', run: () => null }] }; }
+// 돌발 이벤트 대사창 맨 위에 「무슨 일이 일어났는지」 한 줄 + 들린 소리
+function withIntro(t, words, line) {
+  if (!t || t.then) return t;
+  const snd = (words || []).filter(Boolean).join(' ');
+  return Object.assign({}, t, { desc: `<span class="evt-intro">${esc(line)}${snd ? ` <em>${esc(snd)}</em>` : ''}</span>\n` + (t.desc || '') });
+}
 function popEvent(words, turnFn, fxShake) {
-  clearHeld();
+  clearHeld(); window._evtLock = Date.now() + 2500;
   const [px, py] = playerScreenPct();
-  words.forEach((w, i) => setTimeout(() => onoma(w, { x: px + (i % 2 ? 8 : -8), y: py - 12 + i * 8, size: i === 0 ? 38 : 28, color: ['#ffe066', '#ff8fa3', '#e8dcf5'][i % 3] }), i * 420));
+
   if (fxShake) setTimeout(() => shake(fxShake), 400);
-  const go = () => { if (dlgOpen || panelOpen || cutOpen || transitioning) return setTimeout(go, 400); openTurn(turnFn()); };
-  setTimeout(go, words.length * 420 + 450);
+  const go = () => { if (dlgOpen || panelOpen || cutOpen || transitioning) return setTimeout(go, 400); window._evtLock = 0; const t = turnFn(); const speech = words.some(w => /「/.test(w)); openTurn(withIntro(t, words, speech || (t && t.who) ? '누군가 당신을 멈춰 세운다.' : '주변에서 갑자기 무슨 일이 벌어진다!')); };
+  setTimeout(go, fxShake ? 700 : 350);
   return true;
 }
 const EVENTS = [
@@ -1052,11 +1107,11 @@ function biasResult(win) {
   S.biasN = (S.biasN || 0) + 1; S.biasNext = undefined;
   if (win) {
     S.biasWin = (S.biasWin || 0) + 1; if (S.biasWin >= 3) ach('bias3');
-    setTimeout(() => { if (typeof onoma !== 'function') return; onoma('또 기각당했다아아아—!!', { x: 50, y: 22, size: 30, color: '#ff9ec0', rot: -8 }); setTimeout(() => onoma('★ 반짝', { x: 72, y: 10, size: 26, color: '#ffe066', rot: 12 }), 500); shake(5); }, 600);
+    setTimeout(() => toast('★ 편향 군단이 또 기각당했다!'), 600);
   } else {
     const lost = Math.min(S.gold, 8 + Math.floor(S.gold * .15));
     S.gold -= lost; syncHUD();
-    setTimeout(() => { onoma(`💸 −${lost}G`, { size: 30, color: '#ff8fa3' }); onoma('크하하하하!', { x: 60, y: 26, size: 28, color: '#d8b0ff' }); }, 600);
+    setTimeout(() => toast(`💸 ${lost}골드를 빼앗겼다… 「크하하하하!」`), 600);
   }
 }
 // 걷다 보면 가끔 나타남 (마을·숲·던전, 120~200걸음마다)

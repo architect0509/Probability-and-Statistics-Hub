@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script src="../thaniya-intro.js?v=2026.11.29-42" data-text="THANIYA PROJECT" data-once="session"></script>
+<script src="../thaniya-intro.js?v=2026.12.03-11" data-text="THANIYA PROJECT" data-once="session"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <title>벨레스타 연대기 · 확통허브 모험</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/game/og-image.jpg">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="css/game.css?v=2026.11.29-42">
+<link rel="stylesheet" href="css/game.css?v=2026.12.03-11">
 </head>
 <body>
 <div id="rotate"><div class="ph"></div><b>가로로 돌려 주세요</b><p>벨레스타 연대기는 가로 화면 전용이에요.<br>휴대폰을 옆으로 눕히면 바로 시작돼요.</p><button id="rotate-btn" type="button">⛶ 전체화면 · 가로로 고정</button></div>
@@ -32,11 +32,30 @@
 
 <!-- 로딩 화면 -->
 <div id="loading">
-  <div class="logo"><div class="k">벨레스타 연대기</div><div class="s">흔들리는 분포 · 확통허브 2학기</div></div>
-  <svg class="walker" viewBox="0 0 16 16" shape-rendering="crispEdges"><g id="lw"><rect x="5" y="2" width="6" height="2" fill="#3e2766"/><rect x="3" y="4" width="10" height="1" fill="#3e2766"/><rect x="6" y="0" width="3" height="2" fill="#3e2766"/><rect x="5" y="5" width="6" height="4" fill="#ffe0c4"/><rect x="6" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="9" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="5" y="9" width="6" height="4" fill="#5b3fa0"/><rect x="5" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="13;12;13" dur=".4s" repeatCount="indefinite"/></rect><rect x="9" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="12;13;12" dur=".4s" repeatCount="indefinite"/></rect></g></svg>
-  <div class="barbox"><div id="load-bar"></div></div>
-  <div id="load-msg">불러오는 중…</div>
-  <div id="load-tip"></div>
+  <div class="ld-stars"></div><div class="ld-stars s2"></div>
+  <div class="ld-moon"></div>
+  <div class="ld-card">
+    <div class="logo"><div class="k">벨레스타 연대기</div><div class="s">흔들리는 분포 · 확통허브 2학기</div></div>
+    <div class="ld-curve">
+      <svg viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ldFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2a93b" stop-opacity=".55"/></linearGradient>
+          <clipPath id="ldClip"><rect id="ld-clip" x="0" y="0" width="0" height="110"/></clipPath>
+        </defs>
+        <path class="ld-axis" d="M6 100H314"/>
+        <path class="ld-ghost" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100Z"/>
+        <path class="ld-area" clip-path="url(#ldClip)" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100Z"/>
+        <path class="ld-line" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100"/>
+        <path class="ld-mu" d="M160 8V100"/>
+        <text x="160" y="108" text-anchor="middle">μ</text>
+      </svg>
+      <svg class="walker" id="ld-walker" viewBox="0 0 16 16" shape-rendering="crispEdges"><g id="lw"><rect x="5" y="2" width="6" height="2" fill="#3e2766"/><rect x="3" y="4" width="10" height="1" fill="#3e2766"/><rect x="6" y="0" width="3" height="2" fill="#3e2766"/><rect x="5" y="5" width="6" height="4" fill="#ffe0c4"/><rect x="6" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="9" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="5" y="9" width="6" height="4" fill="#5b3fa0"/><rect x="5" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="13;12;13" dur=".4s" repeatCount="indefinite"/></rect><rect x="9" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="12;13;12" dur=".4s" repeatCount="indefinite"/></rect></g></svg>
+    </div>
+    <div class="ld-row"><div id="load-msg">불러오는 중…</div><div id="load-pct">0%</div></div>
+    <div class="barbox"><div id="load-bar"></div></div>
+    <div id="load-tip"></div>
+  </div>
+  <div class="ld-dice">⚀</div><div class="ld-dice d2">⚄</div><div class="ld-coin"></div>
 </div>
 
 <!-- 타이틀 -->
@@ -83,17 +102,14 @@
 
 <!-- 대화창: 상황 묘사 / 상태창 / 선택지 -->
 <div id="dlg">
-  <button id="dlg-close" aria-label="닫기">✕</button>
   <div class="dlg-left"><div id="dlg-portrait"></div><div><div id="dlg-name"></div><div id="dlg-aff"></div></div></div>
   <div class="dlg-right">
-    <div class="sec"><h5>상황 묘사</h5><div id="dlg-desc"></div></div>
-    <div class="sec"><h5>상태창</h5><div id="dlg-status"></div></div>
-    <div class="sec" style="border-bottom:none">
+    <div class="sec sec-desc"><h5>상황 묘사</h5><div id="dlg-desc"></div><div class="stat-sec" id="stat-sec"><h5><button type="button" id="stat-toggle" aria-expanded="false"><span>상태창</span><span id="stat-mini"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h5><div id="dlg-status"></div></div></div>
+    <div class="sec sec-choice" style="border-bottom:none">
       <h5>선택지</h5>
       <div id="dlg-choices"></div>
       <div class="freerow"><input id="dlg-input" autocomplete="off"><button id="dlg-send">입력</button></div>
-      <div id="dlg-help"></div>
-      <button id="focus-btn" style="margin-top:6px">🎯 집중 사용</button>
+      <div class="dlg-tools"><div id="dlg-help"></div><button id="focus-btn">집중 사용</button></div>
     </div>
   </div>
 </div>
@@ -113,28 +129,31 @@
   <b>모험은 계속된다</b><br>(화면을 누르면 돌아갑니다)
 </div></div>
 
-<script src="js/art.js?v=2026.11.29-42"></script>
-<script src="js/chibi.js?v=2026.11.29-42"></script>
-<script src="js/maps.js?v=2026.11.29-42"></script>
-<script src="js/content.js?v=2026.11.29-42"></script>
-<script src="js/silly.js?v=2026.11.29-42"></script>
-<script src="js/story.js?v=2026.11.29-42"></script>
-<script src="js/help.js?v=2026.11.29-42"></script>
-<script src="js/glossary.js?v=2026.11.29-42"></script>
-<script src="js/world2.js?v=2026.11.29-42"></script>
-<script src="js/mathfmt.js?v=2026.11.29-42"></script>
-<script src="js/haunt.js?v=2026.11.29-42"></script>
-<script src="js/cards.js?v=2026.11.29-42"></script>
-<script src="js/costume.js?v=2026.11.29-42"></script>
-<script src="js/concepts.js?v=2026.11.29-42"></script>
-<script src="js/audio.js?v=2026.11.29-42"></script>
-<script src="js/engine.js?v=2026.11.29-42"></script>
-<script src="js/diary.js?v=2026.11.29-42"></script>
-<script src="js/stattips.js?v=2026.11.29-42"></script>
-<script src="js/lore.js?v=2026.11.29-42"></script>
-<script src="js/cinema.js?v=2026.11.29-42"></script>
-<script src="js/looks.js?v=2026.11.29-42"></script>
-<script src="js/quizgen.js?v=2026.11.29-42"></script>
-<script src="js/boot.js?v=2026.11.29-42"></script>
+<script src="js/art.js?v=2026.12.03-11"></script>
+<script src="js/chibi.js?v=2026.12.03-11"></script>
+<script src="js/maps.js?v=2026.12.03-11"></script>
+<script src="js/content.js?v=2026.12.03-11"></script>
+<script src="js/silly.js?v=2026.12.03-11"></script>
+<script src="js/story.js?v=2026.12.03-11"></script>
+<script src="js/help.js?v=2026.12.03-11"></script>
+<script src="js/glossary.js?v=2026.12.03-11"></script>
+<script src="js/world2.js?v=2026.12.03-11"></script>
+<script src="js/homes.js?v=2026.12.03-11"></script>
+<script src="js/mathfmt.js?v=2026.12.03-11"></script>
+<script src="js/haunt.js?v=2026.12.03-11"></script>
+<script src="js/cards.js?v=2026.12.03-11"></script>
+<script src="js/costume.js?v=2026.12.03-11"></script>
+<script src="js/costume_art.js?v=2026.12.03-11"></script>
+<script src="js/concepts.js?v=2026.12.03-11"></script>
+<script src="js/audio.js?v=2026.12.03-11"></script>
+<script src="js/engine.js?v=2026.12.03-11"></script>
+<script src="js/diary.js?v=2026.12.03-11"></script>
+<script src="js/stattips.js?v=2026.12.03-11"></script>
+<script src="js/lore.js?v=2026.12.03-11"></script>
+<script src="js/cinema.js?v=2026.12.03-11"></script>
+<script src="js/looks.js?v=2026.12.03-11"></script>
+<script src="js/quizgen.js?v=2026.12.03-11"></script>
+<script src="js/quiztools.js?v=2026.12.03-11"></script>
+<script src="js/boot.js?v=2026.12.03-11"></script>
 </body>
 </html>

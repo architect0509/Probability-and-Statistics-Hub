@@ -468,6 +468,7 @@ function buildAllMaps() {
   MAPS.dun1 = buildDun1();
   MAPS.forest = buildForest();
   if (typeof buildExtraMaps === 'function') buildExtraMaps();
+  if (typeof buildHomes === 'function') buildHomes();
   // 방 크기에 따라 기본 줌 (작은 방일수록 크게)
   for (const id in MAPS) { const m = MAPS[id]; if (!m.fit) m.fit = m.id === 'forest' ? 20 : m.id === 'cave' || m.id === 'dun1' ? 15 : Math.max(m.w, m.h * 1.4) + 1; }
   return MAPS;

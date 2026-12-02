@@ -65,7 +65,8 @@ function cineCast(who) {
 // 컷씬용 일러스트: 배경을 지운 버전 (없으면 원본)
 // 주인공 일러스트 (성별에 따라 남/여 버전)
 function playerGender() { return (typeof S !== 'undefined' && S && S.design && S.design.gender) || 'm'; }
-function playerPicURL(cut) { return `assets/portraits/player_${playerGender()}${cut ? '_cut' : ''}.webp`; }
+// 주인공 일러스트 파일(assets/portraits/)이 없어서, 지금 입은 옷의 도트를 크게 그려 쓴다
+function playerPicURL(cut) { try { return spriteURL(playerLook(), 0, 0, 6); } catch (e) { return ''; } }
 function cutPortraitHTML(id, look, mood) {
   if (id === 'player') return `<img class="cutimg" alt="" src="${playerPicURL(true)}">`;
   const pid = (NPCS[id] && NPCS[id].pic) || (typeof CUT_CAST !== 'undefined' && CUT_CAST[id] && CUT_CAST[id].pic) || id;

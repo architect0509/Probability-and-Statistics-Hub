@@ -136,6 +136,6 @@ function hauntStep() {
   if (++_hauntSteps < _hauntNext) return;
   _hauntSteps = 0; _hauntNext = 7 + (Math.random() * 9 | 0);
   const w = HAUNT_WHISPERS[Math.random() * HAUNT_WHISPERS.length | 0];
-  try { const [px, py] = playerScreenPct(); onoma(w, { x: px + (Math.random() < .5 ? -14 : 14), y: py - 10, size: 22, color: '#c9d4ff', rot: (Math.random() - .5) * 10 }); } catch (e) {}
+  toast('👻 ' + w);
   if (Math.random() < .35) shake(2);
 }

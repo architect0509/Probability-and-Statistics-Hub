@@ -3,7 +3,7 @@
  * ========================================================================= */
 'use strict';
 const STORY = [
-  { id: 'st1', ch: '제1장', t: '거꾸로 흐르는 분수', where: '중앙 광장 분수', map: 'town', area: [-3, -3, 3, 3], rel: true, cond: () => flag('met_bruno'), lines: [
+  { id: 'st1', ch: '제1장', t: '거꾸로 흐르는 분수', where: '중앙 광장 분수', map: 'town', area: [-3, -3, 3, 3], rel: true, cond: () => flag('met_bruno') || !!(S.quests && S.quests.main), lines: [
     [null, '광장 한가운데. 분수의 물줄기가… 위에서 아래가 아니라, 아래에서 위로 떨어진다.', 'zoom'],
     ['owen', '「아, 새 얼굴이네. 놀라지 마. 석 달째 이래.」'],
     ['owen', '「우린 「대분산」이라고 불러. 이 도시의 모든 게 평균에서 마구 멀어지고 있어. 빵은 반은 생, 반은 숯. 동전은 옆으로 서.」'],
@@ -68,6 +68,14 @@ const STORY = [
     ['owen', '「이야기는 여기까지지만 도시는 계속 이상할 거야. 놀다 가.」'],
     [null, '🎉 메인 스토리 완료! 이제 남은 퀘스트, 업적, 컷씬을 마음껏 찾아보자.'] ], after: () => { if (typeof ach === 'function') ach('story'); } }
 ];
+// 조건이 아직 안 됐을 때 「먼저 무엇을 해야 하는지」
+const STORY_NEED = {
+  st1: '여관 주인 마르타와 첫 대화를 마쳐야 한다',
+  st2: '먼저 제1장(광장 분수)을 봐야 한다 — 광장 한가운데로 가자', st3: '먼저 제1장(광장 분수)을 봐야 한다 — 광장 한가운데로 가자', st4: '먼저 제1장(광장 분수)을 봐야 한다 — 광장 한가운데로 가자',
+  st5: '세 인장(추정·검정·범주)을 모두 모아야 한다 — 퀘스트 창의 「흔들리는 분포」 안내를 따라가자',
+  st6: '먼저 제5장을 봐야 한다 — 인장 셋을 들고 광장 한가운데로', st7: '먼저 제6장(속삭이는 숲)을 봐야 한다', st8: '먼저 제7장(동굴 봉인문)을 봐야 한다', st9: '먼저 제8장(미궁 1층)을 봐야 한다',
+  st10: '아웃라이어 군주를 물리쳐야 한다'
+};
 function doneStory(id) { return !!(S && S.flags && S.flags['cut_' + id]); }
 function storyCount() { return STORY.filter(s => doneStory(s.id)).length; }
 function nextStory() { return STORY.find(s => !doneStory(s.id)); }

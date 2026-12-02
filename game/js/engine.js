@@ -76,8 +76,8 @@ function take(id, n = 1) { S.items[id] = Math.max(0, (S.items[id] || 0) - n); if
 function setQ(id, step) {
   if (!QUESTS[id]) return null;
   const q = S.quests[id];
-  if (!q) { S.quests[id] = { step, done: false }; toast(`📜 새 퀘스트 · ${QUESTS[id].t}`); return `📜 퀘스트 시작: ${QUESTS[id].t}`; }
-  if (!q.done && step > q.step) { q.step = step; toast(`📜 ${QUESTS[id].t} 진행`); return `📜 퀘스트 진행: ${QUESTS[id].t}`; }
+  if (!q) { S.quests[id] = { step, done: false }; toast(`📜 새 퀘스트 · ${QUESTS[id].t}`); if (typeof GUIDE !== 'undefined') GUIDE.t = 0; return `📜 퀘스트 시작: ${QUESTS[id].t}\n▶ ${QUESTS[id].steps[Math.min(step, QUESTS[id].steps.length - 1)]}`; }
+  if (!q.done && step > q.step) { q.step = step; const nx = QUESTS[id].steps[Math.min(step, QUESTS[id].steps.length - 1)]; toast(`📜 ${QUESTS[id].t} 진행 → ${nx}`); if (typeof GUIDE !== 'undefined') GUIDE.t = 0; return `📜 퀘스트 진행: ${QUESTS[id].t}\n▶ 다음: ${nx}`; }
   return null;
 }
 function doneQ(id) {
@@ -155,8 +155,40 @@ function fmtLine(l) {
   });
   return out.join('<br>');
 }
-function fmtText(s) { return String(s).split('\n').map(fmtLine).join('<br>'); }
+// 빈 줄은 큰 공백 대신 작은 간격 하나로 (한 화면에 담기게)
+function fmtText(s) { return String(s).replace(/\n{2,}/g, '\n\u0000\n').split('\n').map(l => l === '\u0000' ? '<i class="gap"></i>' : fmtLine(l)).join('<br>').replace(/<br><i class="gap"><\/i><br>/g, '<i class="gap"></i>'); }
 
+// ---- 선택지 종류: 색 · 아이콘 ----
+const _ci = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CHOICE_KIND = {
+  quest:    { n: '지금 할 일', ic: _ci('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>') },
+  friendly: { n: '우호적인 선택', ic: _ci('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>') },
+  hostile:  { n: '적대적인 선택', ic: _ci('<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>') },
+  quiz:     { n: '지식 · 시험', ic: _ci('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>') },
+  trade:    { n: '거래 · 돈', ic: _ci('<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>') },
+  normal:   { n: '일반 선택', ic: _ci('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>') },
+  ignore:   { n: '무시하고 넘어가기', ic: _ci('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>') }
+};
+function choiceKind(c) {
+  if (c.kind && CHOICE_KIND[c.kind]) return c.kind;
+  const t = String(c.t || ''), tag = String(c.tag || '');
+  if (/^📍/.test(t) || /지금 할 일/.test(tag)) return 'quest';
+  if (/자리를 뜬다|계속 간다|떠난다|지나간다|무시|그만둔다|그만두|나중에|거절|사양|모른 척|못 본 척|됐다고|물러난다|돌아선다|돌아간다$/.test(t)) return 'ignore';
+  const a = c._act, fx = a && typeof a.okFx === 'object' && a.okFx ? a.okFx : null, af = fx && fx.aff || 0;
+  if (af < 0 || /위협|협박|훔치|훔친|노려|싸운|공격|밀어낸|비웃|조롱|때린|도발|겁을 준|뇌물|속인|속여|거짓말|빼앗|으름장|소매치기|힘으로|덤빈|따진다|쏘아/.test(t)) return 'hostile';
+  if (af > 0 || /도와|돕는|돕겠|칭찬|선물|위로|고맙|감사|사과|격려|친구|안부|인사|함께|쓰다듬|웃어|응원|달랜|챙겨|나눠/.test(t)) return 'friendly';
+  if (/📝|문제|퀴즈|시험|풀이|답 제출|정답/.test(tag + t)) return 'quiz';
+  if (/🪙|골드|\d+\s*G\b/.test(tag + t) || /산다|판다|구매|사겠|투자|거래|흥정|팔겠/.test(t)) return 'trade';
+  return 'normal';
+}
+// 상태창 접기/펼치기 (기본: 접힘, 한 줄 요약만)
+function syncStatFold() {
+  const sec = $('#stat-sec'), btn = $('#stat-toggle'); if (!sec || !btn) return;
+  let open = false; try { open = localStorage.getItem('belesta_statOpen') === '1'; } catch (e) {}
+  sec.classList.toggle('closed', !open); btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const mini = $('#stat-mini'); if (mini && S) mini.innerHTML = `<i class="hp">HP ${S.hp}/${S.maxHp}</i><i>${S.gold}G</i><i>집중 ${S.focus || 0}</i>`;
+  if (!btn._wired) { btn._wired = true; btn.onclick = () => { let o = false; try { o = localStorage.getItem('belesta_statOpen') === '1'; localStorage.setItem('belesta_statOpen', o ? '0' : '1'); } catch (e) {} syncStatFold(); try { AudioSys.sfx('blip'); } catch (e) {} }; }
+}
 function openTurn(turn) {
   if (!turn) { closeDlg(); return; }
   const prevDesc = curTurn && dlgOpen ? curTurn.desc || '' : null;
@@ -164,7 +196,6 @@ function openTurn(turn) {
   const d = $('#dlg'); d.classList.add('open');
   // 그냥 넘어가면 안 되는 장면: 닫기(✕) · Esc · 「자리를 뜬다」를 숨긴다
   turn._lock = !!(turn.noClose || turn.isDeath || (turn.isQuiz && !turn.casual) || turn.title === '성장' || /class="bossbar"/.test(turn.desc || ''));
-  { const cb = $('#dlg-close'); if (cb) cb.style.display = turn._lock ? 'none' : ''; }
   // 초상화
   const pt = $('#dlg-portrait');
   if (turn.who && NPCS[turn.who]) {
@@ -196,23 +227,37 @@ function openTurn(turn) {
   { const dr = document.querySelector('.dlg-right'); if (dr) dr.scrollTop = 0; }
   typewrite(descEl.querySelector('.txt'));
   }
-  $('#dlg-status').innerHTML = statusHTML();
+  $('#dlg-status').innerHTML = statusHTML(); syncStatFold();
   // 선택지 3개
+  // ✕ 버튼 대신: 그냥 넘어가도 되는 장면이면 맨 아래에 「무시」 선택지를 둔다 (Esc · 4번 키)
   const ch = (turn.choices || []).slice(0, 3);
-  while (ch.length < 3 && !turn._lock) ch.push({ t: '자리를 뜬다', tag: '', run: () => null });
+  if (!turn._lock && !ch.some(c => choiceKind(c) === 'ignore')) ch.push({ t: turn.who && NPCS[turn.who] ? '대화를 끝내고 지나간다' : '무시하고 지나간다', kind: 'ignore', run: () => null });
   const box = $('#dlg-choices'); box.innerHTML = '';
   ch.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = 'choice';
-    const st = c.tag && (String(c.tag).match(/^(힘|민첩|지능|정신|설득|운)/) || [])[1]; const stc = 't-' + ({ 힘: 'str', 민첩: 'dex', 지능: 'int', 정신: 'wil', 설득: 'cha', 운: 'luk' }[st] || (/🪙|G|골드/.test(c.tag || '') ? 'gold' : /📝|문제|퀴즈/.test(c.tag || '') ? 'quiz' : 'none')); b.innerHTML = `<span class="num">${i + 1}</span><span class="ct">${esc(c.t)}</span>${c.tag ? `<span class="tag ${stc}">${c.tag}</span>` : ''}`;
+    const st = c.tag && (String(c.tag).match(/^(힘|민첩|지능|정신|설득|운)/) || [])[1]; const stc = 't-' + ({ 힘: 'str', 민첩: 'dex', 지능: 'int', 정신: 'wil', 설득: 'cha', 운: 'luk' }[st] || (/🪙|G|골드/.test(c.tag || '') ? 'gold' : /📝|문제|퀴즈/.test(c.tag || '') ? 'quiz' : 'none')); const kd = choiceKind(c); b.classList.add('k-' + kd); b.title = CHOICE_KIND[kd].n; b.innerHTML = `<span class="num">${CHOICE_KIND[kd].ic}<em>${i + 1}</em></span><span class="ct">${esc(c.t.replace(/^📍\s*/, ''))}</span>`; if (c.tag) b.title = CHOICE_KIND[kd].n + ' · ' + String(c.tag).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     b.onclick = () => pick(i);
     box.appendChild(b);
   });
   box._choices = ch;
+  // 짧은 선택지들은 2열로
+  { const lens = ch.map(c => String(c.t).replace(/^📍\s*/, '').length), two = ch.length >= 3 && Math.max(...lens) <= 38;
+    box.classList.toggle('two', two); box.classList.toggle('one', !two);
+    // 2열인데 좀 길면 글자를 줄여서 상자 안에 넣는다
+    [...box.children].forEach((b, i) => { b.classList.toggle('sm', two && lens[i] > 18 && lens[i] <= 27); b.classList.toggle('xs', two && lens[i] > 27); }); }
   const inp = $('#dlg-input'); inp.value = ''; inp.placeholder = turn.freeHint || '직접 행동 입력 (예: 노려본다, 동전을 던진다, 힌트)';
   syncFocusBtn();
   renderHelp(turn);
+  if (typeof quizToolsSync === 'function') quizToolsSync(turn); else fitDlg();
   AudioSys.sfx('open');
+}
+// 대사창이 스크롤 없이 한 화면에 들어가도록: 넘치면 글자·간격을 한 단계씩 줄인다
+function fitDlg() {
+  const d = $('#dlg'), r = document.querySelector('.dlg-right'); if (!d || !r) return;
+  // 줄 단위 출력은 아직 안 나온 줄도 자리를 차지하고 있어서, 지금 높이로 바로 잴 수 있다
+  d.classList.remove('fit1', 'fit2', 'fit3');
+  for (const k of ['fit1', 'fit2', 'fit3']) { if (r.scrollHeight <= r.clientHeight + 2) break; d.classList.add(k); }
 }
 function affHearts(a) { const n = a + 5; let s = ''; for (let i = 0; i < 10; i++) s += `<i class="${i < n ? (a < 0 ? 'neg' : 'on') : ''}"></i>`; return `<span class="aff" title="호감도 ${a}">${s}</span>`; }
 function typewrite(el) {
@@ -220,20 +265,28 @@ function typewrite(el) {
   clearInterval(typeTimer);
   if (typeof symbolize === 'function') symbolize(el);
   if (typeof glossify === 'function') glossify(el);
-  const html = el.innerHTML;
-  const tmp = el.cloneNode(true); tmp.querySelectorAll('[data-plain]').forEach(b => { if (tmp.contains(b)) b.replaceWith(b.dataset.plain); }); tmp.querySelectorAll('br').forEach(b => b.replaceWith('\n')); tmp.querySelectorAll('div,li,ol,.l-sub,.l-tip').forEach(b => b.append('\n'));
-  const text = tmp.textContent;
-  if (text.length < 4) return;
-  el.innerHTML = ''; let i = 0;
-  const step = Math.max(2, Math.round(text.length / 60));
-  el.classList.add('typing');
-  typeTimer = setInterval(() => {
-    i += step;
-    if (i >= text.length) { clearInterval(typeTimer); el.innerHTML = html; el.classList.remove('typing'); return; }
-    el.textContent = text.slice(0, i);
-    if (i % 6 < step) AudioSys.sfx('blip');
-  }, 16);
-  el._finish = () => { clearInterval(typeTimer); el.innerHTML = html; el.classList.remove('typing'); };
+  const html = el.innerHTML; el._html = html;
+  // 종이 · 기록 · 그림 · 표 같은 덩어리는 한 글자씩 치지 않고 바로 펼쳐 보인다
+  if (el.querySelector('.lore-doc, .lore-in, table, svg, img, canvas, .bossbar, .qbox, .card')) { el.classList.add('reveal'); setTimeout(() => el.classList.remove('reveal'), 450); el._finish = () => {}; return; }
+  // 줄 단위로 한 줄씩 순서대로 (글자 단위 타자 대신)
+  const lines = []; let cur = [];
+  const flush = () => { if (cur.length) { lines.push(cur); cur = []; } };
+  Array.from(el.childNodes).forEach(n => {
+    if (n.nodeName === 'BR') { flush(); return; }
+    if (n.nodeType === 1 && /^(DIV|OL|UL|TABLE|P|I)$/.test(n.nodeName) && !(n.nodeName === 'I' && !n.classList.contains('gap'))) { flush(); lines.push([n]); return; }
+    if (n.nodeType === 3 && !n.textContent.trim() && !cur.length) return;
+    cur.push(n);
+  });
+  flush();
+  if (lines.length < 2) { el.classList.add('reveal'); setTimeout(() => el.classList.remove('reveal'), 450); el._finish = () => {}; return; }
+  el.innerHTML = '';
+  const rows = lines.map(ns => { const d = document.createElement('div'); d.className = 'ln'; ns.forEach(n => d.appendChild(n)); el.appendChild(d); return d; });
+  el.classList.add('typing', 'by-line');
+  let k = 0;
+  const showNext = () => { const r = rows[k++]; if (!r) return false; r.classList.add('on'); if (r.textContent.trim()) AudioSys.sfx('blip'); return k < rows.length; };
+  showNext();
+  typeTimer = setInterval(() => { if (!showNext()) { clearInterval(typeTimer); el.classList.remove('typing'); el.style.minHeight = ''; } }, 230);
+  el._finish = () => { clearInterval(typeTimer); rows.forEach(r => r.classList.add('on')); el.classList.remove('typing'); el.style.minHeight = ''; };
 }
 function pick(i) {
   const box = $('#dlg-choices'); const c = box._choices && box._choices[i]; if (!c) return;
@@ -260,7 +313,13 @@ function closeDlg() {
   if (S && S.pendingGrow) { const g = S.pendingGrow; S.pendingGrow = null; setTimeout(() => openTurn(growTurn(g)), 80); return; }
   if (typeof afterDlgHook === 'function') setTimeout(afterDlgHook, 250);
 }
-function syncFocusBtn() { const b = $('#focus-btn'); if (!b) return; b.classList.toggle('on', focusArmed); b.disabled = S.focus <= 0; b.textContent = focusArmed ? '🎯 집중 준비됨 (+3)' : `🎯 집중 사용 (${S.focus})`; }
+const TOOL_IC = {
+  hint: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
+  sol: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  focus: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'
+};
+function toolBtnHTML(ic, label, badge) { return `<span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_IC[ic]}</svg></span><span class="tl">${label}</span>${badge != null ? `<span class="tb">${badge}</span>` : ''}`; }
+function syncFocusBtn() { const b = $('#focus-btn'); if (!b) return; b.classList.toggle('on', focusArmed); b.disabled = S.focus <= 0; b.innerHTML = focusArmed ? toolBtnHTML('focus', '집중 준비됨', '+3') : toolBtnHTML('focus', '집중 사용', S.focus); b.title = '다음 판정 +3 (집중력 1 소모)'; }
 
 // 선택지 태그 (스탯·난이도·위험 한눈에)
 function tagFor(a) {
@@ -295,8 +354,14 @@ function npcTurn(id, pre, extra) {
   S.flags['met_' + id] = true;
   let base = first ? n.intro : n.again[Math.floor(Math.random() * n.again.length)];
   if (typeof base === 'function') base = base(S);
-  const acts = n.acts.filter(actAvailable).slice(0, 3);
-  const choices = acts.map(a => ({ t: a.t, tag: tagFor(a), run: () => resolveAct(id, a) }));
+  let acts = n.acts.filter(actAvailable);
+  const gd = (typeof currentGoal === 'function') ? currentGoal() : null;
+  const wantAct = gd ? (gd.npc === id && gd.act ? gd.act : ((gd.alt || []).find(x => x[0] === id) || [])[1]) : null;
+  const want = wantAct ? acts.find(a => a.t.startsWith(wantAct)) : null;
+  if (want) acts = [want].concat(acts.filter(a => a !== want));
+  acts = acts.slice(0, 3);
+  const choices = acts.map(a => ({ _act: a, kind: a === want ? 'quest' : undefined, t: a === want ? '📍 ' + a.t : a.t, tag: a === want ? ['지금 할 일', tagFor(a)].filter(x => x && x !== '…').join(' · ') : tagFor(a), run: () => resolveAct(id, a) }));
+  if (gd && gd.npc === id && gd.hint && !want) pre = (pre ? pre + '\n' : '') + `<span class="ex">💡 ${esc(gd.hint)}</span>`;
   if (choices.length < 3 && !n.guard && id !== 'easy' && !acts.some(a => a.quiz)) choices.push({ t: '문제 하나 내 달라고 한다', tag: '📝 정답 시 🪙+6 · 호감↑', run: () => quizAct(id, { quiz: { ch: 0, okFx: { gold: 6, aff: 1 }, failFx: {}, okText: '「오, 제법인데?」', failText: '「…다음엔 맞히겠지.」' } }) });
   return Object.assign({ who: id, desc: (pre ? pre + '\n\n— ' : '') + base + moodLine(id), choices, free: txt => genericFree(id, txt) }, extra || {});
 }
@@ -802,6 +867,7 @@ function objectTurn(ch, x, y) {
     case 'K': return npcTurn('saira');
     case 'd': return simple('허수아비', 'dummy', '빨간 점이 그려진 허수아비. 곳곳이 레온의 헛스윙 자국이다.', [{ t: '빨간 점을 찌른다', tag: '민첩 11', run: () => { const r = check('민첩', 11); return Object.assign(simple('허수아비', 'dummy', r.ok ? '정중앙. 허수아비가 빙글 돈다.' : '빗나갔다. 허수아비가 돌아와서 뒤통수를 친다.'), { roll: r.line, fx: applyFx(r.ok ? { status: { 고양: 2 } } : { hp: -1 }) }); } }, { t: '허수아비와 대화한다', run: () => simple('허수아비', 'dummy', '「…」 허수아비는 말이 없다. 그래도 들어 주는 것 같다.') }]);
     case 'E': {
+      if (MAP.id === 'town' && typeof enterHome === 'function' && enterHome(x, y)) return null;
       const msgs = ['잠겨 있다. 문틈으로 누가 코를 고는 소리.', '잠겨 있다. 「외판원 사절. 확률 판매원 특히 사절.」', '잠겨 있다. 안에서 「p값이 0.06이야… 0.06…」 하는 울음소리.', '잠겨 있다. 문패: 「이상치 아님. 그냥 사람.」', '잠겨 있다. 고양이 발자국이 문 밑으로 이어진다.', '잠겨 있다. 「공부 중. 노크하면 기각함.」'];
       const m = msgs[(x * 7 + y * 3) % msgs.length];
       return simple('민가 문', 'sign', m, [{ t: '노크한다', tag: '운 12', run: () => { const r = check('운', 12); const good = r.ok; return Object.assign(simple('민가 문', 'sign', good ? '문이 빼꼼 열리고 할머니가 빵을 쥐여 준다. 「밥은 먹고 다녀?」 문이 닫힌다.' : '「누구세요?! 시끄러워요!」 창문으로 물이 쏟아졌다.'), { roll: r.line, fx: applyFx(good ? { item: 'bread' } : { status: { 피로: 1 } }) }); } }, { t: '자물쇠를 딴다', tag: '민첩 16 · 실패 시 의심받음', run: () => { const r = check('민첩', 16); return Object.assign(simple('민가 문', 'sign', r.ok ? '철컥. 열렸다. …안을 보니 너무 평범한 가정집이라 미안해져서 다시 잠갔다. 문 앞 화분 아래 동전은 챙겼다.' : '이웃이 창문으로 당신을 본다. 손가락질과 함께.'), { roll: r.line, fx: applyFx(r.ok ? { gold: 4 } : { status: { 의심받음: 4 } }) }); } }, { t: '그냥 지나간다', run: () => null }]);
@@ -855,7 +921,7 @@ function openingTurn() {
   const pre = '삐걱— 나무 천장. 낯선 이불. 창문 틈으로 빵 굽는 냄새(조금 탄)가 스며든다.\n여기는… 여관 ‘신뢰구간 95%’의 2층 객실이다.\n\n문이 벌컥 열리고 앞치마를 두른 여관 주인이 쟁반을 들고 들어온다.\n「아, 깼어? 어젯밤 성문 앞에 쓰러져 있던 걸 경비대장 브루노가 업고 왔어. 무겁다고 투덜대면서.」\n마르타가 당신의 쫑긋한 귀와 이불 밖으로 삐져나온 꼬리를 보고 웃는다.\n「수인 손님은 오랜만이네. 꼬리 털 빠지는 건 숙박비에 포함이야.」\n「그래서, 뭐 하던 사람이야? 요즘 도시가 이상해서 다들 하나하나 묻거든.」';
   const pickO = k => () => { setOrigin(k); const o = ORIGINS[k]; const t = gateFeeTurn(`「${o.t}…라. 흠.」 마르타가 당신을 위아래로 훑는다.`); t.fx = [`능력치 — ${STATS.map(s => `${s} ${S.stats[s]}`).join(' · ')}`, `HP ${S.maxHp} · 골드 ${S.gold}`]; return t; };
   return {
-    who: 'marta', mood: 'smile', desc: pre,
+    who: 'marta', mood: 'smile', desc: pre, noClose: true,
     choices: [
       { t: '「학원에서 쫓겨난 마법사다.」', tag: '지능·정신↑ 힘↓ HP 낮음', run: pickO('mage') },
       { t: '「돈 받고 싸우던 용병이다.」', tag: '힘·민첩↑ 지능↓ HP 높음', run: pickO('merc') },
@@ -866,12 +932,12 @@ function openingTurn() {
 }
 function gateFeeTurn(pre) {
   const go = () => { setQ('main', 0); tutorialToast(); return null; };
-  const after = (txt, fx, roll) => { S.flags.met_bruno = true; const t = { who: 'marta', desc: txt + '\n\n「광장 게시판 서기 오웬한테 가 봐. 이 도시가 왜 이 모양인지 제일 시끄럽게 떠드는 애야. 아래층 계단으로 내려가서 문 밖으로 나가면 돼.」\n\n마르타가 문을 열어 둔 채 내려간다. 창밖에서 종소리와 사람들 웅성거림이 들려온다.', choices: [
+  const after = (txt, fx, roll) => { S.flags.met_bruno = true; const t = { who: 'marta', noClose: true, desc: txt + '\n\n「광장 게시판 서기 오웬한테 가 봐. 이 도시가 왜 이 모양인지 제일 시끄럽게 떠드는 애야. 아래층 계단으로 내려가서 문 밖으로 나가면 돼.」\n\n마르타가 문을 열어 둔 채 내려간다. 창밖에서 종소리와 사람들 웅성거림이 들려온다.', choices: [
     { t: '계단으로 내려간다', run: go },
     { t: '「대분산」이 뭐냐고 묻는다', run: () => { setQ('main', 0); tutorialToast(); return { who: 'marta', desc: '「동전이 옆으로 서고 빵이 반은 생, 반은 숯이야. 석 달째. 우리 여관 빵도 그래서 저 모양이고… 자세한 건 오웬한테.」', choices: [{ t: '알겠다', run: () => null }] }; } },
     { t: '창밖을 내다본다', run: () => { setQ('main', 0); tutorialToast(); return { who: 'marta', mood: 'smile', desc: '붉은 지붕들이 끝없이 이어지고, 광장 분수의 물줄기가… 아래에서 위로 떨어진다.\n「아, 저거? 석 달째 저래. 익숙해질 거야.」', fx: applyFx({ aff: 1 }, 'marta'), choices: [{ t: '내려간다', run: () => null }] }; } }] }; t.fx = fx; t.roll = roll; return t; };
   return {
-    who: 'marta', desc: pre + '\n\n「아무튼 하룻밤 숙박비 5골드. 대분산 때문에 장작값이 장난 아니거든.」\n마르타가 손바닥을 내민다. 밀가루가 묻어 있다.',
+    who: 'marta', noClose: true, desc: pre + '\n\n「아무튼 하룻밤 숙박비 5골드. 대분산 때문에 장작값이 장난 아니거든.」\n마르타가 손바닥을 내민다. 밀가루가 묻어 있다.',
     choices: [
       { t: '5골드를 낸다', tag: '골드 −5 · 마르타 호감↑', run: () => after('동전이 손바닥에 떨어진다. 「고마워. 아침은 서비스야.」 탄 빵 한 조각을 쥐여 준다.', applyFx({ gold: -5, aff: 1, item: 'bread' }, 'marta')) },
       { t: '깎아 달라고 말로 푼다', tag: '설득 13 · 실패 시 −8G·의심받음', run: () => { const r = check('설득', 13); return r.ok ? after('「…쓰러진 사람한테까지 받으면 내가 나쁜 사람이지. 이번만 공짜야.」', applyFx({ aff: 1 }, 'marta'), r.line) : after('「말 많은 손님은 8골드.」 결국 더 냈다.', applyFx({ gold: -8, status: { 의심받음: 3 } }, 'marta'), r.line); } },
@@ -1039,8 +1105,8 @@ function findTarget() {
   return null;
 }
 function interact() {
-  if (dlgOpen || panelOpen || transitioning || cutOpen || window._tutOpen) return;
-  const t = findTarget(); if (!t) { const [fx, fy] = frontTile(); const c = MAP.g[fy] && MAP.g[fy][fx]; if (c === '~' || c === 'l') { openTurn(fishTurn()); } return; }
+  if (dlgOpen || panelOpen || transitioning || cutOpen || window._tutOpen || eventLocked()) return;
+  const t = findTarget(); if (!t) { const [fx, fy] = frontTile(); const c = MAP.g[fy] && MAP.g[fy][fx]; if (c === '~' || c === 'l') { openTurn(MAP.onsen && typeof spaTurn === 'function' ? spaTurn() : fishTurn()); } return; }
   if (t.npc) { const a = t.npc; a.dir = [3, 2, 1, 0][PLAYER.dir]; openTurn(npcTurn(a.id)); return; }
   const [x, y, c] = t.tile;
   const turn = objectTurn(c, x, y); if (turn) openTurn(turn);
@@ -1128,6 +1194,8 @@ function update(dt) {
       if (Math.abs(nx - a.home[0]) + Math.abs(ny - a.home[1]) <= a.wander && walkable(nx, ny) && !(PLAYER.x === nx && PLAYER.y === ny) && !'D^v'.includes(MAP.g[ny][nx])) { a.x = nx; a.y = ny; a.mdx = dx; a.mdy = dy; a.moving = 260; }
     } else if (!a.wander && a.t <= 0) { a.t = 2500 + Math.random() * 4000; const dd = Math.abs(PLAYER.x - a.x) + Math.abs(PLAYER.y - a.y); if (dd < 4) a.dir = Math.abs(PLAYER.x - a.x) > Math.abs(PLAYER.y - a.y) ? (PLAYER.x < a.x ? 1 : 2) : (PLAYER.y < a.y ? 3 : 0); }
   });
+  // 대사창이 열리면 살짝 줌인 (컷씬 카메라가 움직일 땐 건드리지 않음)
+  if (!titleMode && !(typeof CINE !== 'undefined' && CINE.on)) { const want = dlgOpen ? DLG_ZOOM : 1; if (want !== _dlgZ) { _dlgZ = want; cam.target = targetZoom() * want; } }
   // 카메라
   const CS = (typeof CAM_SPEED !== 'undefined' && CAM_SPEED) || { pan: 120, zoom: 220 };
   cam.zoom += (cam.target - cam.zoom) * Math.min(1, dt / CS.zoom);
@@ -1142,7 +1210,10 @@ function update(dt) {
   saveTimer += dt; if (saveTimer > 30000) { saveTimer = 0; save(); }
 }
 // ---------- 입력 → 8방향 ----------
-function canWalkNow() { return !dlgOpen && !panelOpen && !transitioning && !cutOpen && !window._tutOpen; }
+let _dlgZ = 1; const DLG_ZOOM = 1.18;
+function canWalkNow() { return !dlgOpen && !panelOpen && !transitioning && !cutOpen && !window._tutOpen && !eventLocked(); }
+// 누가 달려와 부딪히는 연출 · 돌발 이벤트 연출 중에는 주인공이 움직이지 못한다
+function eventLocked() { return (typeof EVT !== 'undefined' && EVT && EVT.phase !== 'talk') || Date.now() < (window._evtLock || 0); }
 function inputDir() {
   let ix = 0, iy = 0;
   if (held.joy) { ix = held.jx; iy = held.jy; }
@@ -1170,6 +1241,7 @@ function tryStep(inp) {
     const nx = x + mx, ny = y + my;
     const e = edgeAt(nx, ny); if (e) { goEdge(e, false); return true; }
     if (!(dx && dy) && tryPush(nx, ny, [mx, my])) return true;
+    if (!(dx && dy) && MAP.id === 'town' && MAP.g[ny] && MAP.g[ny][nx] === 'E' && typeof enterHome === 'function' && enterHome(nx, ny)) return true;
     if (walkable(nx, ny)) {
       PLAYER.x = nx; PLAYER.y = ny; PLAYER.mdx = mx; PLAYER.mdy = my;
       let dur = held.run ? 95 : MOVE_MS;
@@ -1249,6 +1321,20 @@ function bindJoystick() {
 function isNightMusic() { const p = dayPhase(); return p >= .6 && p < .93; }
 let _musT = 0;
 function musicTick(dt) { _musT += dt; if (_musT < 1000) return; _musT = 0; if (!MAP || titleMode || cutOpen || MAP.music === 'boss') return; if (window.BIAS_BGM) { if (dlgOpen || cutOpen || Date.now() < (window.BIAS_HOLD || 0)) return; window.BIAS_BGM = false; } AudioSys.play(MAP.music, isNightMusic()); }
+// ---- 게임 속 시계 · 달력 ----
+// 하루(DAY초) = 24시간. 아침 6시에 하루가 시작한다고 보고, 첫날은 벨레스타력 3월 1일 월요일.
+const GAME_MONTH_DAYS = 30;
+function gameClock(t) {
+  if (t == null) t = S ? S.time || 0 : 0;
+  const n = Math.floor(t / DAY), p = (t % DAY) / DAY;            // n: 0부터 센 날, p: 그날의 흐름
+  const mins = Math.floor((6 * 60 + p * 1440)) % 1440, hh = Math.floor(mins / 60), mm = mins % 60;
+  const ord = n + 1, d0 = n + (3 - 1) * GAME_MONTH_DAYS;          // 3월 1일부터
+  const month = Math.floor(d0 / GAME_MONTH_DAYS) % 12 + 1, date = d0 % GAME_MONTH_DAYS + 1;
+  const wd = '월화수목금토일'[n % 7];
+  const part = hh < 5 ? '새벽' : hh < 11 ? '아침' : hh < 17 ? '낮' : hh < 21 ? '저녁' : '밤';
+  const pad = v => String(v).padStart(2, '0');
+  return { n, ord, month, date, wd, hh, mm, part, hm: `${pad(hh)}:${pad(mm)}`, dateLabel: `${month}월 ${date}일 ${wd}요일`, short: `${ord}일째 ${pad(hh)}:${pad(mm)}` };
+}
 function dayPhase() { const p = (S.time % DAY) / DAY; return p; }
 function nightAmount() { if (MAP.theme !== 'town' && MAP.theme !== 'forest') return 0; const p = dayPhase(); if (p < .55) return 0; if (p < .65) return (p - .55) / .1 * .6; if (p < .9) return .6; return (1 - (p - .9) / .1) * .6; }
 function duskAmount() { if (MAP.theme !== 'town' && MAP.theme !== 'forest') return 0; const p = dayPhase(); return p > .5 && p < .68 ? Math.sin((p - .5) / .18 * Math.PI) : 0; }
@@ -1293,6 +1379,7 @@ function render(t) {
   // 열린 상자 / 개방된 문
   for (const k in S.opened) { const [mid, pos] = k.split(':'); if (mid !== MAP.id) continue; const [x, y] = pos.split(',').map(Number); drawChest(ctx, x * TS, y * TS, true); }
   if (typeof drawDecreeBoard === 'function') drawDecreeBoard(ctx, t);
+  if (typeof drawOnsenSteam === 'function') drawOnsenSteam(ctx, t);
   if (typeof drawGuideWorld === 'function') drawGuideWorld(ctx, t);
   drawSignMarks(ctx, t, vx0, vy0, vx1, vy1);
   if (typeof drawCards === 'function') drawCards(ctx, t, vx0, vy0, vx1, vy1);
@@ -1354,7 +1441,7 @@ function render(t) {
     const [x, y] = toScreen(a.px + 8, a.py + 16 - h - 2 + (a.bob ? Math.sin(t / 300) * 2 : 0));
     if (x < -100 || x > W + 100 || y < -40 || y > H + 60) return;
     const close = Math.abs(a.x - PLAYER.x) + Math.abs(a.y - PLAYER.y) <= 6;
-    if (close || MAP.theme !== 'town') { const quest = n.acts.some(ac => actAvailable(ac) && (ac.okFx && (ac.okFx.questDone || ac.okFx.quest))); tag(n.n, x, y, aff(a.id) <= -2 ? '#ff9a9a' : aff(a.id) >= 3 ? '#ffb3e0' : '#ffffff'); if (quest) { ctx.fillStyle = '#ffd84d'; ctx.font = `900 ${fs * 1.3}px sans-serif`; ctx.strokeText('!', x, y - fs - 2 * dpr); ctx.fillText('!', x, y - fs - 2 * dpr); ctx.font = `800 ${fs}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; } }
+    if (close || MAP.theme !== 'town') { const quest = (typeof GUIDE !== 'undefined' && GUIDE.target && GUIDE.target.npc === a.id && GUIDE.target.map === MAP.id) || n.acts.some(ac => actAvailable(ac) && (ac.okFx && (ac.okFx.questDone || ac.okFx.quest))); tag(n.n, x, y, aff(a.id) <= -2 ? '#ff9a9a' : aff(a.id) >= 3 ? '#ffb3e0' : '#ffffff'); if (quest) { ctx.fillStyle = '#ffd84d'; ctx.font = `900 ${fs * 1.3}px sans-serif`; ctx.strokeText('!', x, y - fs - 2 * dpr); ctx.fillText('!', x, y - fs - 2 * dpr); ctx.font = `800 ${fs}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; } }
   });
   if (!titleMode) { const [x, y] = toScreen(PLAYER.px + 8, PLAYER.py - 12); tag(S.name, x, y, '#ffd84d'); }
   if (tgt && !titleMode && !tgt.minor) {
@@ -1390,6 +1477,7 @@ function syncHUD() {
   $('#hud-hptxt').textContent = `${S.hp}/${S.maxHp}`;
   const p = dayPhase(), ph = p < .5 ? 'day' : p < .65 ? 'dusk' : p < .92 ? 'night' : 'dawn', te = $('#hud-time');
   if (te && te.dataset.ph !== ph) { te.dataset.ph = ph; te.className = ph; te.innerHTML = HUD_ICON[ph]; }
+  { let ck = $('#hud-clock'); if (!ck && te) { ck = document.createElement('span'); ck.id = 'hud-clock'; te.after(ck); } if (ck) { const c = gameClock(); ck.innerHTML = `<b>${c.ord}일째</b> ${c.hm}`; ck.title = `벨레스타력 ${c.dateLabel} · ${c.part}`; } }
   const st = Object.keys(S.status); $('#hud-status').innerHTML = st.map(k => `<b class="${['고양', '축복'].includes(k) ? 'buff' : 'debuff'}">${k}</b>`).join('');
   const qn = Object.keys(S.quests).filter(k => !S.quests[k].done).length; $('#hud-qn').textContent = qn || '';
 }
@@ -1422,13 +1510,15 @@ function openPanel(kind) {
       if (id === 's_fish') extra = `<div class="sub">낚은 수 ${S.fishCaught}/5</div>`;
       if (id === 'daily') extra = `<div class="sub">해결 ${S.daily || 0}/3</div>`;
       if (id === 's_dungeon' && typeof DUNGEON_INFO !== 'undefined') extra = `<div class="sub">${Object.keys(DUNGEON_INFO).map(d => `${flag('clear_' + d) ? '✅' : '⬜'} ${DUNGEON_INFO[d].n} (${DUNGEON_INFO[d].dir}, 표지판 ${DUNGEON_INFO[d].need})`).join('<br>')}</div>`;
-      if (s && !s.done && typeof questGoal === 'function' && questGoal(id)) extra += `<button class="gbtn ${S.guide === id ? 'on' : ''}" data-guide="${id}">📍 ${S.guide === id ? '안내 중' : '길 안내'}</button>`;
+      const qg = s && !s.done && typeof questGoal === 'function' ? questGoal(id) : null;
+      if (qg && qg.hint) extra += `<div class="sub">💡 ${esc(qg.hint)}</div>`;
+      if (qg) extra += `<button class="gbtn ${S.guide === id ? 'on' : ''}" data-guide="${id}">📍 ${S.guide === id ? '안내 중' : '길 안내'}</button>`;
       return `<div class="q ${s && s.done ? 'done' : ''}"><div class="qh"><span class="qt ${Q.type === '메인' ? 'main' : ''}">${Q.type}</span> <b>${Q.t}</b> <small>${Q.giver}</small></div>${s ? `<div class="qo">${s.done ? '완료' : '▶ ' + Q.steps[step]}</div>${extra}` : ''}</div>`; };
     const active = ids.filter(id => S.quests[id] && !S.quests[id].done), done = ids.filter(id => S.quests[id] && S.quests[id].done), none = ids.filter(id => !S.quests[id]);
     const sc = storyCount(), nx = nextStory();
-    const storyBox = `<div class="story"><div class="story-h"><b>📖 메인 스토리</b><span>${sc}/${STORY.length}</span></div><div class="story-bar"><i style="width:${sc / STORY.length * 100}%"></i></div><div class="story-ch">${STORY.map(st => `<span class="${doneStory(st.id) ? 'on' : st === nx ? 'next' : ''}" title="${st.ch} ${st.t}">${doneStory(st.id) ? '★' : st === nx ? '▶' : '·'}</span>`).join('')}</div>${nx ? `<div class="story-n">다음 이야기 · <b>${nx.ch} ${nx.t}</b><br>📍 ${nx.where}${nx.cond && !nx.cond() ? ' <small>(아직 조건이 안 됐다)</small>' : ''}</div>` : '<div class="story-n">🎉 모든 이야기를 봤다!</div>'}</div>`;
+    const storyBox = `<div class="story"><div class="story-h"><b>📖 메인 스토리</b><span>${sc}/${STORY.length}</span></div><div class="story-bar"><i style="width:${sc / STORY.length * 100}%"></i></div><div class="story-ch">${STORY.map(st => `<span class="${doneStory(st.id) ? 'on' : st === nx ? 'next' : ''}" title="${st.ch} ${st.t}">${doneStory(st.id) ? '★' : st === nx ? '▶' : '·'}</span>`).join('')}</div>${nx ? `<div class="story-n">다음 이야기 · <b>${nx.ch} ${nx.t}</b><br>📍 ${nx.where}${nx.cond && !nx.cond() ? `<br><small>🔒 ${typeof STORY_NEED !== 'undefined' && STORY_NEED[nx.id] ? STORY_NEED[nx.id] : '아직 조건이 안 됐다'}</small>` : ''}</div>` : '<div class="story-n">🎉 모든 이야기를 봤다!</div>'}</div>`;
     body.innerHTML = `<div class="grow"><button class="gbtn ${(S.guide || 'auto') === 'auto' ? 'on' : ''}" data-guide="auto">📍 자동 안내</button><button class="gbtn ${S.guide === 'story' ? 'on' : ''}" data-guide="story">📖 스토리 안내</button><button class="gbtn ${S.guide === 'off' ? 'on' : ''}" data-guide="off">안내 끄기</button></div>` + storyBox + `<h4>진행 중 ${active.length}</h4>${active.map(row).join('') || '<p class="muted">아직 없다. 광장의 사람들과 이야기해 보자.</p>'}<h4>완료 ${done.length}</h4>${done.map(row).join('') || '<p class="muted">-</p>'}<h4>아직 모르는 의뢰 ${none.length}</h4><p class="muted">도시 어딘가에 ${none.length}개의 이야기가 더 있다.</p>`;
-    body.querySelectorAll('[data-guide]').forEach(b => b.onclick = () => { S.guide = b.dataset.guide; if (typeof GUIDE !== 'undefined') GUIDE.t = 0; save(); closePanel(); toast(S.guide === 'off' ? '길 안내를 껐다' : '📍 노란 발자국을 따라가자'); });
+    body.querySelectorAll('[data-guide]').forEach(b => b.onclick = () => { S.guide = b.dataset.guide; if (typeof GUIDE !== 'undefined') GUIDE.t = 0; save(); closePanel(); toast(S.guide === 'off' ? '길 안내를 껐다' : '✨ 바닥의 반짝이를 따라가자'); });
   }
   if (kind === 'cards' && typeof renderCardsPanel === 'function') renderCardsPanel(title, body);
   if (kind === 'wardrobe' && typeof renderWardrobePanel === 'function') renderWardrobePanel(title, body);
@@ -1499,7 +1589,7 @@ function openPanel(kind) {
     $('#set-tut').onclick = () => { closePanel(); showTutorial(0); };
     $('#set-save').onclick = () => { save(); toast('저장했다'); };
     $('#set-hub').onclick = () => { save(); location.href = '../index.html'; };
-    $('#set-reset').onclick = () => { if (confirm(`${CUR_SLOT + 1}번 슬롯의 진행도를 지우고 처음부터 시작할까요?\n다른 슬롯은 그대로 남아요.`)) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+    $('#set-reset').onclick = async () => { if (await uiConfirm({ icon: 'reset', title: `${CUR_SLOT + 1}번 슬롯 초기화`, msg: '이 슬롯의 진행도를 지우고 처음부터 시작할까요?\n다른 슬롯은 그대로 남아요.', ok: '처음부터 시작', danger: true })) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
     $('#set-slot').onclick = () => { save(); location.reload(); };
   }
 }
@@ -1536,8 +1626,8 @@ function onKey(e) {
   if (cutOpen) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') { cutNext(); e.preventDefault(); } if (e.key === 'Escape') cutEnd(); return; }
   if (dlgOpen) {
     if (inInput) { if (e.key === 'Enter') submitFree(); if (e.key === 'Escape') document.activeElement.blur(); return; }
-    if (['1', '2', '3'].includes(e.key)) pick(+e.key - 1);
-    if (e.key === 'Escape' && !(curTurn && curTurn._lock)) closeDlg();
+    if (['1', '2', '3', '4'].includes(e.key)) pick(+e.key - 1);
+    if (e.key === 'Escape' && !(curTurn && curTurn._lock)) { const bx = $('#dlg-choices'), k = bx._choices ? bx._choices.findIndex(c => choiceKind(c) === 'ignore') : -1; if (k >= 0) pick(k); else closeDlg(); }
     if (e.key === 'Enter' || e.key === ' ') { const t = $('#dlg-desc .typing'); if (t && t._finish) { t._finish(); e.preventDefault(); } }
     return;
   }
@@ -1559,7 +1649,7 @@ function bindPad() {
   $('#btn-q').onclick = () => openPanel('quest');
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => openPanel(b.dataset.panel));
   $('#panel-close').onclick = closePanel;
-  $('#dlg-close').onclick = closeDlg;
+  { const cb = $('#dlg-close'); if (cb) cb.remove(); }
   $('#dlg-send').onclick = submitFree;
   $('#focus-btn').onclick = () => { if (S.focus <= 0) return; focusArmed = !focusArmed; syncFocusBtn(); AudioSys.sfx('select'); };
   $('#cut-skip').onclick = e => { e.stopPropagation(); cutEnd(); };
@@ -1612,7 +1702,7 @@ function portraitHTML(id, look, mood) {
   // 인물 그림은 언제나 assets/portraits 의 일러스트를 쓴다 (새 인물은 pic으로 기존 일러스트를 빌림)
   const pid = PORT_OVR[id] ? id : (NPCS[id] && NPCS[id].pic) ? NPCS[id].pic : (typeof CUT_CAST !== 'undefined' && CUT_CAST[id] && CUT_CAST[id].pic) ? CUT_CAST[id].pic : id;
   if (PORT_OVR[pid]) return `<img class="ovr" alt="" src="${PORT_OVR[pid]}">`;
-  if (typeof PORTRAIT_IDS !== 'undefined' && PORTRAIT_IDS.includes(pid)) return `<img class="ovr" alt="" src="assets/portraits/${pid}.webp">`;
+  if (typeof PORTRAIT_IDS !== 'undefined' && PORTRAIT_IDS.includes(pid)) { const i = PORTRAIT_IDS.indexOf(pid); return `<div class="dlgpic" role="img" aria-label="${esc((NPCS[id] && NPCS[id].n) || '')}" style="background-position:${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 7 * 100}%"></div>`; }
   return portraitSVG(look, mood);
 }
 
@@ -1625,7 +1715,15 @@ async function boot() {
   const bar = $('#load-bar'), msg = $('#load-msg'), tip = $('#load-tip');
   let ti = Math.floor(Math.random() * TIPS.length); tip.textContent = '💡 ' + TIPS[ti];
   const tipTimer = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.textContent = '💡 ' + TIPS[ti]; }, 2600);
-  const step = (p, m) => new Promise(r => { bar.style.width = p + '%'; msg.textContent = m; setTimeout(r, 140 + Math.random() * 160); });
+  const clip = document.getElementById('ld-clip'), walker = document.getElementById('ld-walker'), pct = document.getElementById('load-pct');
+  // 진행도: 막대 + 정규분포 곡선이 왼쪽부터 차오르고, 꼬마가 곡선을 따라 걷는다
+  const bellY = x => { const z = (x - 160) / 42; return 100 - 92 * Math.exp(-z * z / 2); };
+  const step = (p, m) => new Promise(r => {
+    bar.style.width = p + '%'; msg.textContent = m; if (pct) pct.textContent = p + '%';
+    if (clip) clip.setAttribute('width', 6 + 3.08 * p);
+    if (walker) { const x = 6 + 3.08 * p; walker.style.left = (x / 320 * 100) + '%'; walker.style.top = (bellY(x) / 110 * 100) + '%'; }
+    setTimeout(r, 140 + Math.random() * 160);
+  });
   await step(8, '주사위를 굴리는 중…');
   buildAllMaps(); placeExtraSigns();
   await step(28, '성벽을 쌓는 중… (둥글게)');
@@ -1659,28 +1757,54 @@ function slotSummary(s) {
   const org = s.origin && ORIGINS[s.origin] ? ORIGINS[s.origin].t : '출신 미정';
   return { signs, total, cards, ws, org, place: (MAPS[s.map] || {}).name || '벨레스타', pct: Math.round(signs / total * 100) };
 }
+// 저장된 판의 주인공 도트 (현재 S를 잠깐 바꿔서 그 판의 옷·외형으로)
+function slotFaceURL(st) {
+  const prev = S; try { S = st; const L = playerLook(); return typeof spriteURL === 'function' ? spriteURL(L, 0, 0, 3) : ''; } catch (e) { return ''; } finally { S = prev; }
+}
+function agoText(ts) {
+  if (!ts) return ''; const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return '방금 전'; if (m < 60) return `${m}분 전`; const h = Math.round(m / 60); if (h < 24) return `${h}시간 전`; const d = Math.round(h / 24); return d < 30 ? `${d}일 전` : new Date(ts).toLocaleDateString('ko-KR');
+}
+const SL_IC = {
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  card: '<rect x="3" y="4" width="13" height="17" rx="2"/><path d="M8 2h11a2 2 0 0 1 2 2v14"/>',
+  coin: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+};
+const slIc = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SL_IC[k]}</svg>`;
 function renderSlots() {
   const box = $('#slots'); if (!box) return;
   box.innerHTML = Array.from({ length: SLOT_N }, (_, i) => {
     const s = loadSlot(i);
-    if (!s) return `<div class="slot empty${i === CUR_SLOT ? ' cur' : ''}"><div class="sl-h"><b>슬롯 ${i + 1}</b><span>빈 슬롯</span></div><div class="sl-btns"><button class="pbtn alt" data-new="${i}">✦ 새 모험</button></div></div>`;
+    if (!s) return `<div class="slot2 empty"><button class="sl2-newbig" data-new="${i}"><span class="sl2-plus">${slIc('plus')}</span><span><b>새 모험 시작</b><small>슬롯 ${i + 1} · 비어 있음</small></span></button></div>`;
     const m = slotSummary(s);
-    const g = (s.design && s.design.gender) || 'm';
-    return `<div class="slot has-face${i === CUR_SLOT ? ' cur' : ''}"><img class="sl-face" alt="" src="assets/portraits/player_${g}.webp"><div class="sl-h"><b>슬롯 ${i + 1} · ${esc(s.name || '모험가')}</b><span>${esc(m.ws)}</span></div>
-      <div class="sl-m">${esc(m.org)} · 📍 ${esc(m.place)}</div>
-      <div class="sl-bar"><i style="width:${m.pct}%"></i></div>
-      <div class="sl-m">📖 표지판 ${m.signs}/${m.total} · 🃏 카드 ${m.cards}/${typeof CARDS !== 'undefined' ? CARDS.length : 0} · 🪙 ${s.gold || 0}</div>
-      <div class="sl-btns"><button class="pbtn" data-go="${i}">▶ 이어하기</button><button class="pbtn ghost sm" data-new="${i}">새로</button><button class="pbtn ghost sm danger" data-del="${i}">초기화</button></div></div>`;
+    const face = slotFaceURL(s);
+    const gc = typeof gameClock === 'function' ? gameClock(s.time || 0) : null;
+    return `<div class="slot2${i === CUR_SLOT ? ' cur' : ''}">
+      ${i === CUR_SLOT ? '<span class="sl2-ribbon">마지막 플레이</span>' : ''}
+      <div class="sl2-ava">${face ? `<img alt="" src="${face}">` : ''}<span class="sl2-no">${i + 1}</span></div>
+      <div class="sl2-main">
+        <div class="sl2-top"><b class="sl2-name">${esc(s.name || '모험가')}</b><span class="sl2-ago" title="${esc(m.ws)}">${agoText(s.savedAt)}</span></div>
+        <div class="sl2-tags"><span>${esc(m.org)}</span><span>${slIc('pin')}${esc(m.place)}</span>${gc ? `<span>${slIc('sun')}${gc.ord}일째 ${gc.hm}</span>` : ''}</div>
+        <div class="sl2-prog"><div class="sl2-bar"><i style="width:${m.pct}%"></i></div><em>${m.pct}%</em></div>
+        <div class="sl2-stats"><span class="st-b">${slIc('book')}<b>${m.signs}</b>/${m.total}</span><span class="st-c">${slIc('card')}<b>${m.cards}</b>/${typeof CARDS !== 'undefined' ? CARDS.length : 0}</span><span class="st-g">${slIc('coin')}<b>${s.gold || 0}</b>G</span></div>
+        <div class="sl2-btns"><button class="sl2-go" data-go="${i}">${slIc('play')}이어하기</button><button class="sl2-ic" data-new="${i}" title="이 슬롯에 새 모험">${slIc('spark')}</button><button class="sl2-ic del" data-del="${i}" title="초기화">${slIc('trash')}</button></div>
+      </div></div>`;
   }).join('');
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { AudioSys.resume(); const i = +b.dataset.go; useSlot(i); startGame(loadSlot(i), false); });
-  box.querySelectorAll('[data-new]').forEach(b => b.onclick = () => {
+  box.querySelectorAll('[data-new]').forEach(b => b.onclick = async () => {
     AudioSys.resume(); const i = +b.dataset.new;
-    if (loadSlot(i) && !confirm(`슬롯 ${i + 1}의 진행도를 지우고 새 모험을 시작할까요?`)) return;
+    if (loadSlot(i) && !(await uiConfirm({ icon: 'new', title: `슬롯 ${i + 1}에 새 모험`, msg: '지금 슬롯에 있는 진행도는 사라지고\n새 모험이 시작돼요.', ok: '새 모험 시작', danger: true }))) return;
     useSlot(i); startGame(newState($('#title-name').value), true);
   });
-  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const i = +b.dataset.del;
-    if (!confirm(`슬롯 ${i + 1}의 진행도를 초기화할까요? 되돌릴 수 없어요.`)) return;
+    if (!(await uiConfirm({ icon: 'trash', title: `슬롯 ${i + 1} 초기화`, msg: '이 슬롯의 진행도를 모두 지울까요?\n되돌릴 수 없어요.', ok: '지우기', danger: true }))) return;
     try { localStorage.removeItem(slotKey(i)); } catch (e) {}
     renderSlots(); toast(`슬롯 ${i + 1}을 비웠다`);
   });
@@ -1704,6 +1828,11 @@ function startGame(state, fresh) {
   banner(MAP.name);
   // 위치/방향 저장용 동기화
   setInterval(() => { if (S && PLAYER) { S.x = PLAYER.x; S.y = PLAYER.y; S.dir = PLAYER.dir; syncHUD(); } }, 1000);
+  // 이어하기: 첫 대화 도중에 저장됐던 판은 스토리·퀘스트가 시작되지 않아 막혀 있었다 → 바로잡기
+  if (!fresh && !S.flags.met_bruno) {
+    if (!S.origin) setTimeout(() => { toast('📜 첫 대화를 마저 진행하자'); openTurn(openingTurn()); }, 900);
+    else { S.flags.met_bruno = true; if (!S.quests.main) setQ('main', 0); save(); }
+  }
   if (fresh) setTimeout(() => { if (typeof openDesigner === 'function') openDesigner(() => openTurn(openingTurn())); else openTurn(openingTurn()); }, 700);
 }
 window.addEventListener('DOMContentLoaded', boot);
@@ -1731,11 +1860,11 @@ function solutionHTML(q, auto, picked) {
 function renderHelp(turn) {
   const box = $('#dlg-help'); box.innerHTML = '';
   const h = turn.help; if (!h || !h.q) return;
-  const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.onclick = fn; box.appendChild(b); };
-  if (h.after) { mk('📖 자세한 풀이 다시 보기', 'sol', () => { const d = $('#dlg-desc'); if (!d.querySelector('.sol')) d.insertAdjacentHTML('beforeend', solutionHTML(h.q, false)); d.scrollTop = d.scrollHeight; }); return; }
+  const mk = (txt, cls, fn) => { const b = document.createElement('button'); const [ic, lab, badge] = txt; b.innerHTML = toolBtnHTML(ic, lab, badge); b.className = 'tool ' + (cls || 'hint'); b.onclick = fn; box.appendChild(b); };
+  if (h.after) { mk(['sol', '자세한 풀이 다시 보기'], 'sol', () => { const d = $('#dlg-desc'); if (!d.querySelector('.sol')) d.insertAdjacentHTML('beforeend', solutionHTML(h.q, false)); d.scrollTop = d.scrollHeight; }); return; }
   if (!h.o) return;
-  mk('📐 공식 힌트 (무료)', '', () => openTurn(Object.assign(quizTurn(Object.assign({}, h.o, { q: h.q, showF: true, peeked: h.o.peeked })), { keepPrefix: true })));
-  mk('📖 자세한 풀이 보기 (보상 절반)', 'sol', () => openTurn(Object.assign(quizTurn(Object.assign({}, h.o, { q: h.q, showF: true, peeked: true })), { keepPrefix: true })));
+  mk(['hint', '공식 힌트', '무료'], 'hint', () => openTurn(Object.assign(quizTurn(Object.assign({}, h.o, { q: h.q, showF: true, peeked: h.o.peeked })), { keepPrefix: true })));
+  mk(['sol', '자세한 풀이', '보상 ½'], 'sol', () => openTurn(Object.assign(quizTurn(Object.assign({}, h.o, { q: h.q, showF: true, peeked: true })), { keepPrefix: true })));
 }
 
 // 공식 표지판 자동 배치 (근처 빈 땅을 찾아서)
@@ -1837,7 +1966,7 @@ function checkCuts(kind) {
     if (c.cond && !c.cond()) continue;
     if (kind === 'enter' && !c.enter) continue;
     if (kind === 'step') {
-      if (!c.area) continue;
+      if (!c.area) { if (c.story && c.enter) { playCut(c); return true; } continue; }
       const [x0, y0, x1, y1] = c.area, ox = c.rel ? MAP.cx : 0, oy = c.rel ? MAP.cy : 0;
       if (PLAYER.x < x0 + ox || PLAYER.x > x1 + ox || PLAYER.y < y0 + oy || PLAYER.y > y1 + oy) continue;
     }
@@ -1887,7 +2016,7 @@ function cutEnd() {
   if (was && was.story) {
     if (was.after) try { was.after(); } catch (e) {}
     const n = storyCount(), nx = nextStory();
-    setTimeout(() => { banner(`📖 메인 스토리 ${n}/${STORY.length}`); toast(nx ? `다음 이야기: ${nx.where}` : '메인 스토리 완료!'); syncHUD(); }, 300);
+    setTimeout(() => { banner(`📖 메인 스토리 ${n}/${STORY.length}`); const g = typeof currentGoal === 'function' ? currentGoal() : null; if (typeof GUIDE !== 'undefined') GUIDE.t = 0; toast(g && g.hint ? `📍 다음 할 일: ${g.hint}` : nx ? `다음 이야기: ${nx.where}` : '메인 스토리 완료!'); syncHUD(); }, 300);
     $('#cut-left').innerHTML = ''; $('#cut-right').innerHTML = '';
     $('#cut').classList.remove('open'); $('#hud').style.opacity = ''; ['#cut-left', '#cut-right'].forEach(s => { const e = $(s); e.className = 'cut-por'; e.dataset.who = ''; });
     save(); return;
@@ -1898,4 +2027,25 @@ function cutEnd() {
   toast(`🎬 컷씬 감상 ${Math.floor(seen / CUTS.length * 100)}%`);
   if (seen === CUTS.length) ach('cuts');
   save();
+}
+
+// =========================================================================
+// 확인 창 (브라우저 confirm 대신 게임 안 창)
+function uiConfirm(o) {
+  return new Promise(res => {
+    const old = document.getElementById('ui-confirm'); if (old) old.remove();
+    const IC = { trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>', reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', new: '<path d="M12 3v18"/><path d="M3 12h18"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' };
+    const w = document.createElement('div'); w.id = 'ui-confirm'; w.className = o.danger ? 'danger' : '';
+    w.innerHTML = `<div class="uc-card" role="dialog" aria-modal="true"><div class="uc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${IC[o.icon] || IC.info}</svg></div><h3>${esc(o.title || '확인')}</h3><p>${esc(o.msg || '').replace(/\n/g, '<br>')}</p><div class="uc-btns"><button class="uc-no">${esc(o.cancel || '취소')}</button><button class="uc-ok">${esc(o.ok || '확인')}</button></div></div>`;
+    document.body.appendChild(w);
+    try { AudioSys.sfx('open'); } catch (e) {}
+    requestAnimationFrame(() => w.classList.add('on'));
+    const done = v => { document.removeEventListener('keydown', key, true); w.classList.remove('on'); setTimeout(() => w.remove(), 200); try { AudioSys.sfx(v ? 'select' : 'close'); } catch (e) {} res(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(false); } else if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); done(true); } };
+    document.addEventListener('keydown', key, true);
+    w.querySelector('.uc-no').onclick = () => done(false);
+    w.querySelector('.uc-ok').onclick = () => done(true);
+    w.onclick = e => { if (e.target === w) done(false); };
+    setTimeout(() => w.querySelector(o.danger ? '.uc-no' : '.uc-ok').focus(), 50);
+  });
 }

@@ -25,7 +25,7 @@ function randomDesign() {
   return { gender: r(DESIGN.gender)[0], beast: r(DESIGN.beast)[0], fur: r(DESIGN.fur), tailTip: r(DESIGN.tip), hair: r(DESIGN.hair), hairStyle: r(DESIGN.style)[0], eyeShape: r(DESIGN.eyeShape)[0], mouthShape: r(DESIGN.mouthShape)[0], eye: r(DESIGN.eye), skin: r(DESIGN.skin), cloth: r(DESIGN.cloth) };
 }
 
-// ---- 의상 (look 덮어쓰기). 병맛 의상 다수 ----
+// ---- 의상 (look 덮어쓰기). 이상한 의상 다수 ----
 const COSTUMES = [
   { id: 'travel', n: '기본 여행복', e: '🧳', d: '처음부터 입고 있던 옷. 무난함 그 자체. 표준편차 0.', look: {} },
   { id: 'knight', n: '은빛 기사 갑옷', e: '🛡️', d: '반짝반짝. 걸을 때마다 철컹철컹 소리가 난다. 몰래 다니기는 포기하자.', look: { type: 'armor', cloth: '#8a96b0', accent: '#d9a84a' } },
@@ -37,7 +37,7 @@ const COSTUMES = [
   { id: 'pirate', n: '해적 선장 코트', e: '🏴‍☠️', d: '빨간 두건과 코트. 「표본은 바다처럼 넓게 뽑아라!」', look: { type: 'tunic', cloth: '#2a2a46', accent: '#e1b13d', hat: 'bandana', hatColor: '#c8282a' } },
   { id: 'scholar', n: '대도서관 연구복', e: '🤓', d: '동그란 안경과 갈색 조끼. 착용 시 아는 척 지수 +30%.', look: { type: 'tunic', cloth: '#7a5a3a', accent: '#efe3c8', glasses: true } },
   { id: 'engineer', n: '발명가 작업복', e: '🔧', d: '이마에 고글. 기름때가 묻어 있어야 진짜다.', look: { type: 'tunic', cloth: '#6a5a3a', accent: '#c9963a', goggles: true } },
-  // ---- 병맛 ----
+  // ---- 이상한 ----
   { id: 'banana', n: '바나나 전신 타이츠', e: '🍌', d: '머리부터 발끝까지 노랗다. 원숭이들의 시선이 느껴진다. 미끄러지지 않게 조심.', silly: true, look: { type: 'dress', cloth: '#f6d84a', cloth2: '#f6d84a', accent: '#8a6a2a', hat: 'hood', hatColor: '#f6d84a' } },
   { id: 'cardboard', n: '골판지 갑옷', e: '📦', d: '택배 상자로 만든 갑옷. 방어력 0. 측면에 「취급주의」라고 적혀 있다.', silly: true, look: { type: 'armor', cloth: '#c89a5a', accent: '#8a6a3a' } },
   { id: 'chicken', n: '치킨 인형탈', e: '🐔', d: '양념 아니고 후라이드. 입으면 가끔 「꼬끼오」가 튀어나온다.', silly: true, look: { type: 'dress', cloth: '#f4f1ea', cloth2: '#f4f1ea', accent: '#f0a030', hat: 'hood', hatColor: '#f4f1ea', collar: '#e03a3a' } },
@@ -59,7 +59,7 @@ const COSTUME_BOXES = [
   ['dunW', 'normal_pj'], ['dunS', 'cardboard'], ['dunE', 'chicken'],
   ['castle', 'priest'], ['lib1', 'scholar'], ['tower2', 'wizard'], ['inn1', 'pot'], ['haunt', 'ghost_sheet']
 ].map(([map, costume], i) => ({ id: 'cbox_' + costume, map, costume, i }));
-if (typeof ACHS !== 'undefined') { ACHS.dress1 = ['패션의 시작', '의상 상자를 처음 열었다']; ACHS.dressAll = ['벨레스타 패셔니스타', '의상을 전부 모았다']; ACHS.silly = ['부끄러움은 표본 밖에', '병맛 의상을 입고 돌아다녔다']; }
+if (typeof ACHS !== 'undefined') { ACHS.dress1 = ['패션의 시작', '의상 상자를 처음 열었다']; ACHS.dressAll = ['벨레스타 패셔니스타', '의상을 전부 모았다']; ACHS.silly = ['부끄러움은 표본 밖에', '이상한 의상을 입고 돌아다녔다']; }
 
 function wardrobe() { S.wardrobe = S.wardrobe || { travel: true }; return S.wardrobe; }
 
@@ -141,7 +141,7 @@ function costumeCheck() {
     try { const [px, py] = playerScreenPct(); onoma('펑!', { x: px, y: py - 14, size: 30, color: '#ff9ac0' }); } catch (e) {}
     const owned = COSTUMES.filter(k => wardrobe()[k.id]).length;
     setTimeout(() => openTurn({ title: c.n, sub: `의상 상자 · ${owned}/${COSTUMES.length}벌`, svg: previewHTML(costumeLook(c.id)),
-      desc: `리본을 풀자 상자 안에서 옷이 튀어나왔다!\n\n<b>${esc(c.n)}</b>${c.silly ? '  <span class="cos-tag">병맛</span>' : ''}\n${esc(c.d)}`,
+      desc: `리본을 풀자 상자 안에서 옷이 튀어나왔다!\n\n<b>${esc(c.n)}</b>${c.silly ? '  <span class="cos-tag">이상한</span>' : ''}\n${esc(c.d)}`,
       choices: [{ t: '지금 입어 본다', run: () => { wearCostume(c.id); return null; } }, { t: '옷장에 넣어 둔다', run: () => null }] }), 300);
     return;
   }
@@ -152,7 +152,7 @@ function wearCostume(id) {
   if (c && c.silly) { S.sillySteps = 0; }
   toast(`${c ? c.n : '의상'} 착용!`);
 }
-// 병맛 의상으로 오래 걸으면 업적
+// 이상한 의상으로 오래 걸으면 업적
 function costumeStep() { if (S.costume && COSTUME_BY[S.costume] && COSTUME_BY[S.costume].silly) { S.sillySteps = (S.sillySteps || 0) + 1; if (S.sillySteps === 150) ach('silly'); } }
 
 // ---- 가방 → 옷장 ----
@@ -161,7 +161,7 @@ function renderWardrobePanel(title, body) {
   title.textContent = `옷장 · ${owned}/${COSTUMES.length}벌`;
   body.innerHTML = `<div class="wd-top">${previewHTML(costumeLook(S.costume || 'travel'))}<div><b>${esc((COSTUME_BY[S.costume || 'travel'] || COSTUMES[0]).n)}</b><small>지금 입은 옷</small><button class="wd-design" data-design="1">외모 다시 꾸미기</button></div></div>
     <div class="wd-grid">${COSTUMES.map(c => w[c.id]
-      ? `<button class="wd-item ${S.costume === c.id || (!S.costume && c.id === 'travel') ? 'on' : ''}" data-wear="${c.id}"><img src="${spriteURL(costumeLook(c.id), 0, 0, 3)}" alt=""><span>${esc(c.n)}</span>${c.silly ? '<i>병맛</i>' : ''}</button>`
+      ? `<button class="wd-item ${S.costume === c.id || (!S.costume && c.id === 'travel') ? 'on' : ''}" data-wear="${c.id}"><img src="${spriteURL(costumeLook(c.id), 0, 0, 3)}" alt=""><span>${esc(c.n)}</span>${c.silly ? '<i>이상한</i>' : ''}</button>`
       : `<div class="wd-item lock"><span class="wd-q">?</span><span>${esc((MAPS[(COSTUME_BOXES.find(b => b.costume === c.id) || {}).map] || {}).name || '어딘가')}의 상자</span></div>`).join('')}</div>
     <button class="cc-back" data-back="1">← 가방으로</button>`;
   body.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { wearCostume(b.dataset.wear); openPanel('wardrobe'); });
