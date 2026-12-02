@@ -25,43 +25,71 @@ function randomDesign() {
   return { gender: r(DESIGN.gender)[0], beast: r(DESIGN.beast)[0], fur: r(DESIGN.fur), tailTip: r(DESIGN.tip), hair: r(DESIGN.hair), hairStyle: r(DESIGN.style)[0], eyeShape: r(DESIGN.eyeShape)[0], mouthShape: r(DESIGN.mouthShape)[0], eye: r(DESIGN.eye), skin: r(DESIGN.skin), cloth: r(DESIGN.cloth) };
 }
 
-// ---- 의상 (look 덮어쓰기). 이상한 의상 다수 ----
+// ---- 치장품: 모자 · 펫 · 오라 (옷 갈아입기 대신). 이상한 것 다수 ----
+//  type: hat → 머리에 그려짐 / pet → 뒤를 졸졸 따라옴 / aura → 몸 주위에 효과
 const COSTUMES = [
-  { id: 'travel', n: '기본 여행복', e: '🧳', d: '처음부터 입고 있던 옷. 무난함 그 자체. 표준편차 0.', look: {} },
-  { id: 'knight', n: '은빛 기사 갑옷', e: '🛡️', d: '반짝반짝. 걸을 때마다 철컹철컹 소리가 난다. 몰래 다니기는 포기하자.', look: { type: 'armor', cloth: '#8a96b0', accent: '#d9a84a' } },
-  { id: 'wizard', n: '대마법사 로브', e: '🧙', d: '별무늬 로브와 뾰족 모자. 주문은 아직 하나도 모른다.', look: { type: 'robe', cloth: '#3a3a8a', accent: '#e1b13d', hat: 'wizard', hatColor: '#2a2a6a', hatBand: '#e1b13d' } },
-  { id: 'hunter', n: '숲 사냥꾼 복장', e: '🏹', d: '깃털 모자가 포인트. 사냥 실력은 깃털 길이와 무관하다.', look: { type: 'tunic', cloth: '#3f6a3a', accent: '#a07a4a', hat: 'hunter', hatColor: '#3f6a3a' } },
-  { id: 'royal', n: '왕족의 예복', e: '👑', d: '빨간 망토, 털 칼라, 금관. 입으면 왠지 말끝이 「~하노라」가 된다.', look: { type: 'robe', cloth: '#b8282a', accent: '#e1b13d', collar: '#f4f4f8', hat: 'crown' } },
-  { id: 'priest', n: '신전 사제복', e: '😇', d: '머리 위에 후광이 떠 있다. 어떻게 붙어 있는지는 신전도 모른다.', look: { type: 'robe', cloth: '#f4f1ea', accent: '#d9a84a', hat: 'halo' } },
-  { id: 'ninja', n: '그림자 닌자복', e: '🥷', d: '얼굴을 가렸다. 그런데 꼬리가 다 보인다.', look: { type: 'tunic', cloth: '#25222c', accent: '#c03040', mask: '#25222c', hat: 'band', hatBand: '#c03040' } },
-  { id: 'pirate', n: '해적 선장 코트', e: '🏴‍☠️', d: '빨간 두건과 코트. 「표본은 바다처럼 넓게 뽑아라!」', look: { type: 'tunic', cloth: '#2a2a46', accent: '#e1b13d', hat: 'bandana', hatColor: '#c8282a' } },
-  { id: 'scholar', n: '대도서관 연구복', e: '🤓', d: '동그란 안경과 갈색 조끼. 착용 시 아는 척 지수 +30%.', look: { type: 'tunic', cloth: '#7a5a3a', accent: '#efe3c8', glasses: true } },
-  { id: 'engineer', n: '발명가 작업복', e: '🔧', d: '이마에 고글. 기름때가 묻어 있어야 진짜다.', look: { type: 'tunic', cloth: '#6a5a3a', accent: '#c9963a', goggles: true } },
-  // ---- 이상한 ----
-  { id: 'banana', n: '바나나 전신 타이츠', e: '🍌', d: '머리부터 발끝까지 노랗다. 원숭이들의 시선이 느껴진다. 미끄러지지 않게 조심.', silly: true, look: { type: 'dress', cloth: '#f6d84a', cloth2: '#f6d84a', accent: '#8a6a2a', hat: 'hood', hatColor: '#f6d84a' } },
-  { id: 'cardboard', n: '골판지 갑옷', e: '📦', d: '택배 상자로 만든 갑옷. 방어력 0. 측면에 「취급주의」라고 적혀 있다.', silly: true, look: { type: 'armor', cloth: '#c89a5a', accent: '#8a6a3a' } },
-  { id: 'chicken', n: '치킨 인형탈', e: '🐔', d: '양념 아니고 후라이드. 입으면 가끔 「꼬끼오」가 튀어나온다.', silly: true, look: { type: 'dress', cloth: '#f4f1ea', cloth2: '#f4f1ea', accent: '#f0a030', hat: 'hood', hatColor: '#f4f1ea', collar: '#e03a3a' } },
-  { id: 'pot', n: '냄비 투구 세트', e: '🍲', d: '여관 주방에서 실종된 냄비. 마르타가 찾고 있다는 소문이 있다.', silly: true, look: { type: 'tunic', cloth: '#8a8a92', accent: '#f4f1ea', hat: 'helmet', hatColor: '#9aa0a8' } },
-  { id: 'normal_pj', n: '정규분포 잠옷', e: '🔔', d: '하늘색 잠옷에 종 모양 곡선이 잔뜩. 입으면 평균적으로 졸리다.', silly: true, look: { type: 'robe', cloth: '#9ac8f0', accent: '#f4f1ea', hat: 'cap', hatColor: '#9ac8f0' } },
-  { id: 'outlier', n: '이상치 선글라스 세트', e: '😎', d: '금목걸이와 선글라스. 어디서든 혼자 튄다. 평균을 망치는 주범.', silly: true, look: { type: 'tunic', cloth: '#f4f1ea', accent: '#e1b13d', glasses: true, collar: '#e1b13d', eye: '#111111' } },
-  { id: 'unicorn', n: '유니콘 머리띠', e: '🦄', d: '뿔이 달린 파스텔 드레스. 확률이 0.0001%인 일이 일어날 것만 같다.', silly: true, look: { type: 'dress', cloth: '#f8d0e8', cloth2: '#d8c8f8', hat: 'horns', hatColor: '#fff4c0' } },
-  { id: 'watermelon', n: '수박 헬멧', e: '🍉', d: '초록 줄무늬 헬멧에 빨간 옷. 여름 한정 아님. 씨는 직접 뱉으세요.', silly: true, look: { type: 'tunic', cloth: '#e03a4a', accent: '#2a2a2a', hat: 'helmet', hatColor: '#3a9a3a' } },
-  { id: 'xbar_tee', n: '「x̄」 프린트 티셔츠', e: '👕', d: '가슴에 커다랗게 x̄. 「나는 표본평균이다」라는 자기소개 겸용.', silly: true, look: { type: 'tunic', cloth: '#f4f1ea', accent: '#3a3a8a' } },
-  { id: 'pigeon_king', n: '비둘기 왕 코스튬', e: '🐦', d: '회색 깃털 망토와 작은 왕관. 비둘기들이 줄을 서서 따라온다. 구구.', silly: true, look: { type: 'robe', cloth: '#8a8fa8', accent: '#5fb34a', collar: '#5fb34a', hat: 'crown' } },
-  { id: 'ghost_sheet', n: '유령 이불', e: '👻', d: '흰 이불을 뒤집어썼다. 앞이 잘 안 보인다. 버려진 저택에서 주웠다는 게 마음에 걸린다.', silly: true, look: { type: 'robe', cloth: '#f4f4f8', accent: '#d8d8e8', hat: 'hood', hatColor: '#f4f4f8' } }
+  // 모자
+  { id: 'hat_wizard', type: 'hat', n: '별무늬 마법사 모자', e: '🧙', d: '뾰족하고 별이 반짝인다. 주문은 하나도 모른다.', look: { hat: 'wizard', hatColor: '#2a2f6a', hatBand: '#e1b13d' } },
+  { id: 'hat_hunter', type: 'hat', n: '깃털 사냥 모자', e: '🏹', d: '빨간 깃털이 포인트. 사냥 실력은 깃털 길이와 무관하다.', look: { hat: 'hunter', hatColor: '#3f6a3a' } },
+  { id: 'hat_crown', type: 'hat', n: '작은 금관', e: '👑', d: '쓰면 말끝이 「~하노라」가 된다는 소문.', look: { hat: 'crown' } },
+  { id: 'hat_halo', type: 'hat', n: '천사의 고리', e: '😇', d: '머리 위에 떠 있다. 어떻게 붙어 있는지는 신전도 모른다.', look: { hat: 'halo' } },
+  { id: 'hat_ninja', type: 'hat', n: '닌자 머리띠', e: '🥷', d: '이걸 매면 발소리가 조금 작아지는 기분이 든다.', look: { hat: 'band', hatBand: '#c03030' } },
+  { id: 'hat_pirate', type: 'hat', n: '해적 두건', e: '🏴‍☠️', d: '「표본은 바다처럼 넓게 뽑아라!」', look: { hat: 'bandana', hatColor: '#c0302a' } },
+  { id: 'hat_unicorn', type: 'hat', n: '유니콘 뿔', e: '🦄', d: '확률이 0.0001%인 일이 일어날 것만 같다.', look: { hat: 'horns', hatColor: '#ffe7a0' } },
+  { id: 'hat_nightcap', type: 'hat', n: '정규분포 고깔 잠모자', e: '🔔', d: '평균적으로 졸리다.', look: { hat: 'cap', hatColor: '#7ab8ff' } },
+  { id: 'hat_pot', type: 'hat', n: '냄비 투구', e: '🍲', d: '여관 주방에서 실종된 냄비. 마르타가 찾고 있다.', silly: true, look: { hat: 'helmet', hatColor: '#8a8f9a', hatId: 'pot' } },
+  { id: 'hat_melon', type: 'hat', n: '수박 헬멧', e: '🍉', d: '씨는 직접 뱉으세요.', silly: true, look: { hat: 'helmet', hatColor: '#3a8a3a', hatId: 'watermelon' } },
+  { id: 'hat_duck', type: 'hat', n: '머리 위 고무오리', e: '🦆', d: '목욕하다가 그대로 나왔다. 꽥.', silly: true, look: { hat: 'duck' } },
+  { id: 'hat_propeller', type: 'hat', n: '프로펠러 비니', e: '🧢', d: '돌지 않는다. 바람이 불어도 안 돈다. 장식이다.', silly: true, look: { hat: 'propeller' } },
+  { id: 'hat_fish', type: 'hat', n: '머리에 얹은 생선', e: '🐟', d: '왜 얹었는지는 묻지 말자. 고양이들의 시선이 느껴진다.', silly: true, look: { hat: 'fish' } },
+  { id: 'hat_toast', type: 'hat', n: '식빵 모자', e: '🍞', d: '반은 생, 반은 숯. 대분산이 만든 패션.', silly: true, look: { hat: 'toast' } },
+  { id: 'hat_chicken', type: 'hat', n: '치킨 탈 모자', e: '🐔', d: '쓰면 가끔 「꼬끼오」가 튀어나온다.', silly: true, look: { hat: 'hood', hatColor: '#f4f1ea', hatId: 'chicken' } },
+  // 펫
+  { id: 'pet_cat', type: 'pet', n: '주황 고양이', e: '🐈', d: '부르면 안 오고, 안 부르면 따라온다.' },
+  { id: 'pet_chick', type: 'pet', n: '삐약이', e: '🐥', d: '뒤뚱뒤뚱. 걸음 수를 세는 것 같다.' },
+  { id: 'pet_slime', type: 'pet', n: '말랑 슬라임', e: '🟢', d: '통통 튄다. 만지면 차갑고 말랑하다.' },
+  { id: 'pet_ghost', type: 'pet', n: '꼬마 유령', e: '👻', d: '버려진 저택에서 따라왔다. 무섭지는 않다.' },
+  { id: 'pet_dragon', type: 'pet', n: '아기 드래곤', e: '🐉', d: '불은 아직 못 뿜는다. 재채기만 한다.' },
+  { id: 'pet_dice', type: 'pet', n: '걸어 다니는 주사위', e: '🎲', d: '한 걸음마다 눈이 바뀐다. 기대값 3.5로 따라온다.', silly: true },
+  { id: 'pet_bell', type: 'pet', n: '정규분포 곡선', e: '🔔', d: '종 모양이 꼬물꼬물 기어온다. 평균에 가장 많이 몰려 있다.', silly: true },
+  { id: 'pet_potato', type: 'pet', n: '수염 감자', e: '🥔', d: '콧수염이 있다. 감자에게 왜 코가 있는지는 모른다.', silly: true },
+  { id: 'pet_pigeon', type: 'pet', n: '피존 3세', e: '🐦', d: '피존 2세의 조카. 땅을 쪼며 따라온다.', silly: true },
+  { id: 'pet_rock', type: 'pet', n: '눈알 붙은 돌멩이', e: '🪨', d: '움직이는 걸 아무도 본 적이 없다. 그런데 늘 뒤에 있다.', silly: true },
+  // 오라
+  { id: 'aura_sparkle', type: 'aura', n: '반짝이 오라', e: '✨', d: '걸을 때마다 별가루가 흩날린다.' },
+  { id: 'aura_heart', type: 'aura', n: '하트 오라', e: '💗', d: '하트가 몽글몽글 피어오른다. 호감도는 안 오른다.' },
+  { id: 'aura_snow', type: 'aura', n: '눈송이 오라', e: '❄️', d: '머리 위에만 눈이 내린다. 조금 춥다.' },
+  { id: 'aura_fire', type: 'aura', n: '불꽃 오라', e: '🔥', d: '발밑에서 불꽃이 일렁인다. 뜨겁지는 않다.' },
+  { id: 'aura_notes', type: 'aura', n: '콧노래 오라', e: '🎵', d: '음표가 둥실둥실. 음정은 정규분포를 따른다.' },
+  { id: 'aura_sigma', type: 'aura', n: '수식 오라', e: '∑', d: 'Σ μ σ √ 가 머리 주위를 떠다닌다. 아는 척 +30%.', silly: true },
+  { id: 'aura_flies', type: 'aura', n: '파리 떼 오라', e: '🪰', d: '윙윙. 목욕을 하면 사라질까? 안 사라진다.', silly: true },
+  { id: 'aura_rain', type: 'aura', n: '나만의 먹구름', e: '🌧️', d: '머리 위에서만 비가 온다. p값이 0.06이었던 날의 기분.', silly: true },
+  { id: 'aura_bread', type: 'aura', n: '빵 부스러기 오라', e: '🥖', d: '걸을 때마다 부스러기가 떨어진다. 비둘기들이 따라온다.', silly: true }
 ];
 const COSTUME_BY = {}; COSTUMES.forEach(c => COSTUME_BY[c.id] = c);
-// 상자 → 의상 (맵마다 한산한 곳에 자동 배치)
+const COS_TYPE = { hat: '모자', pet: '펫', aura: '오라' };
+// 상자 → 치장품 (맵마다 한산한 곳에 자동 배치)
 const COSTUME_BOXES = [
-  ['town', 'banana'], ['town', 'xbar_tee'], ['town', 'pigeon_king'], ['town', 'pirate'], ['town', 'royal'],
-  ['forest', 'hunter'], ['forest', 'unicorn'], ['forest', 'watermelon'],
-  ['cave', 'engineer'], ['cave', 'outlier'], ['dun1', 'knight'], ['dun2', 'ninja'],
-  ['dunW', 'normal_pj'], ['dunS', 'cardboard'], ['dunE', 'chicken'],
-  ['castle', 'priest'], ['lib1', 'scholar'], ['tower2', 'wizard'], ['inn1', 'pot'], ['haunt', 'ghost_sheet']
-].map(([map, costume], i) => ({ id: 'cbox_' + costume, map, costume, i }));
-if (typeof ACHS !== 'undefined') { ACHS.dress1 = ['패션의 시작', '의상 상자를 처음 열었다']; ACHS.dressAll = ['벨레스타 패셔니스타', '의상을 전부 모았다']; ACHS.silly = ['부끄러움은 표본 밖에', '이상한 의상을 입고 돌아다녔다']; }
-
-function wardrobe() { S.wardrobe = S.wardrobe || { travel: true }; return S.wardrobe; }
+  ['town', 'hat_duck'], ['town', 'pet_pigeon'], ['town', 'aura_bread'], ['town', 'hat_pirate'], ['town', 'hat_crown'], ['town', 'pet_cat'], ['town', 'aura_heart'],
+  ['forest', 'hat_hunter'], ['forest', 'hat_unicorn'], ['forest', 'hat_melon'], ['forest', 'pet_chick'], ['forest', 'aura_flies'],
+  ['cave', 'pet_slime'], ['cave', 'pet_rock'], ['dun1', 'aura_fire'], ['dun2', 'hat_ninja'],
+  ['dunW', 'hat_nightcap'], ['dunS', 'pet_dice'], ['dunE', 'pet_dragon'],
+  ['castle', 'hat_halo'], ['lib1', 'aura_sigma'], ['tower2', 'hat_wizard'], ['inn1', 'hat_pot'], ['haunt', 'pet_ghost'],
+  ['guild', 'pet_potato'], ['court1', 'aura_rain'], ['smithy', 'hat_propeller'], ['alch1', 'aura_sparkle'], ['temple', 'aura_snow'],
+  ['inn2', 'hat_toast'], ['libB', 'pet_bell'], ['alchB', 'hat_fish'], ['courtB', 'aura_notes'], ['tower1', 'hat_chicken']
+].filter(([map]) => true).map(([map, costume], i) => ({ id: 'cbox_' + costume, map, costume, i }));
+if (typeof ACHS !== 'undefined') { ACHS.dress1 = ['치장의 시작', '치장 상자를 처음 열었다']; ACHS.dressAll = ['벨레스타 패셔니스타', '모자 · 펫 · 오라를 전부 모았다']; ACHS.silly = ['부끄러움은 표본 밖에', '이상한 치장을 하고 돌아다녔다']; }
+// 장착 상태: S.equip = { hat, pet, aura }
+function equipOf() { if (!S.equip) { S.equip = {}; } return S.equip; }
+// 옛 의상을 가진 저장 → 비슷한 치장품으로 바꿔 준다
+const OLD_COSTUME_MAP = { wizard: 'hat_wizard', hunter: 'hat_hunter', royal: 'hat_crown', priest: 'hat_halo', ninja: 'hat_ninja', pirate: 'hat_pirate', unicorn: 'hat_unicorn', normal_pj: 'hat_nightcap', pot: 'hat_pot', watermelon: 'hat_melon', chicken: 'hat_chicken', pigeon_king: 'pet_pigeon', ghost_sheet: 'pet_ghost', banana: 'aura_bread', outlier: 'aura_sparkle', xbar_tee: 'aura_sigma', scholar: 'aura_notes', engineer: 'hat_propeller', knight: 'aura_fire', cardboard: 'pet_rock' };
+function migrateCostumes() {
+  if (!S || S._cosMig) return; S._cosMig = 1;
+  const w = S.wardrobe || {}; Object.keys(w).forEach(k => { if (OLD_COSTUME_MAP[k]) w[OLD_COSTUME_MAP[k]] = true; });
+  if (S.costume && OLD_COSTUME_MAP[S.costume]) { const c = COSTUME_BY[OLD_COSTUME_MAP[S.costume]]; equipOf()[c.type] = c.id; }
+  delete S.costume;
+}
+function wardrobe() { S.wardrobe = S.wardrobe || {}; migrateCostumes(); return S.wardrobe; }
 
 // ---- 상자 위치: 주변에 물건·벽·사람이 적은 「한산한」 바닥, 서로 떨어지게 ----
 const BOX_POS = {};
@@ -119,16 +147,23 @@ function spriteURL(look, dir, fr, scale, fitH) {
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(f, 0, 0, c.width, c.height);
   return c.toDataURL();
 }
+// 주인공 모습: 기본 외모 + 쓰고 있는 모자 (id에 'hat_…'을 주면 그 모자를 씌운 미리보기)
 function costumeLook(id, design) {
   const base = Object.assign({ skin: SKIN[0] }, (S && S.look) || ORIGINS.free.look, design || (S && S.design) || {});
   if (!base.beast) Object.assign(base, { beast: 'fox', fur: base.hair || '#c8642a', tailTip: '#fff4e6' });
-  const c = COSTUME_BY[id]; base._costume = id || 'travel';
-  if (c && c.id !== 'travel') { ['hat', 'hatColor', 'hatBand', 'glasses', 'mask', 'goggles', 'collar', 'cloth2'].forEach(k => delete base[k]); Object.assign(base, c.look); }
+  ['hat', 'hatColor', 'hatBand', 'hatId', 'glasses', 'mask', 'goggles', 'collar', 'cloth2', 'type'].forEach(k => delete base[k]);
+  const hid = id && COSTUME_BY[id] && COSTUME_BY[id].type === 'hat' ? id : (S && S.equip && S.equip.hat);
+  const h = hid && COSTUME_BY[hid];
+  if (h) { Object.assign(base, h.look); base._costume = 'hatonly'; } else base._costume = 'travel';
   return base;
 }
 function previewHTML(look) { return `<div class="cos-prev"><img src="${spriteURL(look, 0, 0, 8)}" alt=""></div>`; }
 
 // ---- 상자 열기 ----
+function cosPreviewHTML(c) {
+  if (c.type === 'hat') return previewHTML(costumeLook(c.id));
+  return `<div class="cos-prev cos-${c.type}"><span class="cos-big">${c.e}</span></div>`;
+}
 function costumeCheck() {
   if (!S || !MAP) return;
   const spots = boxSpots(MAP.id);
@@ -138,32 +173,42 @@ function costumeCheck() {
     S.boxes = S.boxes || {}; S.boxes[b.id] = true; wardrobe()[b.costume] = true; save();
     const c = COSTUME_BY[b.costume]; AudioSys.sfx('coin'); ach('dress1');
     if (COSTUMES.every(k => wardrobe()[k.id])) ach('dressAll');
-    try { const [px, py] = playerScreenPct(); onoma('펑!', { x: px, y: py - 14, size: 30, color: '#ff9ac0' }); } catch (e) {}
     const owned = COSTUMES.filter(k => wardrobe()[k.id]).length;
-    setTimeout(() => openTurn({ title: c.n, sub: `의상 상자 · ${owned}/${COSTUMES.length}벌`, svg: previewHTML(costumeLook(c.id)),
-      desc: `리본을 풀자 상자 안에서 옷이 튀어나왔다!\n\n<b>${esc(c.n)}</b>${c.silly ? '  <span class="cos-tag">이상한</span>' : ''}\n${esc(c.d)}`,
-      choices: [{ t: '지금 입어 본다', run: () => { wearCostume(c.id); return null; } }, { t: '옷장에 넣어 둔다', run: () => null }] }), 300);
+    setTimeout(() => openTurn({ title: c.n, sub: `치장 상자 · ${COS_TYPE[c.type]} · ${owned}/${COSTUMES.length}`, svg: cosPreviewHTML(c),
+      desc: `리본을 풀자 상자 안에서 ${COS_TYPE[c.type]}${c.type === 'hat' ? '가' : '가'} 튀어나왔다!\n\n<b>${esc(c.n)}</b>${c.silly ? '  <span class="cos-tag">이상한</span>' : ''}\n${esc(c.d)}`,
+      choices: [{ t: c.type === 'hat' ? '바로 써 본다' : c.type === 'pet' ? '데리고 다닌다' : '바로 둘러 본다', kind: 'friendly', run: () => { wearCostume(c.id); return null; } }, { t: '가방에 넣어 둔다', run: () => null }] }), 300);
     return;
   }
 }
+// 장착 / 해제 (같은 걸 다시 누르면 벗기)
 function wearCostume(id) {
-  S.costume = id; PLAYER.spr = playerSprite(); save();
-  const c = COSTUME_BY[id];
-  if (c && c.silly) { S.sillySteps = 0; }
-  toast(`${c ? c.n : '의상'} 착용!`);
+  const c = COSTUME_BY[id]; if (!c) return;
+  const eq = equipOf(); const off = eq[c.type] === id;
+  eq[c.type] = off ? null : id;
+  if (c.type === 'hat') PLAYER.spr = playerSprite();
+  if (typeof petReset === 'function' && c.type === 'pet') petReset();
+  if (!off && c.silly) S.sillySteps = 0;
+  save(); toast(off ? `${c.n} 벗음` : `${c.e} ${c.n} 장착!`);
 }
-// 이상한 의상으로 오래 걸으면 업적
-function costumeStep() { if (S.costume && COSTUME_BY[S.costume] && COSTUME_BY[S.costume].silly) { S.sillySteps = (S.sillySteps || 0) + 1; if (S.sillySteps === 150) ach('silly'); } }
+// 이상한 치장으로 오래 걸으면 업적
+function costumeStep() { const eq = S.equip || {}; if (['hat', 'pet', 'aura'].some(k => eq[k] && COSTUME_BY[eq[k]] && COSTUME_BY[eq[k]].silly)) { S.sillySteps = (S.sillySteps || 0) + 1; if (S.sillySteps === 150) ach('silly'); } }
 
-// ---- 가방 → 옷장 ----
+// ---- 가방 → 치장함 ----
+let WD_TAB = 'hat';
 function renderWardrobePanel(title, body) {
-  const w = wardrobe(), owned = COSTUMES.filter(c => w[c.id]).length;
-  title.textContent = `옷장 · ${owned}/${COSTUMES.length}벌`;
-  body.innerHTML = `<div class="wd-top">${previewHTML(costumeLook(S.costume || 'travel'))}<div><b>${esc((COSTUME_BY[S.costume || 'travel'] || COSTUMES[0]).n)}</b><small>지금 입은 옷</small><button class="wd-design" data-design="1">외모 다시 꾸미기</button></div></div>
-    <div class="wd-grid">${COSTUMES.map(c => w[c.id]
-      ? `<button class="wd-item ${S.costume === c.id || (!S.costume && c.id === 'travel') ? 'on' : ''}" data-wear="${c.id}"><img src="${spriteURL(costumeLook(c.id), 0, 0, 3)}" alt=""><span>${esc(c.n)}</span>${c.silly ? '<i>이상한</i>' : ''}</button>`
+  const w = wardrobe(), eq = equipOf(), owned = COSTUMES.filter(c => w[c.id]).length;
+  title.textContent = `치장함 · ${owned}/${COSTUMES.length}`;
+  const list = COSTUMES.filter(c => c.type === WD_TAB);
+  const tabs = Object.keys(COS_TYPE).map(k => { const n = COSTUMES.filter(c => c.type === k && w[c.id]).length, all = COSTUMES.filter(c => c.type === k).length; return `<button class="wd-tab ${WD_TAB === k ? 'on' : ''}" data-tab="${k}">${COS_TYPE[k]} <small>${n}/${all}</small></button>`; }).join('');
+  const slot = k => { const c = eq[k] && COSTUME_BY[eq[k]]; return `<div class="wd-slot ${c ? 'on' : ''}"><span class="wd-slot-k">${COS_TYPE[k]}</span><span class="wd-slot-e">${c ? c.e : '—'}</span><span class="wd-slot-n">${c ? esc(c.n) : '없음'}</span></div>`; };
+  body.innerHTML = `<div class="wd-top">${previewHTML(costumeLook())}<div class="wd-slots">${slot('hat')}${slot('pet')}${slot('aura')}<button class="wd-design" data-design="1">외모 다시 꾸미기</button></div></div>
+    <nav class="wd-tabs">${tabs}</nav>
+    <div class="wd-grid">${list.map(c => w[c.id]
+      ? `<button class="wd-item ${eq[c.type] === c.id ? 'on' : ''}" data-wear="${c.id}">${c.type === 'hat' ? `<img src="${spriteURL(costumeLook(c.id), 0, 0, 3)}" alt="">` : `<span class="wd-emo">${c.e}</span>`}<span>${esc(c.n)}</span>${c.silly ? '<i>이상한</i>' : ''}${eq[c.type] === c.id ? '<b class="wd-on">장착 중</b>' : ''}</button>`
       : `<div class="wd-item lock"><span class="wd-q">?</span><span>${esc((MAPS[(COSTUME_BOXES.find(b => b.costume === c.id) || {}).map] || {}).name || '어딘가')}의 상자</span></div>`).join('')}</div>
+    <p class="wd-tip">한 번 누르면 장착, 다시 누르면 해제 · 모자 · 펫 · 오라를 하나씩 함께 쓸 수 있어요</p>
     <button class="cc-back" data-back="1">← 가방으로</button>`;
+  body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { WD_TAB = b.dataset.tab; openPanel('wardrobe'); });
   body.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { wearCostume(b.dataset.wear); openPanel('wardrobe'); });
   body.querySelector('[data-design]').onclick = () => { closePanel(); openDesigner(null, true); };
   body.querySelector('[data-back]').onclick = () => openPanel('bag');
@@ -190,7 +235,7 @@ function openDesigner(onDone, again) {
   const ch = (key, arr) => `<div class="dz-ch">${arr.map(([v, n]) => `<button class="dz-b ${d[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
   // 모양 고르기: 실제 얼굴을 작게 그려서 보여 준다
   const zoom = { hairStyle: 3, eyeShape: 6, mouthShape: 6 };
-  const th = (key, arr) => `<div class="dz-th dz-th-${key}">${arr.map(([v, n]) => { const look = costumeLook(S.costume || 'travel', Object.assign({}, d, { [key]: v })); return `<button class="dz-t ${d[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}"><span class="dz-tf"><img alt="" src="${spriteURL(look, 0, 0, zoom[key])}"></span><span class="dz-tn">${n}</span></button>`; }).join('')}</div>`;
+  const th = (key, arr) => `<div class="dz-th dz-th-${key}">${arr.map(([v, n]) => { const look = costumeLook(null, Object.assign({}, d, { [key]: v })); return `<button class="dz-t ${d[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}"><span class="dz-tf"><img alt="" src="${spriteURL(look, 0, 0, zoom[key])}"></span><span class="dz-tn">${n}</span></button>`; }).join('')}</div>`;
   const partsOf = sec => sec.parts.filter(pt => !pt[4]);
   const summary = sec => partsOf(sec).map(([key, , kind, src]) => kind === 'sw' ? `<i class="dz-dot" style="background:${d[key]}"></i>` : `<span>${nameOf(key, src, d[key])}</span>`).join('');
   let dir = 0, fr = 0;
@@ -219,7 +264,7 @@ function openDesigner(onDone, again) {
     paint();
   };
   const ORDER = [0, 1, 3, 2]; // 앞 → 왼 → 뒤 → 오
-  const paint = () => { const img = el.querySelector('#dz-img'); if (img) { const st = el.querySelector('.dz-stage'); img.src = spriteURL(costumeLook(S.costume || 'travel', d), ORDER[dir], fr, 10, Math.max(80, (st ? st.clientHeight : 230) - 24)); } };
+  const paint = () => { const img = el.querySelector('#dz-img'); if (img) { const st = el.querySelector('.dz-stage'); img.src = spriteURL(costumeLook(null, d), ORDER[dir], fr, 10, Math.max(80, (st ? st.clientHeight : 230) - 24)); } };
   const anim = setInterval(() => { fr = (fr + 1) % 3; paint(); }, 260);
   const close = ok => {
     clearInterval(anim); el.classList.remove('open'); panelOpen = false;

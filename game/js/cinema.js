@@ -65,8 +65,9 @@ function cineCast(who) {
 // 컷씬용 일러스트: 배경을 지운 버전 (없으면 원본)
 // 주인공 일러스트 (성별에 따라 남/여 버전)
 function playerGender() { return (typeof S !== 'undefined' && S && S.design && S.design.gender) || 'm'; }
-// 주인공 일러스트 파일(assets/portraits/)이 없어서, 지금 입은 옷의 도트를 크게 그려 쓴다
-function playerPicURL(cut) { try { return spriteURL(playerLook(), 0, 0, 6); } catch (e) { return ''; } }
+// 주인공 일러스트 (assets/portraits/player_m·f). 파일이 없으면 지금 입은 옷의 도트로 대신한다
+function playerPicURL(cut) { return `assets/portraits/player_${playerGender()}${cut ? '_cut' : ''}.webp`; }
+document.addEventListener('error', e => { const t = e.target; if (!t || t.tagName !== 'IMG' || t.dataset.fb || !/portraits\/player_/.test(t.src)) return; t.dataset.fb = '1'; try { t.src = spriteURL(playerLook(), 0, 0, 6); t.style.objectFit = 'contain'; t.style.imageRendering = 'pixelated'; } catch (err) {} }, true);
 function cutPortraitHTML(id, look, mood) {
   if (id === 'player') return `<img class="cutimg" alt="" src="${playerPicURL(true)}">`;
   const pid = (NPCS[id] && NPCS[id].pic) || (typeof CUT_CAST !== 'undefined' && CUT_CAST[id] && CUT_CAST[id].pic) || id;
@@ -143,7 +144,7 @@ playCut = function (c) {
   $('#cut').classList.add('open'); $('#hud').style.opacity = '0';
   $('#cut-name').innerHTML = ''; $('#cut-text').innerHTML = ''; $('#cut-text').classList.remove('narr');
   AudioSys.sfx('secret');
-  try { AudioSys.play(c.music || 'cinema'); } catch (e) {} // 컷씬 전용 음악
+  try { AudioSys.play(c.music || 'cinema', false, true); } catch (e) {} // 컷씬 전용 음악 · 컷씬마다 처음부터
   CINE.on = true; CINE.cast = {}; CINE.speaker = null; CINE.emote = null; CINE.leaving = [];
   CINE.base = targetZoom();
   // 줌아웃으로 시작 → 인물들이 걸어 들어오면 줌인

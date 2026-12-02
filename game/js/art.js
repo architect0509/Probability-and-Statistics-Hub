@@ -29,9 +29,9 @@ const ROOF = {
 };
 const ROOFCH = Object.keys(ROOF);
 // 이동 불가 타일
-const SOLID = new Set('#RUVJIGWwk~TbxfLSHXCBtYQqPZOAayzFKieguNcdE!'.split(''));
+const SOLID = new Set('#RUVJIGWwk~TbxfLSHXCBtYQqPZOAayzFKieguNcdE!¦'.split(''));
 // 상호작용 가능한 타일
-const INTERACT = new Set('SCBYZOAayueNcFKdE~'.split(''));
+const INTERACT = new Set('SCBYZOAayueNcFKdE~¦'.split(''));
 
 const THEMES = {
   town:     { floor: '#6fbf4f' },
@@ -43,11 +43,22 @@ const THEMES = {
 
 function P(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 
+// 좌표 기반 부드러운 잡음 (타일마다 반복 무늬가 보이지 않게)
+function vnoise(x, y) { const h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
 function drawGrass(ctx, px, py, r, base = '#6fbf4f') {
-  P(ctx, px, py, 16, 16, base);
-  const lt = shade(base, 0.14), dk = shade(base, -0.14);
-  for (let i = 0; i < 9; i++) P(ctx, px + (r() * 16 | 0), py + (r() * 16 | 0), 1, 1, r() < .5 ? lt : dk);
-  if (r() < .55) { const x = px + 2 + (r() * 11 | 0), y = py + 3 + (r() * 10 | 0); P(ctx, x, y, 1, 2, dk); P(ctx, x + 2, y, 1, 2, dk); P(ctx, x + 1, y + 1, 1, 2, shade(base, -0.22)); }
+  // 큰 얼룩(잔디 색 변화) → 작은 점묘 → 풀잎 덤불 → 가끔 자갈/클로버
+  for (let j = 0; j < 16; j += 4) for (let i = 0; i < 16; i += 4) {
+    const n = vnoise((px + i) / 37, (py + j) / 37) * .6 + vnoise((px + i) / 11, (py + j) / 11) * .4;
+    P(ctx, px + i, py + j, 4, 4, shade(base, (n - .5) * .16));
+  }
+  const lt = shade(base, 0.16), dk = shade(base, -0.16), dk2 = shade(base, -0.26);
+  for (let i = 0; i < 12; i++) P(ctx, px + (r() * 16 | 0), py + (r() * 16 | 0), 1, 1, r() < .45 ? lt : dk);
+  const tufts = r() < .7 ? 1 + (r() * 2 | 0) : 0;
+  for (let k = 0; k < tufts; k++) { const x = px + 2 + (r() * 11 | 0), y = py + 4 + (r() * 10 | 0); P(ctx, x, y, 1, 2, dk); P(ctx, x + 2, y, 1, 2, dk); P(ctx, x + 1, y - 1, 1, 3, dk2); P(ctx, x + 1, y - 1, 1, 1, lt); }
+  if (r() < .08) { const x = px + 3 + (r() * 10 | 0), y = py + 3 + (r() * 10 | 0); P(ctx, x, y, 2, 1, '#b8b2a4'); P(ctx, x, y + 1, 2, 1, '#8a857a'); }
+  else if (r() < .06) { const x = px + 3 + (r() * 10 | 0), y = py + 3 + (r() * 10 | 0); P(ctx, x, y, 1, 1, lt); P(ctx, x + 1, y + 1, 1, 1, lt); P(ctx, x - 1, y + 1, 1, 1, lt); P(ctx, x, y + 2, 1, 1, lt); }
 }
 function drawFlowers(ctx, px, py, r, base) {
   drawGrass(ctx, px, py, r, base);
@@ -72,6 +83,8 @@ function drawCobble(ctx, px, py, r, base = '#a9a497') {
       P(ctx, x0, y + 6, x1 - x0, 1, shade(t, -0.18));
     }
   }
+  if (vnoise(px / 41, py / 41) > .62 && r() < .6) { for (let k = 0; k < 3; k++) P(ctx, px + (r() * 15 | 0), py + ((r() * 2 | 0) * 8) + 7, 2, 1, r() < .5 ? '#6f9a4a' : '#8ab85a'); }
+  if (r() < .1) P(ctx, px + 3 + (r() * 9 | 0), py + 2 + (r() * 11 | 0), 2, 1, shade(base, -0.34));
 }
 function drawSlab(ctx, px, py, r, base = '#e0d3b8') {
   P(ctx, px, py, 16, 16, shade(base, -0.16));
@@ -87,7 +100,8 @@ function drawMarble(ctx, px, py, x, y) {
   P(ctx, px, py, 16, 16, a); P(ctx, px, py, 16, 1, shade(a, .3)); P(ctx, px + 3, py + 5, 6, 1, shade(a, -0.08)); P(ctx, px + 8, py + 6, 4, 1, shade(a, -0.08));
 }
 function drawDirt(ctx, px, py, r, base = '#c9a46d') {
-  P(ctx, px, py, 16, 16, base);
+  for (let j = 0; j < 16; j += 4) for (let i = 0; i < 16; i += 4) P(ctx, px + i, py + j, 4, 4, shade(base, (vnoise((px + i) / 23, (py + j) / 23) - .5) * .14));
+  if (r() < .25) { const x = px + 2 + (r() * 11 | 0), y = py + 2 + (r() * 11 | 0); P(ctx, x, y, 3, 2, shade(base, .22)); P(ctx, x, y + 2, 3, 1, shade(base, -0.3)); }
   for (let i = 0; i < 7; i++) P(ctx, px + (r() * 15 | 0), py + (r() * 15 | 0), 1 + (r() * 2 | 0), 1, r() < .5 ? shade(base, -0.18) : shade(base, 0.15));
 }
 function drawWood(ctx, px, py, r, base = '#c18a55') {
@@ -113,12 +127,18 @@ function drawDungeonFloor(ctx, px, py, r) {
   if (r() < .18) P(ctx, px + (r() * 12 | 0) + 2, py + (r() * 12 | 0) + 2, 2, 1, '#5d8a5a');
 }
 function drawWater(ctx, px, py, r, N) {
-  P(ctx, px, py, 16, 16, '#3f8fdc');
-  for (let i = 0; i < 3; i++) { const x = px + (r() * 12 | 0), y = py + 2 + (r() * 12 | 0); P(ctx, x, y, 3, 1, '#78b8f0'); }
-  if (N(0, -1) !== '~') { P(ctx, px, py, 16, 3, '#2c6aa8'); P(ctx, px, py, 16, 1, '#d7cfbf'); }
-  if (N(-1, 0) !== '~') P(ctx, px, py, 1, 16, '#d7cfbf');
-  if (N(1, 0) !== '~') P(ctx, px + 15, py, 1, 16, '#d7cfbf');
-  if (N(0, 1) !== '~') P(ctx, px, py + 15, 16, 1, '#d7cfbf');
+  // 물가에서 멀수록 짙게 · 물결 줄 · 물가 거품(디더)
+  const shore = ['~', 'l'].includes(N(0, -1)) + ['~', 'l'].includes(N(0, 1)) + ['~', 'l'].includes(N(-1, 0)) + ['~', 'l'].includes(N(1, 0));
+  const deep = shore >= 4 ? (['~'].includes(N(0, -2)) && ['~'].includes(N(0, 2)) ? 2 : 1) : 0;
+  const base = '#3f8fdc'; void deep;
+  for (let j = 0; j < 16; j += 2) for (let i = 0; i < 16; i += 2) P(ctx, px + i, py + j, 2, 2, shade(base, (vnoise((px + i) / 40, (py + j) / 26) - .5) * .14));
+  for (let i = 0; i < 3; i++) { const x = px + (r() * 11 | 0), y = py + 2 + (r() * 12 | 0); P(ctx, x, y, 4, 1, shade(base, .28)); P(ctx, x + 1, y + 1, 2, 1, shade(base, -0.12)); }
+  if (r() < .3) P(ctx, px + (r() * 13 | 0), py + (r() * 13 | 0), 1, 1, '#e8f6ff');
+  const foam = '#e9f4fb', sand = '#d7cfbf';
+  if (N(0, -1) !== '~') { P(ctx, px, py, 16, 4, shade(base, -0.22)); P(ctx, px, py, 16, 1, sand); for (let i = 0; i < 16; i += 2) P(ctx, px + i + ((py / 16) & 1), py + 1, 1, 1, foam); P(ctx, px, py + 2, 16, 1, shade(base, -0.32)); }
+  if (N(-1, 0) !== '~') { P(ctx, px, py, 1, 16, sand); for (let j = 0; j < 16; j += 2) P(ctx, px + 1, py + j, 1, 1, foam); }
+  if (N(1, 0) !== '~') { P(ctx, px + 15, py, 1, 16, sand); for (let j = 1; j < 16; j += 2) P(ctx, px + 14, py + j, 1, 1, foam); }
+  if (N(0, 1) !== '~') { P(ctx, px, py + 15, 16, 1, sand); for (let i = 1; i < 16; i += 2) P(ctx, px + i, py + 14, 1, 1, foam); }
 }
 function drawTree(ctx, px, py, r, pine) {
   P(ctx, px + 4, py + 13, 8, 3, 'rgba(0,0,0,.22)');
@@ -130,8 +150,19 @@ function drawTree(ctx, px, py, r, pine) {
   }
   const cx = px + 8, cy = py + 4;
   const blob = (x, y, rad, c) => { for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) if (i * i + j * j <= rad * rad + 1) P(ctx, x + i, y + j, 1, 1, c); };
-  blob(cx, cy, 8, '#1f4d26'); blob(cx, cy, 7, '#3a8f3c'); blob(cx - 2, cy - 2, 5, '#4daa48'); blob(cx - 3, cy - 3, 2, '#6cc95e'); blob(cx + 3, cy + 3, 3, '#2f7a33');
-  if (r() < .3) { P(ctx, cx + 2, cy - 1, 2, 2, '#ff6b6b'); P(ctx, cx - 4, cy + 2, 2, 2, '#ff6b6b'); }
+  // 땅 그림자 · 뿌리
+  ctx.fillStyle = 'rgba(20,40,20,.25)'; ctx.beginPath(); ctx.ellipse(cx + 1, py + 15, 7, 2.2, 0, 0, 7); ctx.fill();
+  P(ctx, px + 5, py + 14, 2, 1, '#5a361d'); P(ctx, px + 9, py + 14, 2, 1, '#5a361d');
+  // 잎 덩어리 여러 개 (외곽선 → 그늘 → 본색 → 빛)
+  const lobes = [[0, 0, 7], [-4, 1, 4], [4, 1, 4], [0, -3, 5], [-2, 3, 4], [3, 3, 4]];
+  lobes.forEach(([dx, dy, rr]) => blob(cx + dx, cy + dy, rr + 1, '#1a4222'));
+  lobes.forEach(([dx, dy, rr]) => blob(cx + dx, cy + dy, rr, '#2f7a33'));
+  [[-1, -1, 5], [-4, 0, 3], [3, 0, 3]].forEach(([dx, dy, rr]) => blob(cx + dx, cy + dy, rr, '#3f9a40'));
+  [[-2, -3, 3], [-5, -1, 1]].forEach(([dx, dy, rr]) => blob(cx + dx, cy + dy, rr, '#55b24c'));
+  for (let j = -6; j <= 2; j++) for (let i = -6; i <= 2; i++) if ((i + j) % 2 === 0 && i * i + j * j < 14 && i * i + j * j > 4) P(ctx, cx - 2 + i, cy - 2 + j, 1, 1, '#6cc95e');
+  for (let k = 0; k < 5; k++) P(ctx, cx - 5 + (r() * 11 | 0), cy - 3 + (r() * 9 | 0), 1, 1, '#245a2a');
+  P(ctx, cx - 4, cy - 5, 2, 1, '#9be08a');
+  if (r() < .3) { P(ctx, cx + 2, cy - 1, 2, 2, '#ff6b6b'); P(ctx, cx + 2, cy - 1, 1, 1, '#ffb0b0'); P(ctx, cx - 4, cy + 2, 2, 2, '#ff6b6b'); P(ctx, cx - 4, cy + 2, 1, 1, '#ffb0b0'); }
 }
 function drawBush(ctx, px, py, r) {
   const blob = (x, y, rad, c) => { for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) if (i * i + j * j <= rad * rad) P(ctx, x + i, y + j, 1, 1, c); };
@@ -186,7 +217,9 @@ function drawChest(ctx, px, py, open) {
 function drawRoof(ctx, px, py, ch, N, r) {
   const [b, d, l, dd] = ROOF[ch];
   P(ctx, px, py, 16, 16, b);
-  for (let row = 0; row < 4; row++) {
+  const st = bstyleAt(px, py), pat = st ? st.roof : 'tile';
+  if (pat !== 'tile') { drawRoofPattern(ctx, px, py, pat, b, d, l); }
+  else for (let row = 0; row < 4; row++) {
     const y = py + row * 4, off = ((py / 16 * 4 + row) % 2) ? 4 : 0;
     P(ctx, px, y + 3, 16, 1, d);
     for (let x = px - 8 + off; x < px + 16; x += 8) { if (x + 7 >= px && x + 7 < px + 16) P(ctx, x + 7, y, 1, 3, d); if (x + 1 >= px && x + 1 < px + 16) P(ctx, x + 1, y, 3, 1, l); }
@@ -198,14 +231,20 @@ function drawRoof(ctx, px, py, ch, N, r) {
   if (N(1, 0) !== ch) P(ctx, px + 15, py, 1, 16, dd);
 }
 function drawFacade(ctx, px, py, kind, N, theme) {
-  const plaster = '#efe3c8', beam = '#7a5236', stone = '#a59c8c';
+  const st = bstyleAt(px, py);
+  const plaster = st ? st.wall : '#efe3c8', beam = st ? st.beam : '#7a5236', stone = '#a59c8c';
   P(ctx, px, py, 16, 16, plaster);
-  P(ctx, px, py, 16, 2, beam);
+  if (st) drawWallMaterial(ctx, px, py, st);
   const isW = c => c === 'W' || c === 'w' || c === 'D' || c === 'E';
-  if (!isW(N(-1, 0))) P(ctx, px, py, 2, 16, beam);
-  if (!isW(N(1, 0))) P(ctx, px + 14, py, 2, 16, beam);
+  if (!st || st.beams) {
+    P(ctx, px, py, 16, 2, beam);
+    if (!isW(N(-1, 0))) P(ctx, px, py, 2, 16, beam);
+    if (!isW(N(1, 0))) P(ctx, px + 14, py, 2, 16, beam);
+    if (st && st.beams === 2 && kind !== 'w') { P(ctx, px + 7, py + 2, 2, 10, beam); } // 반목조: 가운데 기둥
+  } else { P(ctx, px, py, 16, 1, shade(plaster, -0.25)); if (!isW(N(-1, 0))) P(ctx, px, py, 1, 16, shade(plaster, -0.3)); if (!isW(N(1, 0))) P(ctx, px + 15, py, 1, 16, shade(plaster, -0.3)); }
   if (!isW(N(0, 1))) { P(ctx, px, py + 12, 16, 4, stone); P(ctx, px, py + 12, 16, 1, '#c2bbad'); P(ctx, px + 5, py + 13, 1, 3, '#857c6e'); P(ctx, px + 11, py + 13, 1, 3, '#857c6e'); }
-  if (kind === 'w') {
+  if (kind === 'w' && st && st.win !== 'cross') { drawWindowStyle(ctx, px, py, st); }
+  else if (kind === 'w') {
     P(ctx, px + 3, py + 3, 10, 9, '#5a3b26'); P(ctx, px + 4, py + 4, 8, 7, '#8fcaf7'); P(ctx, px + 4, py + 4, 3, 3, '#d4ecff');
     P(ctx, px + 7, py + 4, 1, 7, '#5a3b26'); P(ctx, px + 4, py + 7, 8, 1, '#5a3b26');
     P(ctx, px + 3, py + 11, 10, 2, '#7a4a28'); P(ctx, px + 4, py + 10, 1, 1, '#ff6b8f'); P(ctx, px + 7, py + 10, 1, 1, '#ffd84d'); P(ctx, px + 10, py + 10, 1, 1, '#ff6b8f');
@@ -472,6 +511,17 @@ function renderMapLayer(map) {
     if (ch === 'D' && theme !== 'town' && theme !== 'forest') { drawFloorFor(ctx, px, py, r, theme); if (theme === 'interior') { P(ctx, px + 2, py + 4, 12, 9, '#8a3a2a'); P(ctx, px + 3, py + 5, 10, 7, '#b0503a'); } }
   }
   roadEdges(ctx, map, at, theme);
+  // 앰비언트 오클루전: 벽 · 건물 · 큰 물건 바로 옆 바닥을 살짝 어둡게 (입체감)
+  { const BLOCK = new Set('#RUVJIGWwDEkBtYQqPZOAaPCHX!'.split('')); const OPEN = c => !BLOCK.has(c) && !ROOFCH.includes(c);
+    const k = theme === 'town' || theme === 'forest' ? .16 : .24;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!OPEN(at(x, y))) continue; const px = x * TS, py = y * TS;
+      const up = !OPEN(at(x, y - 1)), lf = !OPEN(at(x - 1, y)), rt = !OPEN(at(x + 1, y));
+      if (up) { const g = ctx.createLinearGradient(0, py, 0, py + 7); g.addColorStop(0, `rgba(10,6,16,${k * 1.4})`); g.addColorStop(1, 'rgba(10,6,16,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, TS, 7); }
+      if (lf) { const g = ctx.createLinearGradient(px, 0, px + 5, 0); g.addColorStop(0, `rgba(10,6,16,${k})`); g.addColorStop(1, 'rgba(10,6,16,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, 5, TS); }
+      if (rt) { const g = ctx.createLinearGradient(px + TS, 0, px + TS - 4, 0); g.addColorStop(0, `rgba(10,6,16,${k * .7})`); g.addColorStop(1, 'rgba(10,6,16,0)'); ctx.fillStyle = g; ctx.fillRect(px + TS - 4, py, 4, TS); }
+    }
+  }
   // 그림자: 높은 물체가 오른쪽 아래로 드리움 (한 장에 모아 겹침 없이 한 번에)
   const sh = mkCanvas(W * TS, H * TS), sx = sh.getContext('2d');
   sx.fillStyle = '#000';
@@ -483,6 +533,8 @@ function renderMapLayer(map) {
     if (big) sx.fillRect(x * TS + 7, y * TS + 6, TS, TS); else sx.fillRect(x * TS + 4, y * TS + 9, 11, 8);
   }
   ctx.globalAlpha = theme === 'town' || theme === 'forest' ? .2 : .16; ctx.drawImage(sh, 0, 0); ctx.globalAlpha = 1;
+  // 민가마다 지붕 무늬 · 벽 재질 · 창 모양 · 장식을 다르게 (같은 건물 안에서는 통일)
+  BSTYLE = theme === 'town' ? computeBuildingStyles(map, at) : null;
   // 2차: 건물과 물체 (위로 튀어나오는 것들이 있어서 줄 순서대로)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = at(x, y), r = rng(x * 3121 ^ y * 5113 ^ 77), px = x * TS, py = y * TS, N = (dx, dy) => at(x + dx, y + dy);
@@ -503,6 +555,7 @@ function renderMapLayer(map) {
       case 'N': drawNotice(ctx, px, py); break;
       case 'H': drawBarrel(ctx, px, py); break;
       case 'X': drawCrate(ctx, px, py); break;
+      case '¦': if (typeof drawPzBars === 'function') drawPzBars(ctx, px, py); break;
       case 'C': drawChest(ctx, px, py, false); break;
       case 'B': drawShelf(ctx, px, py, r); break;
       case 't': drawTable(ctx, px, py, r); break;
@@ -528,6 +581,9 @@ function renderMapLayer(map) {
       case 'c': drawCrate(ctx, px, py); P(ctx, px + 5, py + 6, 6, 5, '#e8e2d2'); P(ctx, px + 6, py + 7, 4, 1, '#888'); break;
     }
   }
+  // 건물 장식 (굴뚝 · 지붕창 · 차양 · 담쟁이 · 등불)
+  if (BSTYLE) drawBuildingExtras(ctx, BSTYLE, at);
+  BSTYLE = null;
   // 큰 장식물
   (map.decor || []).forEach(d => drawDecor(ctx, d));
   return cv;
@@ -1274,4 +1330,105 @@ function objectSVG(kind) {
     dummy: `<rect x="94" y="80" width="12" height="140" fill="#6e4826"/><rect x="60" y="100" width="80" height="12" fill="#6e4826"/><circle cx="100" cy="66" r="26" fill="#e6c58a" stroke="${OUT}" stroke-width="4"/><circle cx="100" cy="150" r="14" fill="#e04040"/>`
   };
   return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">${bg}${items[kind] || items.sign}</svg>`;
+}
+
+
+// =========================================================================
+// 민가 모양 다양화
+// =========================================================================
+let BSTYLE = null;
+const WALLS = [
+  { kind: 'plaster', c: '#efe3c8' }, { kind: 'plaster', c: '#f4d8cf' }, { kind: 'plaster', c: '#dfe8ec' }, { kind: 'plaster', c: '#f2e6b6' },
+  { kind: 'brick', c: '#b8604a' }, { kind: 'brick', c: '#a87050' }, { kind: 'stone', c: '#b9b2a4' }, { kind: 'wood', c: '#b07c4c' }, { kind: 'plaster', c: '#e6dcf2' }
+];
+function bstyleAt(px, py) { if (!BSTYLE) return null; const x = px / 16 | 0, y = py / 16 | 0; return BSTYLE.at[y * BSTYLE.w + x] || null; }
+function computeBuildingStyles(map, at) {
+  const W = map.w, H = map.h, id = new Int32Array(W * H).fill(-1), list = [];
+  const isB = c => ROOFCH.includes(c) || 'WwDE'.includes(c);
+  const named = new Set((typeof BUILDINGS !== 'undefined' ? BUILDINGS : []).map(b => b.door[0] + ',' + b.door[1]));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (id[y * W + x] >= 0 || !isB(at(x, y))) continue;
+    const q = [[x, y]], cells = []; id[y * W + x] = list.length;
+    let x0 = x, x1 = x, y0 = y, y1 = y, isNamed = false;
+    while (q.length) { const [cx, cy] = q.pop(); cells.push([cx, cy]); x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+      if (named.has(cx + ',' + cy)) isNamed = true;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || id[ny * W + nx] >= 0 || !isB(at(nx, ny))) continue; id[ny * W + nx] = list.length; q.push([nx, ny]); } }
+    let h = (x0 * 73856093 ^ y0 * 19349663) >>> 0; h = (h ^ (h >>> 13)) * 1274126177 >>> 0;
+    const st = isNamed ? null : {
+      roof: ['tile', 'shingle', 'slate', 'seam', 'tile', 'shingle'][h % 6],
+      wall: null, wallKind: null, beams: [1, 0, 2, 1][(h >>> 4) % 4], beam: ['#7a5236', '#5a3b26', '#4a4a5a'][(h >>> 6) % 3],
+      win: ['cross', 'arch', 'round', 'shutter', 'cross', 'shutter'][(h >>> 8) % 6], shutter: ['#3f8a5a', '#3a62ad', '#a8402e', '#8a5ad0'][(h >>> 11) % 4],
+      flower: (h >>> 13) % 2 === 0, chimney: (h >>> 14) % 3 !== 0, dormer: (h >>> 16) % 3 === 0, awning: (h >>> 18) % 3 === 0,
+      awnC: ['#d9573e', '#3a8ae8', '#3fb06a', '#e8b13c'][(h >>> 20) % 4], ivy: (h >>> 22) % 4 === 0, lamp: (h >>> 24) % 3 === 0,
+      x0, y0, x1, y1, h
+    };
+    if (st) { const w = WALLS[(h >>> 26) % WALLS.length]; st.wall = w.c; st.wallKind = w.kind; if (w.kind !== 'plaster') st.beams = 0; }
+    list.push(st);
+  }
+  const atArr = new Array(W * H); for (let i = 0; i < W * H; i++) atArr[i] = id[i] >= 0 ? list[id[i]] : null;
+  return { w: W, at: atArr, list: list.filter(Boolean) };
+}
+// 지붕 무늬
+function drawRoofPattern(ctx, px, py, pat, b, d, l) {
+  if (pat === 'shingle') { // 물고기 비늘
+    for (let row = 0; row < 4; row++) { const y = py + row * 4, off = (row % 2) * 2;
+      for (let x = px - 2 + off; x < px + 16; x += 4) { P(ctx, Math.max(px, x), y + 3, Math.min(4, px + 16 - Math.max(px, x)), 1, d); if (x >= px) P(ctx, x, y + 2, 1, 1, d); if (x + 3 < px + 16 && x + 3 >= px) P(ctx, x + 3, y + 2, 1, 1, d); if (x + 1 >= px && x + 2 < px + 16) P(ctx, x + 1, y, 2, 1, l); } }
+  } else if (pat === 'slate') { // 마름모
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const a = (i + j) % 8, c = (i - j + 16) % 8; if (a === 0 || c === 0) P(ctx, px + i, py + j, 1, 1, d); else if (a === 1 && j % 2 === 0) P(ctx, px + i, py + j, 1, 1, l); }
+  } else if (pat === 'seam') { // 세로 이음매 (금속 지붕)
+    for (let i = 0; i < 16; i += 4) { P(ctx, px + i, py, 1, 16, d); P(ctx, px + i + 1, py, 1, 16, l); }
+    P(ctx, px, py + 8, 16, 1, shade(b, -0.06));
+  }
+}
+// 벽 재질
+function drawWallMaterial(ctx, px, py, st) {
+  const c = st.wall;
+  if (st.wallKind === 'brick') {
+    P(ctx, px, py, 16, 16, shade(c, -0.3));
+    for (let row = 0; row < 4; row++) { const y = py + row * 4, off = (row % 2) * 4;
+      for (let x = px - 8 + off; x < px + 16; x += 8) { const x0 = Math.max(px, x), x1 = Math.min(px + 16, x + 7); if (x1 > x0) { const t = shade(c, (((x * 7 + y * 3) & 7) - 3.5) * .02); P(ctx, x0, y, x1 - x0, 3, t); P(ctx, x0, y, x1 - x0, 1, shade(t, .14)); } } }
+  } else if (st.wallKind === 'stone') {
+    P(ctx, px, py, 16, 16, shade(c, -0.28));
+    [[0, 0, 7, 5], [8, 0, 8, 4], [0, 6, 5, 5], [6, 5, 10, 6], [0, 12, 9, 4], [10, 12, 6, 4]].forEach(([x, y, w, h], k) => { const t = shade(c, ((k * 5 + py) % 7 - 3) * .025); P(ctx, px + x, py + y, w - 1, h - 1, t); P(ctx, px + x, py + y, w - 1, 1, shade(t, .16)); });
+  } else if (st.wallKind === 'wood') {
+    for (let j = 0; j < 16; j += 4) { P(ctx, px, py + j, 16, 3, shade(c, ((j + px) % 3 - 1) * .04)); P(ctx, px, py + j + 3, 16, 1, shade(c, -0.32)); }
+  } else { // 회벽: 잔 얼룩
+    for (let k = 0; k < 4; k++) P(ctx, px + ((st.h >>> k) + px * 3 + k * 5) % 15, py + ((st.h >>> (k + 3)) + py + k * 7) % 11 + 2, 1, 1, shade(c, -0.07));
+  }
+}
+// 창문 모양
+function drawWindowStyle(ctx, px, py, st) {
+  const fr = '#5a3b26', gl = '#8fcaf7', hi = '#d4ecff';
+  if (st.win === 'arch') {
+    P(ctx, px + 4, py + 2, 8, 1, fr); P(ctx, px + 3, py + 3, 10, 9, fr); P(ctx, px + 5, py + 3, 6, 1, gl); P(ctx, px + 4, py + 4, 8, 7, gl); P(ctx, px + 4, py + 4, 3, 3, hi); P(ctx, px + 7, py + 3, 1, 8, fr);
+    P(ctx, px + 7, py + 1, 2, 1, '#e1b13d');
+  } else if (st.win === 'round') {
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const d = i * i + j * j; if (d <= 20) P(ctx, px + 8 + i, py + 7 + j, 1, 1, d > 12 ? fr : (i < 0 && j < 0 ? hi : gl)); }
+    P(ctx, px + 8, py + 3, 1, 9, fr); P(ctx, px + 4, py + 7, 9, 1, fr);
+  } else { // 덧문 달린 창
+    P(ctx, px + 4, py + 3, 8, 9, fr); P(ctx, px + 5, py + 4, 6, 7, gl); P(ctx, px + 5, py + 4, 2, 3, hi); P(ctx, px + 8, py + 4, 1, 7, fr);
+    [[1, 3], [12, 3]].forEach(([x, y]) => { P(ctx, px + x, py + y, 3, 9, shade(st.shutter, -0.3)); P(ctx, px + x, py + y, 3, 9, st.shutter); for (let k = 1; k < 9; k += 2) P(ctx, px + x, py + y + k, 3, 1, shade(st.shutter, -0.22)); });
+  }
+  if (st.flower) { P(ctx, px + 3, py + 11, 10, 2, '#7a4a28'); P(ctx, px + 4, py + 10, 1, 1, '#ff6b8f'); P(ctx, px + 6, py + 10, 1, 1, '#ffd84d'); P(ctx, px + 8, py + 10, 1, 1, '#ff6b8f'); P(ctx, px + 10, py + 10, 1, 1, '#b794ff'); P(ctx, px + 5, py + 10, 1, 1, '#3d8a33'); P(ctx, px + 9, py + 10, 1, 1, '#3d8a33'); }
+}
+// 굴뚝 · 지붕창 · 차양 · 담쟁이 · 문 옆 등불
+function drawBuildingExtras(ctx, B, at) {
+  B.list.forEach(st => {
+    const { x0, y0, x1, y1 } = st, wT = x1 - x0 + 1;
+    let roofRows = 0; for (let y = y0; y <= y1; y++) if (ROOFCH.includes(at(x0 + (wT >> 1), y))) roofRows++;
+    if (st.chimney && wT >= 3) {
+      const cx = (x0 + Math.max(1, Math.round(wT * .72)) - 1) * 16 + 4, cy = y0 * 16 - 6;
+      P(ctx, cx - 1, cy - 1, 8, 13, OUT); P(ctx, cx, cy, 6, 12, '#a8604a'); for (let j = 0; j < 12; j += 3) P(ctx, cx, cy + j + 2, 6, 1, '#7a3e2e'); P(ctx, cx - 1, cy - 2, 8, 3, '#5a5a66'); P(ctx, cx, cy - 2, 6, 1, '#8a8a96');
+    }
+    if (st.dormer && roofRows >= 3 && wT >= 4) {
+      const dx = (x0 + 1) * 16 + 2, dy = (y0 + 1) * 16 + 2;
+      P(ctx, dx - 1, dy - 4, 12, 3, OUT); P(ctx, dx, dy - 4, 10, 2, '#5a5a66'); P(ctx, dx, dy - 2, 10, 10, OUT); P(ctx, dx + 1, dy - 1, 8, 8, '#efe3c8'); P(ctx, dx + 2, dy, 6, 6, '#5a3b26'); P(ctx, dx + 3, dy + 1, 4, 4, '#8fcaf7'); P(ctx, dx + 3, dy + 1, 2, 2, '#d4ecff');
+    }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const c = at(x, y), px = x * 16, py = y * 16;
+      if ((c === 'E' || c === 'D') && st.awning) { const ay = py - 14; P(ctx, px - 1, ay, 18, 5, OUT); for (let i = 0; i < 16; i += 4) { P(ctx, px + i, ay + 1, 2, 3, st.awnC); P(ctx, px + i + 2, ay + 1, 2, 3, '#f4f1ea'); } for (let i = 0; i < 16; i += 4) P(ctx, px + i + 1, ay + 4, 2, 1, st.awnC); }
+      if ((c === 'E' || c === 'D') && st.lamp) { const lx = px + 15, ly = py - 4; P(ctx, lx, ly, 3, 5, OUT); P(ctx, lx + 1, ly + 1, 1, 3, '#ffd75e'); P(ctx, lx - 1, ly - 1, 2, 1, '#3b3b44'); }
+      if (st.ivy && x === x0 && 'WwDE'.includes(c)) { for (let k = 0; k < 7; k++) { const vy = py + ((k * 5 + st.h) % 15), vx = px + ((k * 3 + st.h) % 4); P(ctx, vx, vy, 2, 2, k % 2 ? '#3f8a3a' : '#5aa845'); } P(ctx, px + 1, py, 1, 16, '#2f6a2a'); }
+    }
+  });
 }

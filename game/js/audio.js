@@ -262,42 +262,49 @@ const AudioSys = (() => {
     ({ ctx, master, musicBus, sfxBus, delay, delayFb, dry, verbIn, noiseBuf, cur, step, nextT } = live);
     return buf;
   }
-  // ---------------- 메인 테마 (녹음된 곡 파일) ----------------
-  // 마을(낮·밤)·건물 안·타이틀은 전부 메인 테마 한 곡으로. 동굴·숲·던전·보스 등은 합성 곡 그대로.
-  const THEME_FILE = 'assets/bgm/minstrel.mp3';
-  const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm']);
+  // ---------------- 녹음된 곡 파일 ----------------
+  // minstrel: 마을(낮·밤)·건물 안·타이틀·숲·엔딩 / puppet: 대화 · 컷씬 / foreboding: 동굴·지하수로·미궁·던전·보스·감옥·유령 저택
+  const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', puppet: 'assets/bgm/puppet.mp3', foreboding: 'assets/bgm/foreboding.mp3' };
+  const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm', 'forest', 'ending']);
+  const FILE_ALIAS = { talk: 'puppet', cinema: 'puppet', cave: 'foreboding', dungeon: 'foreboding', boss: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding' };
   const THEME_GAIN = 0.55;
-  let themeEl = null, themeFade = null, themeWant = 0, themeRetry = false;
+  const els = {}; let fades = {}, retryOn = false;
   const themeTarget = () => (vol.on ? vol.music * THEME_GAIN : 0);
-  function themeRamp(to, ms, after) {
-    if (!themeEl) return; clearInterval(themeFade);
-    const from = themeEl.volume, t0 = performance.now();
-    themeFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); themeEl.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(themeFade); after && after(); } }, 30);
+  const fileOf = name => FILE_ALIAS[name] || (THEME_MAPS.has(name) ? 'minstrel' : null);
+  function ramp(k, to, ms, after) {
+    const el = els[k]; if (!el) return; clearInterval(fades[k]);
+    const from = el.volume, t0 = performance.now();
+    fades[k] = setInterval(() => { const q = Math.min(1, (performance.now() - t0) / ms); el.volume = Math.max(0, Math.min(1, from + (to - from) * q)); if (q >= 1) { clearInterval(fades[k]); after && after(); } }, 30);
   }
-  function themeStart() {
-    if (!themeEl) { themeEl = new Audio(THEME_FILE); themeEl.loop = true; themeEl.preload = 'auto'; themeEl.volume = 0; }
-    themeWant = 1;
-    const p = themeEl.play();
+  function fileStart(k) {
+    if (!els[k]) { const el = new Audio(FILE_TRACKS[k]); el.loop = true; el.preload = 'auto'; el.volume = 0; els[k] = el; }
+    const el = els[k]; el._want = true;
+    const p = el.play();
     if (p && p.catch) p.catch(() => { // 자동 재생이 막히면 첫 클릭/키 입력 때 다시
-      if (themeRetry) return; themeRetry = true;
-      const go = () => { themeRetry = false; window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); if (themeWant) themeStart(); };
+      if (retryOn) return; retryOn = true;
+      const go = () => { retryOn = false; window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); Object.keys(els).forEach(n => { if (els[n]._want) fileStart(n); }); };
       window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
     });
-    themeRamp(themeTarget(), 1200);
+    ramp(k, themeTarget(), 900);
   }
-  function themeStop() { themeWant = 0; if (themeEl && !themeEl.paused) themeRamp(0, 500, () => { if (!themeWant) themeEl.pause(); }); }
-
-  function play(name, night) {
+  function fileStop(k) { const el = els[k]; if (!el) return; el._want = false; if (!el.paused) ramp(k, 0, 600, () => { if (!el._want) el.pause(); }); }
+  let themeEl = null; // (호환용)
+  // restart: 이미 그 곡이 나오고 있어도 처음부터 (컷씬 시작 때)
+  function play(name, night, restart) {
     name = ALIAS[name] || name;
-    if (THEME_MAPS.has(name)) {
-      if (cur === 'minstrel') return;
+    const fk = fileOf(name);
+    if (fk) {
+      if (restart && els[fk]) { try { els[fk].currentTime = 0; } catch (e) {} }
+      if (cur === fk) { if (restart && els[fk] && els[fk].paused) fileStart(fk); return; }
+      if (restart && !els[fk]) { /* 새로 만들면 처음부터 */ }
       resume();
       if (ctx) { const g = musicBus.gain, now = ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.25); }
-      cur = 'minstrel'; themeStart(); return;
+      Object.keys(FILE_TRACKS).forEach(k => { if (k !== fk) fileStop(k); });
+      cur = fk; fileStart(fk); return;
     }
-    if (cur === 'minstrel' && SONGS[name]) themeStop();
+    if (FILE_TRACKS[cur] && SONGS[name]) fileStop(cur);
     if (night && SONGS[name] && name !== 'title' && name !== 'boss' && name !== 'ending') name = nightOf(name);
-    if (!SONGS[name] || name === cur) return;
+    if (!SONGS[name] || (name === cur && !restart)) return;
     resume(); if (!ctx) return;
     // 부드러운 전환
     const g = musicBus.gain; const now = ctx.currentTime;
@@ -356,8 +363,8 @@ const AudioSys = (() => {
   function sfx(name) { if (!ctx || !vol.on) return; try { SFX[name] && SFX[name](); } catch (e) {} }
 
   function save() { try { localStorage.setItem('belesta_audio', JSON.stringify(vol)); } catch (e) {} }
-  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; if (themeEl) themeEl.volume = cur === 'minstrel' ? themeTarget() : 0; save(); }
-  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (themeEl && cur === 'minstrel') { clearInterval(themeFade); themeEl.volume = themeTarget(); } save(); }
+  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; Object.keys(els).forEach(k => { clearInterval(fades[k]); els[k].volume = cur === k ? themeTarget() : 0; }); save(); }
+  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (els[cur]) { clearInterval(fades[cur]); els[cur].volume = themeTarget(); } save(); }
   function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.35; save(); }
   return { play, sfx, resume, vol, setOn, setMusic, setSfx, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
 })();

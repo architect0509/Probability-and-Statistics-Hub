@@ -121,7 +121,7 @@ function calcMount() {
     inp.oninput = () => { CALC.expr = inp.value; show(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); press('='); } if (e.key === 'Escape') inp.blur(); };
     el.querySelector('.cc-put').onclick = () => { if (CALC.last === null || !isFinite(CALC.last)) return; const di = document.getElementById('dlg-input'); if (di) { di.value = calcFmt(+CALC.last.toPrecision(4)); di.focus(); } try { AudioSys.sfx('select'); } catch (e) {} };
-    const toggle = () => { let open = true; try { open = localStorage.getItem('belesta_calc') !== '0'; localStorage.setItem('belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };
+    const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };
     el.querySelector('.cc-h').onclick = e => { if (e.target.closest('.cc-hide') || e.target === el.querySelector('.cc-h') || e.target.closest('b, .cc-ic')) toggle(); };
     el._show = show;
   }
@@ -139,7 +139,9 @@ function quizToolsSync(turn) {
   const d = document.getElementById('dlg'); if (!d) return;
   const q = turn && turn.isQuiz && turn.help && turn.help.q;
   const numQ = !!(q && isNumAns(q));
-  let want = true; try { want = localStorage.getItem('belesta_calc') !== '0'; } catch (e) {}
+  // 작은 화면(휴대폰)에서는 기본으로 접어 두고, 펼치면 대사창 위에 떠 있게 (상황 묘사를 가리지 않게)
+  const small = window.innerWidth <= 760 || window.innerHeight <= 560, KEY = small ? 'belesta_calc_m' : 'belesta_calc';
+  let want = !small; try { const v = localStorage.getItem(KEY); if (v != null) want = v !== '0'; } catch (e) {}
   const el = numQ ? calcMount() : document.getElementById('dlg-calc');
   d.classList.toggle('with-calc', numQ);
   if (el) { el.style.display = numQ ? '' : 'none'; el.classList.toggle('collapsed', !want); const hb = el.querySelector('.cc-hide'); if (hb) hb.setAttribute('aria-expanded', want ? 'true' : 'false'); if (numQ) { CALC.expr = ''; el._show(); } }

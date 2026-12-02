@@ -150,15 +150,15 @@ function costumeDress(g0, P, look, V) {
   }
 
   // ---------------- 머리 ----------------
-  const hat = look.hat;
+  const hat = look.hat, hid = look.hatId || id;
   const top = y0, L = hx0, R = hx1;
   if (hat === 'hood') { // 머리 전체를 감싸는 후드 (얼굴만 열림)
     const p = []; for (let y = top - 1; y < bodyTop; y++) for (let x = 0; x < W; x++) { const c = cat[y][x]; if ((c === 'H' || c === 'F' || c === '-' && g[y][x]) && y < ye - 1 || (c === 'H' || c === 'F')) p.push([x, y]); }
     ell(cx, top + 5, headW / 2 + .5, 6.5).forEach(q => p.push(q));
     if (back) for (let y = top; y < bodyTop; y++) for (let x = 0; x < W; x++) if (g[y][x]) p.push([x, y]);
     shape(p, (x, y) => { const r = (x - L) / Math.max(1, R - L); return r > .72 ? shade(hc, -.22) : (r < .35 && y < top + 4) ? shade(hc, .22) : y > ye ? shade(hc, -.1) : hc; });
-    if (id === 'chicken') { [[0, 0], [1, -1], [2, 0], [3, -1], [4, 0]].forEach(([dx, dy]) => { set(cx - 2 + dx, top - 2 + dy, '#e03a3a'); set(cx - 2 + dx, top - 1, '#e03a3a'); }); if (!back) { const bx = side ? A.hx0 + 1 : cx - 1; shape(rect(bx, ye + 2, bx + 2, ye + 3), '#f0a030'); } }
-    if (id === 'banana') { set(cx, top - 2, '#6a4a1a'); set(cx, top - 3, '#6a4a1a'); set(cx + 1, top - 4, '#6a4a1a'); }
+    if (hid === 'chicken') { [[0, 0], [1, -1], [2, 0], [3, -1], [4, 0]].forEach(([dx, dy]) => { set(cx - 2 + dx, top - 2 + dy, '#e03a3a'); set(cx - 2 + dx, top - 1, '#e03a3a'); }); if (!back) { const bx = side ? A.hx0 + 1 : cx - 1; shape(rect(bx, ye + 2, bx + 2, ye + 3), '#f0a030'); } }
+    if (hid === 'banana') { set(cx, top - 2, '#6a4a1a'); set(cx, top - 3, '#6a4a1a'); set(cx + 1, top - 4, '#6a4a1a'); }
   }
   if (id === 'ghost_sheet') { // 온몸을 덮는 이불
     const p = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x]) p.push([x, y]);
@@ -169,9 +169,9 @@ function costumeDress(g0, P, look, V) {
   }
   if (hat === 'helmet') {
     const p = ell(cx, top + 5, headW / 2 + .4, 6.2).filter(([, y]) => y <= ye - 2);
-    shape(p, (x, y) => { const r = (x - L) / Math.max(1, R - L), b = r > .72 ? shade(hc, -.22) : hc; return id === 'watermelon' ? ((x % 3 === 0) ? '#1f5a22' : b) : (x === Math.round(cx - headW / 4) && y < ye - 3 ? shade(hc, .5) : b); });
-    if (id === 'watermelon') for (let x = L; x <= R; x++) if (get(x, ye - 2)) set(x, ye - 2, '#e03a4a');
-    if (id === 'pot') { // 손잡이
+    shape(p, (x, y) => { const r = (x - L) / Math.max(1, R - L), b = r > .72 ? shade(hc, -.22) : hc; return hid === 'watermelon' ? ((x % 3 === 0) ? '#1f5a22' : b) : (x === Math.round(cx - headW / 4) && y < ye - 3 ? shade(hc, .5) : b); });
+    if (hid === 'watermelon') for (let x = L; x <= R; x++) if (get(x, ye - 2)) set(x, ye - 2, '#e03a4a');
+    if (hid === 'pot') { // 손잡이
       shape(rect(L - 2, top + 4, L, top + 5), '#2a2a30'); shape(rect(R, top + 4, R + 2, top + 5), '#2a2a30');
       set(cx, top - 1, '#2a2a30'); set(cx - 1, top - 1, '#2a2a30');
     }
@@ -211,6 +211,33 @@ function costumeDress(g0, P, look, V) {
     for (let i = 0; i < 9; i++) { const half = 3.2 * (1 - i / 9) + .4; for (let x = Math.round(cx + i * 1.1 - half); x <= Math.round(cx + i * 1.1 + half); x++) p.push([x, top - 1 - Math.min(i, 4) + Math.max(0, i - 5)]); }
     shape(p, (x, y) => (x + y) % 4 === 0 ? '#f4f1ea' : hc);
     shape(ell(cx + 10, top + 1.5, 1.8, 1.8), '#f4f1ea');
+  }
+  // ---- 이상한 모자들 ----
+  if (hat === 'duck') { // 머리 위 고무오리
+    const bx = Math.round(cx) - 4, by = top - 6;
+    shape(ell(bx + 4.5, by + 4, 5, 3.2), (x, y) => y < by + 3 && x < bx + 4 ? '#fff4a0' : '#ffd23a');
+    shape(ell(bx + 7.5, by + .5, 2.8, 2.6), '#ffd23a');
+    shape(rect(bx + 10, by + 1, bx + 11, by + 1), '#f08a20');
+    if (!back) set(bx + 8, by, '#111');
+  }
+  if (hat === 'propeller') { // 프로펠러 비니
+    const p = ell(cx, top + 3, headW / 2 - .5, 4).filter(([, y]) => y <= top + 4);
+    shape(p, (x, y) => ['#e8403a', '#ffd23a', '#3a8ae8', '#3fb06a'][Math.floor((x - L) / 3) % 4]);
+    shape(rect(Math.round(cx) - .5, top - 3, Math.round(cx) - .5, top - 1), '#5a5a66', false);
+    shape(rect(Math.round(cx) - 5, top - 4, Math.round(cx) + 4, top - 4), '#e8403a');
+  }
+  if (hat === 'fish') { // 머리에 얹힌 생선
+    const y0 = top + 1, x0 = L - 1, x1 = R + 1;
+    const p = []; for (let x = x0; x <= x1; x++) { const k = (x - x0) / (x1 - x0), h = Math.round(Math.sin(k * Math.PI) * 2.4); for (let y = y0 - h; y <= y0 + h; y++) p.push([x, y]); }
+    [[x1 + 1, y0 - 2], [x1 + 1, y0 + 2], [x1 + 2, y0 - 3], [x1 + 2, y0 + 3], [x1 + 1, y0 - 1], [x1 + 1, y0 + 1]].forEach(q => p.push(q));
+    shape(p, (x, y) => y > y0 ? '#9fb8c8' : (x + y) % 3 ? '#6a8aa8' : '#8fb0d0');
+    if (!back) { set(x0 + 2, y0 - 1, '#fff'); set(x0 + 2, y0, '#111'); }
+  }
+  if (hat === 'toast') { // 식빵 한 장
+    const x0 = Math.round(cx - headW * .32), x1 = Math.round(cx + headW * .32), y0 = top - 6;
+    const p = []; for (let y = y0; y <= top + 2; y++) for (let x = x0; x <= x1; x++) { const dy = y - y0; if (dy < 3 && (x - x0 < 3 - dy || x1 - x < 3 - dy)) continue; p.push([x, y]); }
+    shape(p, (x, y) => (x === x0 + 1 || x === x1 - 1 || y === y0 + 1) ? '#c8803a' : '#f6dfa8');
+    if (!back) { set(cx - 2, top - 2, '#2a1d2b'); set(cx + 1, top - 2, '#2a1d2b'); set(cx - 1, top, '#c03a3a'); set(cx, top, '#c03a3a'); }
   }
   if (hat === 'horns') { // 유니콘 뿔
     const p = []; for (let i = 0; i < 8; i++) { const half = 1.3 * (1 - i / 8); for (let x = Math.round(cx - .5 - half); x <= Math.round(cx - .5 + half); x++) p.push([x, top + 1 - i]); }
