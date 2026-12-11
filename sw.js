@@ -1,19 +1,19 @@
 /* 확통허브 서비스 워커: 오프라인 사용 + 새 버전 알림
- * - 페이지(index.html)는 항상 인터넷에서 먼저 받아오고, 오프라인일 때만 저장본을 보여 줘요.
+ * - 페이지(index.html · study.html)는 항상 인터넷에서 먼저 받아오고, 오프라인일 때만 저장본을 보여 줘요.
  * - 스크립트·스타일(js, css)도 인터넷에서 먼저 받아요. 페이지와 버전이 어긋나지 않게 하려는 거예요.
  * - 외부 라이브러리(Tailwind, KaTeX 등)와 이미지는 한 번 받으면 저장해 두고 오프라인에서도 써요.
  * - 이 파일(sw.js)이 바뀌면 브라우저가 새 서비스 워커로 인식해 '새 버전' 알림이 떠요.
  */
-const VERSION = '2026.11.29-42';
+const VERSION = '2026.12.11-3';
 const CORE = 'hub-core-' + VERSION;
 const RUNTIME = 'hub-runtime-v1';
 const PRECACHE = [
-  './', './index.html', './thaniya-intro.js', './hub-mark.svg', './manifest.webmanifest',
-  './favicon.svg', './favicon.ico', './apple-touch-icon.png',
-  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './logo.png',
+  './', './index.html', './study.html', './js/thaniya-intro.js', './manifest.webmanifest',
+  './icons/favicon.svg', './icons/favicon.ico', './icons/hub-mark.svg', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './assets/logo.png', './game/assets/banner.jpg',
   // 벨레스타 연대기 (game/)
   './game/index.html', './game/js/art.js', './game/js/chibi.js', './game/js/maps.js', './game/js/content.js', './game/js/silly.js',
-  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/css/game.css', './game/assets/portraits_cut.webp'
+  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/js/progress.js', './game/js/seo.js', './game/js/creep.js', './game/js/voice.js', './game/js/events.js', './game/js/kkoripyo.js', './game/css/game.css', './game/assets/portraits_cut.webp'
 ];
 
 self.addEventListener('install', e => {

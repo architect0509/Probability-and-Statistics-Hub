@@ -259,8 +259,8 @@ function guardPass(id, txt, extraFx) {
 }
 function guardQuiz(id) {
   const n = NPCS[id], gd = n.guard;
-  return quizTurn({ who: id, ch: gd.ch, head: `${n.n}이(가) 길을 막고 문제를 낸다.`, after: (ok, q) => {
-    if (ok) return guardPass(id, `⭕ 정답. ${gd.okText}\n<span class="ex">해설: ${esc(q.ex)}</span>`);
+  return quizTurn({ who: id, ch: gd.ch, head: vAsk(id, `${n.n}이(가) 길을 막고 문제를 낸다.`), after: (ok, q) => {
+    if (ok) return guardPass(id, `⭕ ${gd.okText}\n` + vEx(id, q));
     const t = npcTurn(id, `❌ 오답. ${gd.failText}`); t.fx = applyFx({ hp: -gd.dmg }); t.mood = 'angry'; return t;
   } });
 }
@@ -273,9 +273,9 @@ function guardTalk(id) {
 function bossTrial(id, ch, n, need, okFx, okText, failFx, failText, isBoss, onDone) {
   const npc = NPCS[id];
   let i = 0, right = 0;
-  const next = () => quizTurn({ who: id, ch, head: `⚔ ${npc.n}의 시험 · ${i + 1}/${n} (필요 정답 ${need}) · 지금 ${right}개`, after: (ok, q) => {
+  const next = () => quizTurn({ who: id, ch, head: `<b>⚔ ${npc.n}의 시험 · ${i + 1}/${n}</b> (필요 정답 ${need} · 지금 ${right}개)\n${vAsk(id, '')}`, after: (ok, q) => {
     i++; if (ok) right++;
-    const fb = `<span class="ex">${ok ? '⭕ 정답' : '❌ 오답'} · 해설: ${esc(q.ex)}</span>`;
+    const fb = `${ok ? '⭕ ' + esc(vLine(id, true, '정답')) : '❌ ' + esc(vLine(id, false, '오답'))}\n` + vEx(id, q);
     let hurt = [];
     if (!ok && isBoss) { hurt = applyFx(failFx); shake(6); }
     if (S.hp <= 0) return null;
@@ -318,11 +318,6 @@ QUIZ.push(
   { id: 'q8o', ch: 8, q: '표본 크기는 그대로 두고 유의수준 α를 0.05에서 0.01로 낮추면 제2종 오류 β는?', a: '커진다', w: ['작아진다', '변하지 않는다'], ex: '기각을 더 어렵게 만드니 H₀가 거짓이어도 놓치기 쉬워진다 → β 증가' },
   { id: 'q8p', ch: 8, q: '우측검정, α = 0.05, Z₀ = 1.7 이면?', a: 'H₀ 기각 (1.7 > 1.645)', w: ['H₀ 채택 (1.7 < 1.96)', '양측검정으로 바꿔야 한다'], ex: '우측 5% 임계값은 1.645. 1.7 > 1.645 → 기각' },
   { id: 'q8q', ch: 8, q: 'p값이 0.003이다. α = 0.01에서 결론은?', a: 'H₀ 기각', w: ['H₀ 채택', 'α를 0.001로 바꿔야 한다'], ex: 'p값 0.003 < α 0.01 → 기각' },
-  { id: 'q9l', ch: 9, q: '주사위가 공정한지 적합도 검정. 범주(눈) 6개일 때 자유도는?', a: '5', w: ['6', '36'], num: 5, tol: 0.01, ex: '적합도 자유도 = k − 1 = 6 − 1 = 5' },
-  { id: 'q9m', ch: 9, q: '2 × 4 분할표의 독립성 검정 자유도는?', a: '3', w: ['8', '6'], num: 3, tol: 0.01, ex: '(2 − 1)(4 − 1) = 1 × 3 = 3' },
-  { id: 'q9n', ch: 9, q: '관측도수 O = 30, 기대도수 E = 25인 칸의 (O − E)²/E 값은?', a: '1', w: ['0.2', '5'], num: 1, tol: 0.01, ex: '(30 − 25)²/25 = 25/25 = 1' },
-  { id: 'q9o', ch: 9, q: 'χ²₀ = 3.2, 자유도 2의 χ²(0.05) = 5.99. 결론은?', a: 'H₀ 채택 (기각 못함)', w: ['H₀ 기각', '자유도를 늘려야 한다'], ex: '3.2 < 5.99 → 기각역에 못 들어감 → 기각할 수 없다' },
-  { id: 'q9p', ch: 9, q: '행 합 50, 열 합 40, 전체 200인 칸의 기대도수는?', a: '10', w: ['20', '2000'], num: 10, tol: 0.01, ex: 'E = 50 × 40 / 200 = 10' }
 );
 Object.assign(QUIZ_HELP, {
   q7m: { f: 'E = t(α/2, n−1) × s/√n', s: ['σ를 모르고 n = 25 → t분포, 자유도 24', 's/√n = 10/5 = 2', 'E = 2.064 × 2 = 4.128'] },
@@ -335,11 +330,6 @@ Object.assign(QUIZ_HELP, {
   q8o: { f: 'α ↓ ⇒ β ↑ (n 고정)', s: ['α를 줄이면 기각역이 좁아진다', '그만큼 틀린 H₀를 놓칠 확률 β가 커진다'] },
   q8p: { f: '우측: Z₀ > z(α) 이면 기각', s: ['α = 0.05 우측 → z = 1.645', '1.7 > 1.645 → 기각'] },
   q8q: { f: 'p값 < α ⇒ 기각', s: ['0.003 < 0.01', 'H₀ 기각'] },
-  q9l: { f: '적합도 df = k − 1', s: ['범주 k = 6', '6 − 1 = 5'] },
-  q9m: { f: '분할표 df = (r − 1)(c − 1)', s: ['r = 2, c = 4', '1 × 3 = 3'] },
-  q9n: { f: '(O − E)² / E', s: ['O − E = 5', '5² = 25', '25 / 25 = 1'] },
-  q9o: { f: 'χ²₀ > χ²(α, df) 이면 기각', s: ['3.2와 5.99 비교', '3.2 < 5.99 → 기각 못함'] },
-  q9p: { f: 'E = 행 합 × 열 합 / 전체', s: ['50 × 40 = 2000', '2000 / 200 = 10'] }
 });
 
 // -------------------------------------------------------------------------
@@ -913,7 +903,7 @@ function maybeQuizEncounter() {
     let fx;
     if (ok) { S.qStreak++; fx = applyFx({ gold: 4 + (Math.random() * 6 | 0), focus: S.qStreak % 3 === 0 ? 1 : 0 }); if (S.qStreak % 5 === 0) fx = fx.concat(applyFx({ item: 'potion' })); }
     else { S.qStreak = 0; fx = applyFx(dun ? { hp: -1 } : {}); }
-    const t = npcTurn(who, (ok ? `⭕ 정답! ${S.qStreak % 5 === 0 ? '🔥 5연속 보너스!' : ''}` : '❌ 아깝다! 다음엔 맞힐 거야.') + `\n<span class="ex">해설: ${esc(q.ex)}</span>`);
+    const t = npcTurn(who, (ok ? `⭕ ${vLine(who, true, '정답!')} ${S.qStreak % 5 === 0 ? '🔥 5연속 보너스!' : ''}` : '❌ ' + vLine(who, false, '아깝다! 다음엔 맞힐 거야.')) + '\n' + vEx(who, q));
     t.fx = fx; t.choices = [{ t: '계속 걷는다', run: () => null }, { t: '한 문제 더!', tag: '📝', run: () => { S.qzSteps = S.qzNext; maybeQuizEncounter(); return curTurn; } }];
     return t;
   } }));

@@ -2,273 +2,173 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script src="./js/thaniya-intro.js" data-text="THANIYA PROJECT" data-once="session"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>대학교 확통허브</title>
-<link rel="icon" href="./icons/favicon.ico" sizes="48x48">
-<link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0e0e10">
-<meta name="description" content="확률과 통계 문제풀이 · 공식 사전 · 개념 사전 · 모의 테스트, 그리고 확통 RPG 「벨레스타 연대기」">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="대학교 확통허브">
-<meta property="og:title" content="대학교 확통허브 · 확률과 통계 학습 허브">
-<meta property="og:description" content="문제풀이 · 공식 사전 · 개념 사전 · 모의 테스트 + RPG 「벨레스타 연대기」로 확통 정복">
-<meta property="og:url" content="https://architect0509.github.io/Probability-and-Statistics-Hub/">
-<meta property="og:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/assets/og-image.jpg">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/assets/og-image.jpg">
+<script src="../js/thaniya-intro.js?v=2026.12.11-2" data-text="THANIYA PROJECT" data-once="session"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>벨레스타 연대기 · 확통허브 모험</title>
+<link rel="icon" href="../icons/favicon.ico" sizes="48x48">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap">
+<meta name="theme-color" content="#1a1220">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="확통허브">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-  /* 처음 화면 전용 스타일 — 인트로 스크립트와 겹치지 않게 모든 이름 앞에 hm- */
-  :root {
-    --hm-bg: #0e0e10;
-    --hm-surface: #17171a;
-    --hm-line: rgba(255,255,255,.09);
-    --hm-text: #f4f4f5;
-    --hm-sub: #a1a1aa;
-    --hm-dim: #71717a;
-    --hm-gold: #d9bf55;
-    --hm-gold-ink: #1a1708;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; }
-  body {
-    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
-    color: var(--hm-text); background: var(--hm-bg); -webkit-font-smoothing: antialiased;
-  }
-  /* 은은한 배경 빛 (왼쪽 위 남색 · 가운데 금색 · 오른쪽 따뜻한 색) */
-  body::before {
-    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(40% 45% at 12% 8%, rgba(72, 72, 160, .20), transparent 70%),
-      radial-gradient(35% 40% at 50% 12%, rgba(217, 191, 85, .07), transparent 70%),
-      radial-gradient(35% 45% at 92% 10%, rgba(150, 82, 52, .14), transparent 70%);
-  }
-  a { color: inherit; text-decoration: none; }
-
-  /* ---------- 상단 바 ---------- */
-  .hm-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left));
-    border-bottom: 1px solid rgba(255,255,255,.05);
-  }
-  .hm-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; white-space: nowrap; }
-  .hm-logo img { width: 34px; height: 34px; border-radius: 9px; }
-  .hm-actions { display: flex; gap: 8px; }
-  .hm-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 42px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 800; white-space: nowrap;
-    transition: background .2s, border-color .2s, transform .15s;
-  }
-  .hm-btn:active { transform: scale(.97); }
-  .hm-btn-line { border: 1px solid rgba(255,255,255,.16); color: var(--hm-text); }
-  .hm-btn-line:hover { border-color: rgba(255,255,255,.32); background: rgba(255,255,255,.04); }
-  .hm-btn-gold { background: var(--hm-gold); color: var(--hm-gold-ink); }
-  .hm-btn-gold:hover { background: #e4cb63; }
-
-  /* ---------- 가운데 ---------- */
-  .hm-main {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: clamp(16px, 3.6vh, 40px); text-align: center;
-    padding: clamp(12px, 3vh, 40px) max(16px, env(safe-area-inset-right)) clamp(12px, 3vh, 40px) max(16px, env(safe-area-inset-left));
-  }
-  .hm-hero { display: flex; flex-direction: column; align-items: center; }
-  .hm-mark {
-    --m: clamp(60px, 9vh, 88px);
-    width: var(--m); height: var(--m); padding: calc(var(--m) * .12); border-radius: 28%; display: block;
-    background: var(--hm-surface); border: 1px solid var(--hm-line); box-shadow: 0 10px 30px rgba(0,0,0,.4);
-    margin-bottom: clamp(16px, 3vh, 28px);
-  }
-  .hm-mark img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 22%; display: block; }
-  .hm-h1 { margin: 0; font-size: clamp(28px, min(9vw, 7.5vh), 72px); font-weight: 900; letter-spacing: -.035em; line-height: 1.05; white-space: nowrap; }
-  .hm-kicker { margin: clamp(10px, 1.6vh, 16px) 0 0; font-size: clamp(14px, 2.2vh, 19px); font-weight: 800; color: var(--hm-gold); }
-  .hm-lead { margin: clamp(10px, 1.8vh, 18px) 0 0; font-size: clamp(14px, 2.1vh, 18px); line-height: 1.6; color: #d4d4d8; }
-
-  /* ---------- 선택 블록 ---------- */
-  .hm-choices { display: flex; gap: clamp(12px, 2.4vw, 24px); justify-content: center; width: 100%; }
-  .hm-card {
-    --size: min(44vw, 340px, 42dvh);
-    position: relative; isolation: isolate; overflow: hidden;
-    width: var(--size); aspect-ratio: 1 / 1; container-type: inline-size;
-    display: flex; flex-direction: column; justify-content: flex-end; text-align: left;
-    padding: calc(var(--size) * .085); border-radius: calc(var(--size) * .1);
-    background: var(--hm-surface); border: 1px solid var(--hm-line);
-    box-shadow: 0 16px 40px rgba(0,0,0,.45);
-    transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .25s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .hm-card:hover, .hm-card:focus-visible { transform: translateY(-5px); border-color: rgba(217,191,85,.6); box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 0 0 3px rgba(217,191,85,.14); outline: none; }
-  .hm-card:active { transform: translateY(-1px) scale(.985); }
-  .hm-bg { position: absolute; inset: 0; z-index: -2; transition: transform 1.2s ease; }
-  .hm-card:hover .hm-bg { transform: scale(1.05); }
-  .hm-card::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-
-  .hm-game .hm-bg { background: url(./game/assets/banner.jpg) center / cover no-repeat, #1c1c20; filter: saturate(.9); }
-  .hm-game::after { background: linear-gradient(180deg, rgba(14,14,16,0) 20%, rgba(14,14,16,.6) 55%, rgba(14,14,16,.96) 100%); }
-
-  .hm-study .hm-bg { background: radial-gradient(70% 60% at 50% 25%, rgba(217,191,85,.13), transparent 70%), linear-gradient(180deg, #1b1b1f, #121214); }
-  .hm-curve { position: absolute; z-index: -1; left: 10%; right: 10%; top: 11%; height: 42%; }
-
-  .hm-chip {
-    align-self: flex-start; display: inline-flex; align-items: center; gap: .45em;
-    font-size: clamp(11px, 4.4cqw, 14px); font-weight: 800; color: var(--hm-text);
-    padding: .38em .85em; border-radius: 999px; background: rgba(14,14,16,.55); border: 1px solid rgba(255,255,255,.14);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  .hm-chip i { width: .55em; height: .55em; border-radius: 50%; background: var(--c, var(--hm-gold)); }
-  .hm-title { margin: 3cqw 0 2cqw; font-size: clamp(18px, 11cqw, 38px); font-weight: 900; letter-spacing: -.035em; line-height: 1.1; white-space: nowrap; }
-  .hm-desc { font-size: clamp(11px, 4.5cqw, 15px); line-height: 1.45; color: var(--hm-sub); padding-right: 14cqw; }
-  .hm-go {
-    position: absolute; right: 8cqw; bottom: 8cqw; width: 12cqw; height: 12cqw; border-radius: 50%;
-    display: grid; place-items: center; background: var(--hm-gold); color: var(--hm-gold-ink); transition: transform .25s;
-  }
-  .hm-go svg { width: 48%; height: 48%; }
-  .hm-card:hover .hm-go { transform: translateX(3px); }
-  @container (max-width: 210px) {
-    .hm-desc { display: none; }
-    .hm-title { margin-bottom: 0; }
-    .hm-go { top: 8cqw; bottom: auto; width: 15cqw; height: 15cqw; }
-  }
-
-  .hm-note { margin: 0; font-size: 13px; color: var(--hm-dim); letter-spacing: .01em; }
-  .hm-note b { color: #52525b; font-weight: 400; margin: 0 .5em; }
-
-
-  /* ---------- Thaniya Project 크레딧 카드 (오른쪽 아래) ---------- */
-  .hm-credit {
-    position: fixed; z-index: 40; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-    width: min(320px, calc(100vw - 32px)); padding: 20px; border-radius: 24px;
-    background: linear-gradient(160deg, #1d1d21, #141416); border: 1px solid rgba(217,191,85,.32);
-    box-shadow: 0 16px 44px rgba(0,0,0,.55); color: var(--hm-text);
-    opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .35s ease, transform .35s ease;
-  }
-  .hm-credit.hm-on { opacity: 1; transform: none; pointer-events: auto; }
-  .hm-credit-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%; cursor: pointer;
-    display: grid; place-items: center; font-size: 18px; line-height: 1; background: rgba(255,255,255,.08); color: #c4c4cc; }
-  .hm-credit-x:hover { background: rgba(255,255,255,.14); }
-  .hm-credit-head { display: flex; align-items: center; gap: 12px; padding-right: 32px; }
-  .hm-credit-head img { width: 56px; height: 56px; border-radius: 16px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(217,191,85,.25); }
-  .hm-credit-by { font-size: 10px; font-weight: 800; letter-spacing: .18em; color: var(--hm-gold); }
-  .hm-credit-name { font-size: 18px; font-weight: 800; line-height: 1.2; }
-  .hm-credit-sub { font-size: 12px; color: var(--hm-sub); }
-  .hm-credit-go { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 16px;
-    font-size: 15px; font-weight: 800; background: var(--hm-gold); color: var(--hm-gold-ink); transition: background .2s, transform .15s; }
-  .hm-credit-go:hover { background: #e4cb63; }
-  .hm-credit-go:active { transform: scale(.97); }
-  .hm-credit-go svg { width: 18px; height: 18px; }
-  .hm-credit-later { margin-top: 10px; display: block; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; font-size: 12px; color: var(--hm-sub); }
-  .hm-credit-later:hover { color: var(--hm-text); }
-  @media (max-width: 520px) { .hm-credit { padding: 14px; border-radius: 20px; } .hm-credit-head img { width: 44px; height: 44px; } }
-
-  /* 세로가 짧은 화면: 위에서부터 덜 중요한 것을 숨겨 한 화면 안에 세로 가운데로 */
-  @media (max-height: 820px) { .hm-mark { display: none; } }
-  @media (max-height: 700px) { .hm-lead { display: none; } }
-
-  /* 좁은 화면 */
-  @media (max-width: 520px) {
-    .hm-actions .hm-btn-line { display: none; }
-    .hm-btn { height: 38px; padding: 0 15px; font-size: 14px; }
-    .hm-logo { font-size: 17px; }
-  }
-  /* 낮은 화면 (휴대폰 가로) */
-  @media (max-height: 560px) {
-    .hm-mark, .hm-kicker, .hm-lead, .hm-note { display: none; }
-    .hm-top { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
-    .hm-main { gap: 14px; padding-top: 10px; padding-bottom: 12px; }
-    .hm-card { --size: min(44vw, 330px, 54dvh); }
-    .hm-h1 { font-size: clamp(24px, 8vh, 40px); }
-  }
-  @media (prefers-reduced-motion: reduce) { .hm-card, .hm-bg, .hm-go { transition: none; } }
-</style>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="확률과 통계 2학기(추정·검정·범주형 자료분석)를 모험하며 배우는 탑다운 RPG">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="대학교 확통허브">
+<meta property="og:title" content="⚔ 벨레스타 연대기 · 확통 RPG">
+<meta property="og:description" content="표지판을 모아 던전의 결계를 열고, 문제로 수호자를 쓰러뜨려라. 확률과 통계를 RPG로!">
+<meta property="og:url" content="https://architect0509.github.io/Probability-and-Statistics-Hub/game/">
+<meta property="og:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/game/assets/og-image.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/game/assets/og-image.jpg">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/game.css?v=2026.12.11-2">
 </head>
 <body>
-  <header class="hm-top">
-    <a class="hm-logo" href="./index.html"><img src="./icons/hub-mark.svg" alt="" width="34" height="34">확통허브</a>
-    <nav class="hm-actions">
-      <a class="hm-btn hm-btn-line" href="./study.html">개념공부</a>
-      <a class="hm-btn hm-btn-gold" href="./game/index.html">게임 시작</a>
-    </nav>
-  </header>
+<div id="rotate"><div class="ph"></div><b>가로로 돌려 주세요</b><p>벨레스타 연대기는 가로 화면 전용이에요.<br>휴대폰을 옆으로 눕히면 바로 시작돼요.</p><button id="rotate-btn" type="button">⛶ 전체화면 · 가로로 고정</button></div>
+<canvas id="game"></canvas>
+<div id="fx"></div><div id="grain"></div><div id="fade"></div>
 
-  <main class="hm-main">
-    <section class="hm-hero">
-      <div class="hm-mark"><img src="./icons/hub-mark.svg" alt=""></div>
-      <h1 class="hm-h1">대학교 확통허브</h1>
-      <p class="hm-kicker">확률과 통계, 게임으로도 개념으로도</p>
-      <p class="hm-lead">오늘은 무엇으로 공부할까요?</p>
-    </section>
-
-    <div class="hm-choices">
-      <a class="hm-card hm-game" href="./game/index.html" aria-label="게임: 벨레스타 연대기">
-        <div class="hm-bg"></div>
-        <span class="hm-chip" style="--c:#e8806a"><i></i>게임</span>
-        <div class="hm-title">벨레스타 연대기</div>
-        <div class="hm-desc">모험하며 배우는 확통 RPG</div>
-        <span class="hm-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-      </a>
-
-      <a class="hm-card hm-study" href="./study.html" aria-label="개념공부: 확률과 통계 학습 허브">
-        <div class="hm-bg"></div>
-        <svg class="hm-curve" viewBox="0 0 344 200" aria-hidden="true">
-          <defs>
-            <linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd77e"/><stop offset="1" stop-color="#cfae3f"/></linearGradient>
-            <clipPath id="hmt"><rect x="0" y="0" width="72" height="200"/><rect x="272" y="0" width="72" height="200"/></clipPath>
-          </defs>
-          <path d="M6 190C88 190 110 22 172 22S256 190 338 190Z" fill="url(#hmg)"/>
-          <path d="M6 190C88 190 110 22 172 22S256 190 338 190Z" fill="#e07a5f" clip-path="url(#hmt)"/>
-          <path d="M6 190C88 190 110 22 172 22S256 190 338 190" fill="none" stroke="#f4ecd0" stroke-width="5" stroke-linecap="round"/>
-          <path d="M172 36V186" stroke="#17171a" stroke-width="3" stroke-dasharray="7 7" opacity=".5"/>
-          <rect x="0" y="186" width="344" height="8" rx="4" fill="#f4ecd0"/>
-        </svg>
-        <span class="hm-chip" style="--c:#7c8cf8"><i></i>개념공부</span>
-        <div class="hm-title">확통 학습 허브</div>
-        <div class="hm-desc">문제풀이 · 공식 · 개념 사전 · 모의 테스트</div>
-        <span class="hm-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-      </a>
+<!-- 로딩 화면 -->
+<div id="loading">
+  <div class="ld-stars"></div><div class="ld-stars s2"></div>
+  <div class="ld-moon"></div>
+  <div class="ld-card">
+    <div class="logo"><div class="k">벨레스타 연대기</div><div class="s">흔들리는 분포 · 확통허브 2학기</div></div>
+    <div class="ld-curve">
+      <svg viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ldFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2a93b" stop-opacity=".55"/></linearGradient>
+          <clipPath id="ldClip"><rect id="ld-clip" x="0" y="0" width="0" height="110"/></clipPath>
+        </defs>
+        <path class="ld-axis" d="M6 100H314"/>
+        <path class="ld-ghost" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100Z"/>
+        <path class="ld-area" clip-path="url(#ldClip)" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100Z"/>
+        <path class="ld-line" d="M6 100C70 100 105 96 130 60S150 8 160 8 175 24 190 60 250 100 314 100"/>
+        <path class="ld-mu" d="M160 8V100"/>
+        <text x="160" y="108" text-anchor="middle">μ</text>
+      </svg>
+      <svg class="walker" id="ld-walker" viewBox="0 0 16 16" shape-rendering="crispEdges"><g id="lw"><rect x="5" y="2" width="6" height="2" fill="#3e2766"/><rect x="3" y="4" width="10" height="1" fill="#3e2766"/><rect x="6" y="0" width="3" height="2" fill="#3e2766"/><rect x="5" y="5" width="6" height="4" fill="#ffe0c4"/><rect x="6" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="9" y="6" width="1" height="2" fill="#2a1d2b"/><rect x="5" y="9" width="6" height="4" fill="#5b3fa0"/><rect x="5" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="13;12;13" dur=".4s" repeatCount="indefinite"/></rect><rect x="9" y="13" width="2" height="2" fill="#5a3a2a"><animate attributeName="y" values="12;13;12" dur=".4s" repeatCount="indefinite"/></rect></g></svg>
     </div>
+    <div class="ld-row"><div id="load-msg">불러오는 중…</div><div id="load-pct">0%</div></div>
+    <div class="barbox"><div id="load-bar"></div></div>
+    <div id="load-tip"></div>
+  </div>
+  <div class="ld-dice">⚀</div><div class="ld-dice d2">⚄</div><div class="ld-coin"></div>
+</div>
 
-    <p class="hm-note">무료<b>·</b>회원가입 없음<b>·</b>기록은 내 브라우저에만 보관돼요</p>
-  </main>
+<!-- 타이틀 -->
+<div id="title">
+  <div class="logo"><div class="k">벨레스타 연대기</div><div class="s">흔들리는 분포</div></div>
+  <div class="tcard">
+    <label for="title-name">모험가 이름 <small>(새 모험을 시작할 때 쓰여요)</small></label>
+    <input id="title-name" maxlength="10" placeholder="비워 두면 「모험가」">
+    <div id="slots" class="slots"></div>
+    <a href="../index.html" class="pbtn ghost" style="text-align:center;text-decoration:none">← 처음 화면으로</a>
+    <div class="tnote">탑다운 RPG · 2학기(7~10장) 내용이 표지판과 사람들 속에 숨어 있다. 모든 행동은 주사위로 판정된다. 당신이 무엇을 말하고 느끼는지는 당신이 정한다. 소리가 나요 🔊</div>
+  </div>
+</div>
 
-  <!-- Thaniya Project 크레딧 카드 -->
-  <aside class="hm-credit" id="hm-credit" aria-label="Thaniya Project">
-    <button class="hm-credit-x" type="button" aria-label="닫기" onclick="hmCloseCredit(false)">&times;</button>
-    <div class="hm-credit-head">
-      <img src="./assets/logo.png" alt="Thaniya Project 로고">
-      <div>
-        <div class="hm-credit-by">DEVELOPED BY</div>
-        <div class="hm-credit-name">Thaniya Project</div>
-        <div class="hm-credit-sub">더 많은 프로젝트가 궁금하면?</div>
-      </div>
+<!-- HUD -->
+<div id="hud">
+  <div class="topbar">
+    <div class="locbox">
+      <div class="l1"><span id="hud-time"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span id="loc-name">벨레스타</span><span class="g2"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg><span id="hud-gold2">0</span></span></div>
+      <div class="hpbar"><div id="hud-hp"></div><span id="hud-hptxt"></span></div>
+      <div id="hud-status"></div>
+      <div id="hud-guide"></div>
     </div>
-    <a class="hm-credit-go" href="https://thaniya.co.kr/" target="_blank" rel="noopener noreferrer">공식 사이트 방문하기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-    <button class="hm-credit-later" type="button" onclick="hmCloseCredit(true)">오늘은 그만 보기</button>
-  </aside>
+    <div class="icons">
+      <button class="ib" data-panel="map"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.66-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.56 2.27a2 2 0 0 1-1.78 0l-4.22-2.1a2 2 0 0 0-1.78 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.56-2.27a2 2 0 0 1 1.78 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/></svg></i>지도</button>
+      <button class="ib" data-panel="info"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></i>내 정보</button>
+      <button class="ib" data-panel="quest"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg></i>퀘스트<span id="hud-qn"></span></button>
+      <button class="ib" data-panel="diary" title="모험 일기 (J)"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></i>일기<span id="hud-dyn" style="display:none"></span></button>
+      <button class="ib" data-panel="bag"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></i>가방</button>
+      <div class="goldbox"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg><span id="hud-gold">0</span></div>
+      <button class="ib ib-ev" data-panel="event" title="출석 · 패스 · 주간 레이드"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></i>이벤트<span id="hud-ev" style="display:none"></span></button>
+      <button class="ib" data-panel="settings"><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i>설정</button>
+    </div>
+  </div>
+  <div class="zoombox"><button id="zoom-in" aria-label="확대">+</button><button id="zoom-out" aria-label="축소">−</button></div>
+  <div id="joyzone"><div id="joy" class="joy"><div id="joy-knob"></div></div></div>
+  <div class="abtns">
+    <button class="rb small" id="btn-q" aria-label="퀘스트"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg></button>
+    <button class="rb" id="btn-a" aria-label="상호작용"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></svg></button>
+  </div>
+  <div class="kbhint">WASD 이동 · E 대화 · Q 퀘스트 · J 일기 · M 지도 · 휠 줌</div>
+</div>
+<div id="banner"></div>
+<div id="toast"></div>
 
-<script>
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
-  }
+<!-- 대화창: 상황 묘사 / 상태창 / 선택지 -->
+<div id="dlg">
+  <div class="dlg-right">
+    <div class="dlg-top">
+      <div class="dlg-left"><div id="dlg-portrait"></div><div><div id="dlg-name"></div><div id="dlg-aff"></div></div></div>
+      <div class="sec sec-desc"><h5>상황 묘사</h5><div id="dlg-desc"></div><div class="stat-sec" id="stat-sec"><h5><button type="button" id="stat-toggle" aria-expanded="false"><span>상태창</span><span id="stat-mini"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h5><div id="dlg-status"></div></div></div>
+    </div>
+    <div class="sec sec-choice" style="border-bottom:none">
+      <h5>선택지</h5>
+      <div id="dlg-choices"></div>
+      <div class="freerow"><input id="dlg-input" autocomplete="off"><button id="dlg-send">입력</button></div>
+      <div class="dlg-tools"><div id="dlg-help"></div><button id="focus-btn">집중 사용</button></div>
+    </div>
+  </div>
+</div>
 
-  // 크레딧 카드: 인트로가 끝난 뒤 보여 주고, 「오늘은 그만 보기」면 오늘 하루 숨김 (개념공부 화면과 같은 저장 키)
-  function hmToday() { return new Date().toLocaleDateString('sv'); }
-  function hmShowCredit() {
-    try { if (localStorage.getItem('thaniyaHideDate') === hmToday()) return; } catch (e) {}
-    setTimeout(() => document.getElementById('hm-credit').classList.add('hm-on'), 700);
-  }
-  function hmCloseCredit(forToday) {
-    document.getElementById('hm-credit').classList.remove('hm-on');
-    if (forToday) { try { localStorage.setItem('thaniyaHideDate', hmToday()); } catch (e) {} }
-  }
-  if (document.documentElement.classList.contains('th-intro')) document.addEventListener('thaniyaintroend', hmShowCredit, { once: true });
-  else hmShowCredit();
-</script>
+<div id="cut"><div class="bar top"></div><div class="bar bot"></div>
+  <div class="cut-stage"><div id="cut-left" class="cut-por"></div><div id="cut-right" class="cut-por"></div></div>
+  <div class="cut-box"><div id="cut-name"></div><div id="cut-text"></div><div class="cut-hint">클릭 · Enter ▶</div></div>
+  <button id="cut-skip">건너뛰기 ⏭</button></div>
+<div id="flash"></div>
+<div id="panel"><div class="pbox"><div class="phead"><span id="panel-title"></span><button id="panel-close" aria-label="닫기">✕</button></div><div id="panel-body"></div></div></div>
+
+<div id="credits"><div class="roll">
+  <b>벨레스타 연대기</b><br>흔들리는 분포<br><br>
+  기획 · 코드 · 도트 · 음악<br>전부 코드로 찍었음<br><br>
+  출연<br>브루노 · 모아 할멈 · 리라 · 핀 · 오웬 · 데이지 · 사이라 · 레온 · 한스<br>엘리스 · 콘피 · 에스티마 · 토비 · 하이포 · 알파 · 베타 · 그림 · 눌<br>카테고리아 · 페어 · 리페어 · 하산 · 마르타 · 고드릭 · 베일 · 누룽지<br>볼칸 · 키아라 · 카이 · 세레나 · 종지기 · 몬테 · 민지 · 타니아 · 로그<br>실바 · 오크통 · 피오 · 감리 · 피발루 · 노라 · 상자? · 젠 · 스켈리<br>그리고 아웃라이어 군주<br><br>
+  감사<br>확통허브 · Thaniya Project<br>그리고 시험 공부 대신 이걸 하고 있는 당신<br><br>
+  <b>모험은 계속된다</b><br>(화면을 누르면 돌아갑니다)
+</div></div>
+
+<script src="js/art.js?v=2026.12.11-2"></script>
+<script src="js/chibi.js?v=2026.12.11-2"></script>
+<script src="js/maps.js?v=2026.12.11-2"></script>
+<script src="js/content.js?v=2026.12.11-2"></script>
+<script src="js/silly.js?v=2026.12.11-2"></script>
+<script src="js/story.js?v=2026.12.11-2"></script>
+<script src="js/help.js?v=2026.12.11-2"></script>
+<script src="js/glossary.js?v=2026.12.11-2"></script>
+<script src="js/world2.js?v=2026.12.11-2"></script>
+<script src="js/seo.js?v=2026.12.11-2"></script>
+<script src="js/voice.js?v=2026.12.11-2"></script>
+<script src="js/homes.js?v=2026.12.11-2"></script>
+<script src="js/puzzles.js?v=2026.12.11-2"></script>
+<script src="js/review.js?v=2026.12.11-2"></script>
+<script src="js/ambient.js?v=2026.12.11-2"></script>
+<script src="js/mathfmt.js?v=2026.12.11-2"></script>
+<script src="js/haunt.js?v=2026.12.11-2"></script>
+<script src="js/cards.js?v=2026.12.11-2"></script>
+<script src="js/costume.js?v=2026.12.11-2"></script>
+<script src="js/costume_art.js?v=2026.12.11-2"></script>
+<script src="js/cosmetics.js?v=2026.12.11-2"></script>
+<script src="js/concepts.js?v=2026.12.11-2"></script>
+<script src="js/audio.js?v=2026.12.11-2"></script>
+<script src="js/engine.js?v=2026.12.11-2"></script>
+<script src="js/diary.js?v=2026.12.11-2"></script>
+<script src="js/stattips.js?v=2026.12.11-2"></script>
+<script src="js/lore.js?v=2026.12.11-2"></script>
+<script src="js/cinema.js?v=2026.12.11-2"></script>
+<script src="js/looks.js?v=2026.12.11-2"></script>
+<script src="js/quizgen.js?v=2026.12.11-2"></script>
+<script src="js/quiztools.js?v=2026.12.11-2"></script>
+<script src="js/progress.js?v=2026.12.11-2"></script>
+<script src="js/creep.js?v=2026.12.11-2"></script>
+<script src="js/events.js?v=2026.12.11-2"></script>
+<script src="js/kkoripyo.js?v=2026.12.11-2"></script>
+<script src="js/boot.js?v=2026.12.11-2"></script>
 </body>
 </html>

@@ -366,7 +366,7 @@ function npcTurn(id, pre, extra) {
   acts = acts.slice(0, 3);
   const choices = acts.map(a => ({ _act: a, kind: a === want ? 'quest' : undefined, t: a === want ? '📍 ' + a.t : a.t, tag: a === want ? ['지금 할 일', tagFor(a)].filter(x => x && x !== '…').join(' · ') : tagFor(a), run: () => resolveAct(id, a) }));
   if (gd && gd.npc === id && gd.hint && !want) pre = (pre ? pre + '\n' : '') + `<span class="ex">💡 ${esc(gd.hint)}</span>`;
-  if (choices.length < 3 && !n.guard && !n.noQuiz && !['easy', 'bia', 'skew', 'pinyang'].includes(id) && !acts.some(a => a.quiz)) choices.push({ t: '문제 하나 내 달라고 한다', tag: '📝 정답 시 🪙+6 · 호감↑', run: () => quizAct(id, { quiz: { ch: 0, okFx: { gold: 6, aff: 1 }, failFx: {}, okText: '「오, 제법인데?」', failText: '「…다음엔 맞히겠지.」' } }) });
+  if (choices.length < 3 && !n.guard && !n.noQuiz && !['easy', 'bia', 'skew', 'pinyang'].includes(id) && !acts.some(a => a.quiz)) choices.push({ t: '문제 하나 내 달라고 한다', tag: '📝 정답 시 🪙+6 · 호감↑', run: () => quizAct(id, { quiz: { ch: 0, okFx: { gold: 6, aff: 1 }, failFx: {}, get okText() { return vLine(id, true, '「오, 제법인데?」'); }, get failText() { return vLine(id, false, '「…다음엔 맞히겠지.」'); } } }) });
   return Object.assign({ who: id, desc: (pre ? pre + '\n\n— ' : '') + base + moodLine(id), choices, free: txt => genericFree(id, txt) }, extra || {});
 }
 function resolveAct(id, a) {
@@ -393,7 +393,7 @@ function resolveAct(id, a) {
 // 퀴즈 턴
 // =========================================================================
 function pickQuiz(ch) {
-  let pool = QUIZ.filter(q => !ch || q.ch === ch);
+  let pool = QUIZ.filter(q => (!ch || q.ch === ch) && !q.only);
   const fresh = pool.filter(q => !S.solvedQ[q.id]);
   if (fresh.length) pool = fresh;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -401,6 +401,7 @@ function pickQuiz(ch) {
 function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]); }
 function quizTurn(o) {
   const q = o.q || pickQuiz(o.ch);
+  window.QZ_WHO = o.who || null; // 풀이 제목에 「○○의 풀이」
   const opts = shuffle([{ t: q.a, ok: true }, { t: q.w[0], ok: false }, { t: q.w[1], ok: false }]);
   const head = o.head || '';
   const done = (ok, picked) => {
@@ -408,7 +409,7 @@ function quizTurn(o) {
     const res = o.after(ok, q);
     HALF_REWARD = false;
     const nextQ = res && res.help && res.help.q && res.help.q !== q; // 연속 문제: 다음 문제의 힌트는 그대로
-    if (res && !ok && res.isQuiz) {
+    if (res && !ok && res.isQuiz && !o.fast) { // fast: 습격·레이드처럼 시간 제한이 있는 연속 문제는 해설 창 없이 바로 다음 문제
       // 연속 문제에서 틀리면: 먼저 해설을 보여 주고, 「다음 문제」를 눌러야 넘어간다
       res.desc = (res.desc || '').replace(/^<span class="ex">❌ 오답[\s\S]*?<\/span>\n\n/, '');
       const head2 = (o.head || '').replace(/ · \d+\/\d+.*$/, '');
@@ -426,7 +427,7 @@ function quizTurn(o) {
     isQuiz: true, casual: !!o.casual,
     who: o.who, obj: o.obj, title: o.title, sub: o.sub,
     help: { q, o },
-    desc: `${head}<div class="quiz"><span class="qch">${q.ch}장</span> ${esc(q.q).replace(/\n/g, '<br>')}</div>${o.hint ? `<div class="hint">💡 힌트: ${esc(o.hint)}</div>` : ''}${o.showF ? formulaHTML(q) : ''}${o.peeked ? solutionHTML(q, false) : ''}`,
+    desc: `${head}<div class="quiz"><span class="qch">${q.ch}장</span> ${qFmt(q.q)}</div>${o.hint ? `<div class="hint">💡 힌트: ${esc(o.hint)}</div>` : ''}${o.showF ? formulaHTML(q) : ''}${o.peeked ? solutionHTML(q, false) : ''}`,
     choices: opts.map(op => ({ t: op.t, tag: '답 제출', run: () => done(op.ok, op.t) })),
     freeHint: '숫자로 답하거나 「공식」, 「풀이」, 「모르겠다」라고 입력',
     free: txt => {
@@ -449,12 +450,12 @@ function quizAct(id, a) {
   const z = a.quiz;
   const pre = [];
   if (z.startQuest && !S.quests[z.startQuest]) { const l = setQ(z.startQuest, 0); if (l) pre.push(l); }
-  const head = `${NPCS[id].n}이(가) 문제를 낸다.${pre.length ? '\n' + pre.join('\n') : ''}`;
+  const head = `${vAsk(id, NPCS[id].n + '이(가) 문제를 낸다.')}${pre.length ? '\n' + pre.join('\n') : ''}`;
   return quizTurn({ who: id, ch: z.ch, head, after: (ok, q) => {
     const fx = applyFx(ok ? z.okFx : z.failFx, id);
     if (ok && (z.once || a.once)) setFlag('once_' + (z.once || a.once));
     if (ok && z.okFx && z.okFx.grow) S.pendingGrow = { from: id };
-    const t = npcTurn(id, (ok ? '⭕ 정답. ' + z.okText : '❌ 오답. ' + z.failText) + `\n<span class="ex">해설: ${esc(q.ex)}</span>`);
+    const t = npcTurn(id, (ok ? '⭕ ' + z.okText : '❌ ' + z.failText) + '\n' + vEx(id, q));
     t.fx = fx; t.mood = ok ? 'happy' : 'neutral'; return t;
   } });
 }
@@ -462,14 +463,15 @@ function quizAct(id, a) {
 function trialTurn(npc, ch, n, need, okFx, okText, failFx, failText) {
   if (npc.id === 'categoria' && flag('twins_reported')) { n = 1; need = 1; }
   let i = 0, right = 0;
-  const next = () => quizTurn({ who: npc.id, ch, head: `${npc.n}의 시험 · ${i + 1}/${n} (필요 정답 ${need})`, after: (ok, q) => {
+  const next = () => quizTurn({ who: npc.id, ch, head: `<b>${npc.n}의 시험 · ${i + 1}/${n}</b> (필요 정답 ${need})\n${vAsk(npc.id, '')}`, after: (ok, q) => {
     i++; if (ok) right++;
-    const feedback = `${ok ? '⭕ 정답' : '❌ 오답'} · 해설: ${q.ex}`;
-    if (i < n && right + (n - i) >= need) { const t = next(); t.desc = `<span class="ex">${esc(feedback)}</span>\n\n` + t.desc; return t; }
+    const feedback = `${ok ? '⭕ ' + vLine(npc.id, true, '정답') : '❌ ' + vLine(npc.id, false, '오답')}`;
+    const fbEx = vEx(npc.id, q);
+    if (i < n && right + (n - i) >= need) { const t = next(); t.desc = `${esc(feedback)}\n${fbEx}\n\n` + t.desc; return t; }
     const pass = right >= need;
     const fx = applyFx(pass ? okFx : failFx, npc.id);
     if (pass && okFx.grow) S.pendingGrow = { from: npc.id };
-    const t = npcTurn(npc.id, `<span class="ex">${esc(feedback)}</span>\n\n${pass ? okText : failText}`);
+    const t = npcTurn(npc.id, `${esc(feedback)}\n${fbEx}\n\n${pass ? okText : failText}`);
     t.fx = fx; t.mood = pass ? 'happy' : 'angry'; return t;
   } });
   return next();
@@ -657,7 +659,7 @@ function nullJudgeTurn(npc) {
     choices: [
       { t: '재심을 요청한다 (8장 문제로 논증)', tag: '📝', run: () => quizTurn({ who: 'hypo', ch: 8, head: '하이포: 「논증해 보게.」', after: (ok, q) => {
         if (ok) { const fx = applyFx({ flag: 'null_judged', questDone: 's_null', affs: { null: 3, alpha: -2, beta: 2 }, aff: 1 }, 'hypo'); if (!has('seal_test')) fx.push(...applyFx({ item: 'seal_test', flag: 'got_test' }, 'hypo')); const t = npcTurn('hypo', `⭕ 해설: ${q.ex}\n\n「…본 법정은 제1종 오류를 인정한다. 귀무가설 눌의 기각을 취소한다.」 쾅. 지하에서 희미한 웃음소리가 올라온다.${has('seal_test') ? '\n하이포가 저울 인장을 내민다. 「정의에 대한 대가다.」' : ''}`); t.fx = fx; t.mood = 'happy'; return t; }
-        const fx = applyFx({ affs: { null: -1 }, status: { 의심받음: 2 } }, 'hypo'); const t = npcTurn('hypo', `❌ 해설: ${q.ex}\n\n「논증 부족. 기각.」 증언서가 돌려 보내진다. 다시 해 볼 수는 있다.`); t.fx = fx; return t;
+        const fx = applyFx({ affs: { null: -1 }, status: { 의심받음: 2 } }, 'hypo'); const t = npcTurn('hypo', `❌ ${vLine('hypo', false, '')}\n${vEx('hypo', q)}\n\n「논증 부족. 기각.」 증언서가 돌려 보내진다. 다시 해 볼 수는 있다.`); t.fx = fx; return t;
       } }) },
       { t: '증언서를 인장과 거래하는 데 쓴다', tag: '설득 14 · 눌 배신', run: () => { const r = check('설득', 14); if (r.ok) { take('testimony'); const fx = applyFx({ item: 'seal_test', flag: 'got_test', flag2: 'null_judged', questDone: 's_null', affs: { null: -5, alpha: 2 } }, 'hypo'); const t = npcTurn('hypo', '「…이 문서는 없던 걸로 하지. 대신 이걸 가져가.」 저울 인장. 증언서는 서랍 깊숙이 들어간다. 지하의 웃음소리는 들리지 않는다.'); t.roll = r.line; t.fx = fx; return t; } const t = npcTurn('hypo', '「정의를 흥정하는가?」 하이포의 망치가 내려친다.'); t.roll = r.line; t.fx = applyFx({ aff: -3, status: { 의심받음: 4 } }, 'hypo'); return t; } },
       { t: '증언서를 다시 집어넣는다', run: () => npcTurn('hypo', '「…생각이 정리되면 다시 오게.」') }]
@@ -680,7 +682,7 @@ function bossTurn(npc, first) {
       { t: has('tblade') ? 't-검으로 벤다' : '무기를 휘두른다', tag: `힘 ${14 + dcUp}${B.ready ? ' · 틈 노림(+5)' : ''} · 실패 시 HP−6`, run: () => { const r = check('힘', 14 + dcUp - (B.ready ? 5 : 0)); B.ready = false; if (r.ok) { const t = hitBoss(`칼날이 갑옷 이음매를 파고든다. 군주가 비틀거린다.${r.crit ? ' 대성공! 한 번 더 들어간다.' : ''}`); if (r.crit && B.hp > 0) { B.hp--; } t.roll = r.line; return t; } const t = hurt('검이 튕겨 나온다. 반격이 옆구리를 스친다.', 6); t.roll = r.line; return t; } },
       { t: '표준화의 수식으로 맞선다 (문제)', tag: '📝 정답 시 게이지 −1 · 오답 시 HP−5', run: () => quizTurn({ who: 'outlier', ch: 0, head: '군주의 붉은 눈이 문제를 쏘아낸다.', after: (ok, q) => {
         if (ok) { const t = hitBoss(`⭕ 「${q.a}」 — 답을 외치자 수식이 빛의 사슬이 되어 군주를 평균 쪽으로 끌어당긴다.\n<span class="ex">${esc(q.ex)}</span>`); return t; }
-        const t = hurt(`❌ 답이 허공에서 부서진다. 군주가 웃는다. 「틀렸다. 너도 이상치다.」\n<span class="ex">해설: ${esc(q.ex)}</span>`, 5, { status: { 혼란: 2 } }); return t; } }) },
+        const t = hurt(`❌ 답이 허공에서 부서진다. 군주가 웃는다. 「틀렸다. 너도 이상치다.」\n` + vEx('outlier', q), 5, { status: { 혼란: 2 } }); return t; } }) },
       { t: '피하면서 틈을 노린다', tag: `민첩 ${13 + dcUp} · 성공 시 다음 공격 +5 · 실패 시 HP−5`, run: () => { const r = check('민첩', 13 + dcUp); if (r.ok) { B.ready = true; const t = bossTurn(npc, false); t.desc = '거대한 검이 머리 위를 스친다. 군주의 왼쪽 무릎 갑옷이 벌어진 게 보였다.\n\n— ' + t.desc; t.roll = r.line; return t; } const t = hurt('피했다고 생각했는데 칼바람이 따라왔다.', 5); t.roll = r.line; return t; } }],
     freeHint: '물약 마신다, 설득한다, 도망친다 등 직접 입력',
     free: txt => {
@@ -1907,10 +1909,10 @@ function formulaHTML(q) { const h = QUIZ_HELP[q.id]; return h ? `<div class="fhi
 function solutionHTML(q, auto, picked) {
   const h = QUIZ_HELP[q.id];
   // 틀렸을 때는 원래 문제와 내가 고른 답도 같이 보여 준다
-  const recap = auto ? `<div class="qrecap"><span class="qch">${q.ch}장 · 원래 문제</span> ${esc(q.q).replace(/\n/g, '<br>')}${picked ? `<div class="qpick">❌ 내 답: ${esc(picked)} → ⭕ 정답: <b>${esc(q.a)}</b></div>` : ''}</div>` : '';
+  const recap = auto ? `<div class="qrecap"><span class="qch">${q.ch}장 · 원래 문제</span> ${qFmt(q.q)}${picked ? `<div class="qpick">❌ 내 답: ${esc(picked)} → ⭕ 정답: <b>${esc(q.a)}</b></div>` : ''}</div>` : '';
   const cb = typeof conceptBoxHTML === 'function' ? conceptBoxHTML(q) : '';
   if (!h) return `<div class="sol">${recap}<b>📖 풀이</b><br>${esc(q.ex)}${auto ? `<br>정답: <b>${esc(q.a)}</b>` : ''}</div>${cb}`;
-  return `<div class="sol">${recap}<b>📖 ${auto ? '틀렸으니 자세한 풀이' : '자세한 풀이'}</b><br>공식: ${esc(h.f)}<ol>${h.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>정답: <b>${esc(q.a)}</b></div>${cb}`;
+  return `<div class="sol">${recap}<b>📖 ${q.solLabel || (window.QZ_WHO && vSolLabel(window.QZ_WHO) ? vSolLabel(window.QZ_WHO) + (auto ? ' · 틀렸으니 자세히' : '') : (auto ? '틀렸으니 자세한 풀이' : '자세한 풀이'))}</b><br>공식: ${esc(h.f)}<ol>${h.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>정답: <b>${esc(q.a)}</b></div>${cb}`;
 }
 function renderHelp(turn) {
   const box = $('#dlg-help'); box.innerHTML = '';

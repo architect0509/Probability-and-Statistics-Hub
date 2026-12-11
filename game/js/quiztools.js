@@ -8,7 +8,7 @@
 // ---------------- 개념 예제 창 ----------------
 function conceptExamples(name) {
   if (typeof QUIZ === 'undefined') return [];
-  const list = QUIZ.filter(q => !/^cq_/.test(q.id) && typeof QUIZ_HELP !== 'undefined' && QUIZ_HELP[q.id] && QUIZ_HELP[q.id].s && QUIZ_HELP[q.id].s.length >= 2)
+  const list = QUIZ.filter(q => !/^cq_/.test(q.id) && !q.only && typeof QUIZ_HELP !== 'undefined' && QUIZ_HELP[q.id] && QUIZ_HELP[q.id].s && QUIZ_HELP[q.id].s.length >= 2)
     .filter(q => { try { return conceptsFor(q).some(c => c.t === name); } catch (e) { return false; } });
   // 숫자를 계산하는 문제를 먼저
   return list.sort((a, b) => (isNumAns(b) ? 1 : 0) - (isNumAns(a) ? 1 : 0));
@@ -121,7 +121,7 @@ function calcMount() {
     inp.oninput = () => { CALC.expr = inp.value; show(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); press('='); } if (e.key === 'Escape') inp.blur(); };
     el.querySelector('.cc-put').onclick = () => { if (CALC.last === null || !isFinite(CALC.last)) return; const di = document.getElementById('dlg-input'); if (di) { di.value = calcFmt(+CALC.last.toPrecision(4)); di.focus(); } try { AudioSys.sfx('select'); } catch (e) {} };
-    const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };
+    const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); try { document.getElementById('dlg').classList.toggle('calc-open', !el.classList.contains('collapsed')); } catch (e) {} el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };
     el.querySelector('.cc-h').onclick = e => { if (e.target.closest('.cc-hide') || e.target === el.querySelector('.cc-h') || e.target.closest('b, .cc-ic')) toggle(); };
     el._show = show;
   }
@@ -144,6 +144,7 @@ function quizToolsSync(turn) {
   let want = !small; try { const v = localStorage.getItem(KEY); if (v != null) want = v !== '0'; } catch (e) {}
   const el = numQ ? calcMount() : document.getElementById('dlg-calc');
   d.classList.toggle('with-calc', numQ);
+  d.classList.toggle('calc-open', numQ && want);
   if (el) { el.style.display = numQ ? '' : 'none'; el.classList.toggle('collapsed', !want); const hb = el.querySelector('.cc-hide'); if (hb) hb.setAttribute('aria-expanded', want ? 'true' : 'false'); if (numQ) { CALC.expr = ''; el._show(); } }
   // 도구 줄 버튼
   const help = document.getElementById('dlg-help'); if (!help) return;

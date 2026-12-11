@@ -86,6 +86,16 @@ const QUIZ_GEN = [
       ex: `p̂ = ${ph}. 분모에는 귀무가설의 p₀를 쓴다: √(${p0} × ${R2(1 - p0)} / ${n}) = ${R3(se)}. Z₀ = (${ph} − ${p0}) / ${R3(se)} = ${a}`,
       f: 'Z₀ = (p̂ − p₀) / √(p₀(1−p₀)/n)' };
   } },
+  { id: 'gen_reg', ch: 10, lessons: [], make() {
+    const X = [1, 2, 3, 4, 5], Y = pickOf([[2, 4, 3, 5, 5], [1, 3, 4, 4, 6], [3, 3, 5, 6, 7], [2, 2, 4, 5, 6], [5, 4, 4, 2, 1]]);
+    const n = 5, sy = Y.reduce((a, b) => a + b, 0), sxy = X.reduce((s, x, i) => s + x * Y[i], 0), xb = 3, yb = sy / n;
+    const Sxy = R2(sxy - n * xb * yb), b1 = R2(Sxy / 10), b0 = R2(yb - b1 * xb);
+    const a = b1;
+    return { q: `x = 1, 2, 3, 4, 5\ny = ${Y.join(', ')}\n📎 주어진 값: Σx = 15, Σx² = 55, Σy = ${sy}, Σxy = ${sxy}\n최소제곱 회귀직선의 기울기 b₁ 은?`,
+      a, w: distinct(a, [R2(Sxy / 55), R2(sxy / 55)]),
+      ex: `x̄ = 3, ȳ = ${R2(yb)} → b₁ = (Σxy − n·x̄·ȳ) / (Σx² − n·x̄²) = (${sxy} − ${R2(n * xb * yb)}) / (55 − 45) = ${Sxy} / 10 = ${b1} → 절편 b₀ = ${R2(yb)} − ${b1} × 3 = ${b0}`,
+      f: 'b₁ = Sxy / Sxx,  b₀ = ȳ − b₁x̄' };
+  } },
   { id: 'gen_expected', ch: 9, lessons: ['sign_g1', 'd_e2', 'f_indep', 'sign_cave1'], make() {
     const N = pickOf([100, 200, 400]), R = Math.round(N * pickOf([0.3, 0.4, 0.45, 0.6])), C = Math.round(N * pickOf([0.25, 0.35, 0.5, 0.55]));
     const a = R2(R * C / N);
@@ -125,9 +135,9 @@ function quizConcepts(q) { if (!_quizCon[q.id]) _quizCon[q.id] = (typeof concept
 pickQuiz = function (ch) {
   const read = Object.keys(S.read || {});
   // 숫자 바꾼 계산 문제 (그 장의 표지판을 읽었을 때, 약 35%)
-  const gens = QUIZ_GEN.filter(g => (!ch || g.ch === ch) && (!read.length || g.lessons.some(l => S.read[l])));
+  const gens = QUIZ_GEN.filter(g => (!ch || g.ch === ch) && (!read.length || !g.lessons.length || g.lessons.some(l => S.read[l])));
   if (gens.length && Math.random() < 0.35) return makeGenQuiz(pickOf(gens));
-  let pool = QUIZ.filter(q => !ch || q.ch === ch);
+  let pool = QUIZ.filter(q => (!ch || q.ch === ch) && !q.only); // only: 특정 인물 전용 문제는 빼고
   // 읽은 표지판의 개념과 겹치는 문제를 우선 (75%)
   if (read.length && Math.random() < 0.75) {
     const rs = readConceptSet();
