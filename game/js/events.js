@@ -437,14 +437,14 @@
   //  · NPC가 아닌 지나가는 인물은 EVENT_CAST에 생김새만 두고, 필요할 때 도트를 만든다
   const EVENT_CAST = {
     ev_goose: { n: '킹받는 거위', title: '꽥' , goose: true },
-    ev_mbti: { n: 'MBTI 도사', title: '16유형 감별사', look: { hair: '#3a2a4a', cloth: '#6a3aa8', type: 'robe', cloth2: '#c8a8f0', hat: 'wizard', hatColor: '#4a2a7a', skin: '#f2d2b6', eye: '#3a2a4a' } },
-    ev_gambler: { n: '도박사 아저씨', title: '올인 전문가', look: { hair: '#4a3a2a', cloth: '#8a2a2a', cloth2: '#e8d8b8', hat: 'cap', hatColor: '#2a2a2a', skin: '#e6b894', beard: '#3a2a1a', eye: '#2a1a1a' } },
-    ev_research: { n: '꺾이지 않는 연구자', title: 'p = 0.051', look: { hair: '#2a2a2a', cloth: '#f2f2ee', type: 'robe', cloth2: '#c8d8e8', skin: '#f0d0b0', eye: '#2a2a3a' } },
-    ev_dev: { n: '지나가던 개발자', title: '버그 아니고 기능', look: { hair: '#1a1a1a', cloth: '#3a4a5a', hat: 'hood', hatColor: '#2e3a48', skin: '#e8c8a8', eye: '#1a1a1a' } },
-    ev_vlog: { n: '브이로거', title: '구독 · 좋아요', look: { hair: '#c86a2a', cloth: '#e84a6a', cloth2: '#fff0f0', hat: 'cap', hatColor: '#ff3a3a', skin: '#f6d6be', eye: '#3a2a1a' } },
-    ev_aunt: { n: '잔소리 대마왕', title: '엄친아 홍보대사', look: { hair: '#6a3a5a', hairStyle: 'bob', cloth: '#b84a8a', type: 'dress', cloth2: '#f6d6e6', skin: '#f2d0b8', eye: '#3a2a2a' } },
-    ev_shell: { n: '야바위꾼', title: '컵 세 개의 달인', look: { hair: '#2a2a2a', cloth: '#2a4a3a', cloth2: '#e8d8a8', hat: 'cap', hatColor: '#c8a83a', skin: '#e8c0a0', eye: '#1a1a1a' } },
-    ev_peddler: { n: '떠돌이 행상인', title: '어디서 나타났지?', look: { hair: '#5a4a3a', cloth: '#6a5a3a', type: 'robe', cloth2: '#c8b088', hat: 'hood', hatColor: '#5a4a2a', skin: '#e2b894', beard: '#5a4a3a', eye: '#2a1a1a' } }
+    ev_mbti: { pic: 'grim', n: 'MBTI 도사', title: '16유형 감별사', look: { hair: '#3a2a4a', cloth: '#6a3aa8', type: 'robe', cloth2: '#c8a8f0', hat: 'wizard', hatColor: '#4a2a7a', skin: '#f2d2b6', eye: '#3a2a4a' } },
+    ev_gambler: { pic: 'hassan', n: '도박사 아저씨', title: '올인 전문가', look: { hair: '#4a3a2a', cloth: '#8a2a2a', cloth2: '#e8d8b8', hat: 'cap', hatColor: '#2a2a2a', skin: '#e6b894', beard: '#3a2a1a', eye: '#2a1a1a' } },
+    ev_research: { pic: 'bayes', n: '꺾이지 않는 연구자', title: 'p = 0.051', look: { hair: '#2a2a2a', cloth: '#f2f2ee', type: 'robe', cloth2: '#c8d8e8', skin: '#f0d0b0', eye: '#2a2a3a' } },
+    ev_dev: { pic: 'nobody', n: '지나가던 개발자', title: '버그 아니고 기능', look: { hair: '#1a1a1a', cloth: '#3a4a5a', hat: 'hood', hatColor: '#2e3a48', skin: '#e8c8a8', eye: '#1a1a1a' } },
+    ev_vlog: { pic: 'neil', n: '브이로거', title: '구독 · 좋아요', look: { hair: '#c86a2a', cloth: '#e84a6a', cloth2: '#fff0f0', hat: 'cap', hatColor: '#ff3a3a', skin: '#f6d6be', eye: '#3a2a1a' } },
+    ev_aunt: { pic: 'saira', n: '잔소리 대마왕', title: '엄친아 홍보대사', look: { hair: '#6a3a5a', hairStyle: 'bob', cloth: '#b84a8a', type: 'dress', cloth2: '#f6d6e6', skin: '#f2d0b8', eye: '#3a2a2a' } },
+    ev_shell: { pic: 'hypo', n: '야바위꾼', title: '컵 세 개의 달인', look: { hair: '#2a2a2a', cloth: '#2a4a3a', cloth2: '#e8d8a8', hat: 'cap', hatColor: '#c8a83a', skin: '#e8c0a0', eye: '#1a1a1a' } },
+    ev_peddler: { pic: 'hans', n: '떠돌이 행상인', title: '어디서 나타났지?', look: { hair: '#5a4a3a', cloth: '#6a5a3a', type: 'robe', cloth2: '#c8b088', hat: 'hood', hatColor: '#5a4a2a', skin: '#e2b894', beard: '#5a4a3a', eye: '#2a1a1a' } }
   };
   function gooseSprite() {
     const G = ['....oo....', '...owwo...', '...owko...', '..oowwy...', '...ow.....', '...ow.....', '.ooowoo...', 'owwwwwwo..', 'owwwwwwwo.', 'owwwwwwwo.', '.owwwwwo..', '..oyyoo...', '..y..y....'];
@@ -457,21 +457,59 @@
     if (SPR[id]) return true;
     const c = EVENT_CAST[id]; if (!c) return false;
     try { SPR[id] = c.goose ? gooseSprite() : buildSprite(Object.assign({ skin: '#f2d2b6' }, c.look)); } catch (e) { return false; }
-    if (typeof CUT_CAST !== 'undefined' && !CUT_CAST[id]) CUT_CAST[id] = { n: c.n, title: c.title, look: c.look };
+    if (typeof CUT_CAST !== 'undefined' && !CUT_CAST[id]) CUT_CAST[id] = { n: c.n, title: c.title, look: c.look, pic: c.pic };
     return true;
   }
+  // 거위 초상: 24×24 도트 (인물 아님 → 직접 그림)
+  let _gp = null;
+  function goosePortrait() {
+    if (_gp) return _gp;
+    const G = [
+      '........................',
+      '........................',
+      '.........oooo...........',
+      '........owwwwo..........',
+      '.......owwwwwwo.........',
+      '.......owwkwwwoo........',
+      '.......owwkwwwyyo.......',
+      '.......owwwwwwyyyo......',
+      '.......owwwwwoyyyyo.....',
+      '........owwwwooooo......',
+      '........owwwwo..........',
+      '........owwwwo..........',
+      '........owwwwo..........',
+      '.......owwwwwo..........',
+      '.......owwwwwwoooo......',
+      '......owwwwwwwwwwwoo....',
+      '.....owwwwwwwwwwwwwwo...',
+      '....owwwwwwwwwggwwwwwo..',
+      '....owwwwwwwwggwwwwwwo..',
+      '...owwwwwwwwwwwwwwwwwwo.',
+      '...owwwwwwwwwwwwwwwwwwo.',
+      '...ooooooooooooooooooooo',
+      '........................',
+      '........................'];
+    const C = { o: '#2b1a24', w: '#fbfbf4', g: '#d8d8cc', k: '#111', y: '#f09a1a' };
+    const cv = document.createElement('canvas'); cv.width = cv.height = 24; const x = cv.getContext('2d');
+    G.forEach((row, yy) => [...row].forEach((ch, xx) => { if (C[ch]) { x.fillStyle = C[ch]; x.fillRect(xx, yy, 1, 1); } }));
+    x.fillStyle = '#fff'; x.fillRect(10, 5, 1, 1); // 눈 하이라이트 대신 째려보는 흰자
+    return (_gp = cv.toDataURL());
+  }
+  // 대화창 그림: 인물은 절대 새로 그리지 않고 이미 있는 일러스트만 쓴다 (없으면 그림 없이)
   function castPic(id) {
     if (NPCS[id]) return portraitHTML(id, NPCS[id].look, 'happy');
     const c = EVENT_CAST[id]; if (!c) return null;
-    if (c.goose) { const cv = SPR[id][0][1]; return `<img class="ovr" alt="" style="image-rendering:pixelated;object-fit:contain;padding:12%" src="${cv.toDataURL()}">`; }
-    return portraitSVG(c.look, 'happy');
+    if (c.goose) return `<img class="ovr" alt="" style="image-rendering:pixelated;width:100%;height:100%;object-fit:contain;background:#bfe3f2" src="${goosePortrait()}">`;
+    if (!c.pic) return null;
+    if (typeof PORTRAIT_IDS !== 'undefined' && PORTRAIT_IDS.includes(c.pic)) { const i = PORTRAIT_IDS.indexOf(c.pic); return `<div class="dlgpic" role="img" aria-label="${esc(c.n)}" style="background-position:${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 7 * 100}%"></div>`; }
+    return null;
   }
   // id의 인물이 걸어와서 이벤트 시작. 길이 막혀 있으면 그 자리에서 바로 시작
   function appearEvent(id, words, turnFn, opts) {
     if (window._raidOn) return false;
     // 대화창 그림도 걸어온 그 인물로 (사물 그림 대신)
     const baseFn = turnFn;
-    turnFn = () => { const t = baseFn(); try { if (t && !t.who && !t.svg) t.svg = castPic(id); } catch (e) {} return t; };
+    turnFn = () => { const t = baseFn(); try { if (t && !t.who && !t.svg) { const pic = castPic(id); if (pic) t.svg = pic; } } catch (e) {} return t; };
     if (ensureSprite(id) && typeof runnerEvent === 'function') {
       const n = (NPCS[id] && NPCS[id].n) || (EVENT_CAST[id] && EVENT_CAST[id].n) || '누군가';
       if (runnerEvent(id, words, turnFn, Object.assign({ soft: true, line: `${n}${josa(n, '이', '가')} 다가와 당신 앞에 멈춰 선다.` }, opts || {}))) return true;

@@ -67,6 +67,7 @@
     height: 42px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 800; white-space: nowrap;
     transition: background .2s, border-color .2s, transform .15s;
   }
+  @media (max-width: 560px) { .hm-actions { gap: 5px; } .hm-actions .hm-btn { height: 34px; padding: 0 10px; font-size: 12.5px; } .hm-logo span, .hm-logo b { font-size: 15px; } }
   .hm-btn:active { transform: scale(.97); }
   .hm-btn-line { border: 1px solid rgba(255,255,255,.16); color: var(--hm-text); }
   .hm-btn-line:hover { border-color: rgba(255,255,255,.32); background: rgba(255,255,255,.04); }
@@ -173,7 +174,7 @@
 
   /* 좁은 화면 */
   @media (max-width: 520px) {
-    .hm-actions .hm-btn-line { display: none; }
+    .hm-actions .hm-btn-line:not(.hm-get) { display: none; }
     .hm-btn { height: 38px; padding: 0 15px; font-size: 14px; }
     .hm-logo { font-size: 17px; }
   }
@@ -192,6 +193,7 @@
   <header class="hm-top">
     <a class="hm-logo" href="./index.html"><img src="./icons/hub-mark.svg" alt="" width="34" height="34">확통허브</a>
     <nav class="hm-actions">
+      <a class="hm-btn hm-btn-line hm-get" href="./game/index.html?install=1" title="게임만 앱으로 설치하거나 파일로 받기">게임 받기</a>
       <a class="hm-btn hm-btn-line" href="./study.html">개념공부</a>
       <a class="hm-btn hm-btn-gold" href="./game/index.html">게임 시작</a>
     </nav>

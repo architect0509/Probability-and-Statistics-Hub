@@ -1,0 +1,111 @@
+/* =========================================================================
+   📱 휴대폰 다듬기 (pixel.css 다음에 읽힘)
+   · 바깥 여백을 넉넉히 두고, 창 · 단추 · 글자를 한 단계 작게
+   · 긴 글은 촘촘하게(줄 간격 · 말풍선 여백 축소) → 한 화면에 더 많이
+   · 도트 이모지 · 아이콘(pixelui.js) 크기
+   · 상태창 위 가로줄(점선 · 줄무늬) 제거
+   ========================================================================= */
+
+/* ---- 도트 이모지 / 아이콘 ---- */
+img.pxe { display: inline-block; width: 1.15em; height: 1.15em; margin: 0 .06em; vertical-align: -.2em; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+img.pxi { display: inline-block; vertical-align: middle; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; flex: 0 0 auto; }
+.tst-ic img.pxe, .ev-hero img.pxe { width: 1em; height: 1em; vertical-align: middle; }
+
+/* ---- 상태창 위 가로줄 없애기 ---- */
+#dlg .stat-sec, #dlg .dlg-top .stat-sec { border-top: none !important; }
+#dlg .dlg-top .stat-sec::before { display: none !important; content: none !important; }
+
+/* ---- 계산기: 글자 대비 (접힌 머리 · z값 · 넣기 단추) ---- */
+#dlg-calc .cc-h b { color: var(--o, #2b1a24) !important; opacity: 1 !important; }
+#dlg-calc .cc-z span { color: #6a4a2a !important; font-weight: 800; }
+#dlg-calc .cc-z button { color: var(--o, #2b1a24) !important; opacity: 1 !important; }
+#dlg-calc .cc-put { color: var(--o, #2b1a24) !important; font-family: inherit !important; }
+
+/* =========================================================================
+   가로 휴대폰 · 작은 화면
+   ========================================================================= */
+@media (max-width: 760px), (max-height: 560px) {
+  :root { --mg: 10px; --mgl: max(var(--mg), env(safe-area-inset-left)); --mgr: max(var(--mg), env(safe-area-inset-right)); --mgb: max(var(--mg), env(safe-area-inset-bottom)); --mgt: max(var(--mg), env(safe-area-inset-top)); }
+
+  /* --- 대사창: 사방 여백 --- */
+  #dlg, #dlg.with-calc {
+    width: calc(100vw - var(--mgl) - var(--mgr) - 6px) !important;
+    max-height: calc(100dvh - var(--mgt) - var(--mgb) - 6px) !important;
+    bottom: calc(var(--mgb) + 3px) !important; gap: 7px !important;
+  }
+  #dlg .dlg-top { min-height: 0 !important; }
+  #dlg .dlg-top .dlg-left { width: 58px !important; flex: 0 0 58px !important; padding: 7px 5px !important; }
+  #dlg .dlg-top #dlg-portrait { width: 46px !important; }
+  #dlg .dlg-top #dlg-name { font-size: 10px !important; line-height: 1.25; }
+  #dlg .dlg-top #dlg-name small { display: none !important; }
+  #dlg .dlg-top .sec-desc { padding: 6px 9px !important; }
+
+  /* --- 긴 글을 촘촘하게 --- */
+  #dlg #dlg-desc { font-size: 11.5px !important; line-height: 1.5 !important; letter-spacing: -.01em; }
+  #dlg #dlg-desc .txt { line-height: 1.5 !important; }
+  #dlg #dlg-desc .say { margin: 1px 0 !important; padding: 1px 7px 1px 6px !important; border-left-width: 3px !important; }
+  #dlg #dlg-desc i.gap { display: block; height: 3px; }
+  #dlg #dlg-desc .quiz, #dlg #dlg-desc .qbox { padding: 5px 8px !important; margin: 3px 0 !important; font-size: 12px !important; }
+  #dlg #dlg-desc .fx { margin-top: 4px !important; padding: 4px 8px !important; font-size: 11px !important; line-height: 1.45 !important; }
+  #dlg #dlg-desc .roll { padding: 3px 8px !important; margin-bottom: 4px !important; font-size: 11px !important; }
+  #dlg .dlg-top .stat-sec { margin-top: 3px !important; padding-top: 2px !important; font-size: 10.5px; }
+  #dlg .stat-sec #stat-mini span, #dlg .stat-sec #stat-mini b { font-size: 10px !important; }
+
+  /* --- 선택지 · 입력칸: 작게 --- */
+  #dlg .dlg-right > .sec-choice { padding: 6px 7px 7px !important; gap: 5px !important; }
+  #dlg #dlg-choices, #dlg #dlg-choices.two { gap: 6px 7px !important; }
+  #dlg #dlg-choices .choice[class*="k-"], #dlg #dlg-choices.two .choice[class*="k-"], #dlg #dlg-choices.one .choice[class*="k-"] { min-height: 31px !important; padding: 3px 8px 3px 5px !important; font-size: 11.5px !important; line-height: 1.3 !important; gap: 6px !important; }
+  #dlg #dlg-choices .choice[class*="k-"] .num { width: 21px !important; height: 21px !important; flex-basis: 21px !important; }
+  #dlg #dlg-choices .choice[class*="k-"] .num svg, #dlg #dlg-choices .choice[class*="k-"] .num img.pxi { width: 12px !important; height: 12px !important; }
+  #dlg #dlg-choices .choice .num b, #dlg #dlg-choices .choice .num em, #dlg #dlg-choices .choice .num small { font-size: 8px !important; }
+  #dlg .freerow #dlg-input { min-height: 29px !important; font-size: 11px !important; padding: 3px 8px !important; }
+  #dlg .freerow #dlg-send { min-height: 29px !important; padding: 0 10px !important; font-size: 11.5px !important; }
+  #dlg .dlg-tools button { height: 29px !important; font-size: 11px !important; }
+
+  /* --- 계산기: 오른쪽 세로 카드, 여백 안쪽에 반듯하게 --- */
+  #dlg.calc-open { width: calc(100vw - var(--mgl) - var(--mgr) - 226px) !important; left: var(--mgl) !important; }
+  #dlg.calc-open #dlg-calc {
+    top: var(--mgt) !important; bottom: var(--mgb) !important; right: var(--mgr) !important; width: 206px !important;
+    display: grid !important; grid-template-rows: auto auto auto 1fr auto; gap: 6px !important; padding: 8px !important; overflow: hidden !important;
+  }
+  #dlg.calc-open #dlg-calc .cc-h { font-size: 11px; min-height: 0; }
+  #dlg.calc-open #dlg-calc .cc-h .cc-ic, #dlg.calc-open #dlg-calc .cc-h .cc-ic img { width: 14px; height: 14px; }
+  #dlg.calc-open #dlg-calc .cc-screen { padding: 4px 7px !important; }
+  #dlg.calc-open #dlg-calc .cc-in { font-size: 11px !important; height: 16px; }
+  #dlg.calc-open #dlg-calc .cc-out { font-size: 15px !important; min-height: 18px !important; }
+  #dlg.calc-open #dlg-calc .cc-z { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 4px; align-items: center; font-size: 10px; }
+  #dlg.calc-open #dlg-calc .cc-z button { height: 20px !important; font-size: 10.5px !important; padding: 0 !important; }
+  #dlg.calc-open #dlg-calc .cc-keys { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; grid-auto-rows: 1fr; gap: 4px !important; min-height: 0; }
+  #dlg.calc-open #dlg-calc .cc-k { height: auto !important; min-height: 20px; font-size: 12px !important; padding: 0 !important; }
+  #dlg.calc-open #dlg-calc .cc-k.wide { grid-column: span 2; }
+  #dlg.calc-open #dlg-calc .cc-put { height: 26px !important; font-size: 10.5px !important; }
+
+  /* --- 패널(가방 · 퀘스트 · 이벤트 …): 바깥 여백 + 전체 축소 --- */
+  #panel { padding: var(--mgt) var(--mgr) var(--mgb) var(--mgl) !important; box-sizing: border-box; }
+  #panel .pbox { zoom: .8; max-height: calc((100dvh - var(--mgt) - var(--mgb)) / .8) !important; max-width: calc((100vw - var(--mgl) - var(--mgr)) / .8) !important; }
+
+  /* --- 위쪽 HUD · 옆 단추 · 알림: 한 단계 작게 --- */
+  #hud .topbar { zoom: .78; padding: calc(var(--mgt) / .78) calc(var(--mgr) / .78) 0 calc(var(--mgl) / .78) !important; }
+  .zoombox, .abtns, #joyzone { zoom: .82; }
+  .abtns { right: calc(var(--mgr) / .82) !important; bottom: calc(var(--mgb) / .82) !important; }
+  #toast { zoom: .85; }
+  #banner, .ev-banner, .sting, .meme-sting { zoom: .82; }
+
+  /* --- 타이틀(모험 선택): 화면 안에 다 들어오게 --- */
+  #title.open { padding: var(--mgt) var(--mgr) var(--mgb) var(--mgl) !important; }
+  #title .tcard { zoom: .82; max-height: calc((100dvh - var(--mgt) - var(--mgb)) / .82); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-height: 420px) {
+  #title .tcard { zoom: .74; max-height: calc((100dvh - var(--mgt) - var(--mgb)) / .74); }
+  #panel .pbox { zoom: .74; max-height: calc((100dvh - var(--mgt) - var(--mgb)) / .74) !important; max-width: calc((100vw - var(--mgl) - var(--mgr)) / .74) !important; }
+}
+/* 세로 휴대폰: 계산기는 위쪽 카드 */
+@media (max-width: 760px) and (orientation: portrait) {
+  #dlg.calc-open { width: calc(100vw - var(--mgl) - var(--mgr)) !important; }
+  #dlg.calc-open #dlg-calc { bottom: auto !important; right: 50% !important; transform: translateX(50%) !important; width: min(300px, calc(100vw - 2 * var(--mg))) !important; height: min(300px, 48dvh); }
+}
+/* 컷씬 중엔 창 · 알림을 숨겨 겹침 방지 */
+body.cut-on #panel, body.cut-on #toast { display: none !important; }
+@media (max-width: 760px), (max-height: 560px) {
+  #dlg .dlg-top .stat-sec { bottom: 0 !important; margin-bottom: 0 !important; padding-bottom: 3px !important; }
+}

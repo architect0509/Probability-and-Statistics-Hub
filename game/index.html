@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<script src="../js/thaniya-intro.js?v=2026.12.11-4" data-text="THANIYA PROJECT" data-once="session"></script>
+<script src="../js/thaniya-intro.js?v=2026.12.12-1" data-text="THANIYA PROJECT" data-once="session"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <title>벨레스타 연대기 · 확통허브 모험</title>
 <link rel="icon" href="../icons/favicon.ico" sizes="48x48">
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="../manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap">
 <meta name="theme-color" content="#1a1220">
@@ -24,9 +24,11 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://architect0509.github.io/Probability-and-Statistics-Hub/game/assets/og-image.jpg">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/game.css?v=2026.12.11-4">
-<link rel="stylesheet" href="css/pixel.css?v=2026.12.11-2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="벨레스타">
+<link rel="stylesheet" href="css/game.css?v=2026.12.12-1">
+<link rel="stylesheet" href="css/pixel.css?v=2026.12.12-1">
+<link rel="stylesheet" href="css/mobile.css?v=2026.12.12-1">
 </head>
 <body>
 <div id="rotate"><div class="ph"></div><b>가로로 돌려 주세요</b><p>벨레스타 연대기는 가로 화면 전용이에요.<br>휴대폰을 옆으로 눕히면 바로 시작돼요.</p><button id="rotate-btn" type="button">⛶ 전체화면 · 가로로 고정</button></div>
@@ -68,7 +70,7 @@
     <label for="title-name">모험가 이름 <small>(새 모험을 시작할 때 쓰여요)</small></label>
     <input id="title-name" maxlength="10" placeholder="비워 두면 「모험가」">
     <div id="slots" class="slots"></div>
-    <a href="../index.html" class="pbtn ghost" style="text-align:center;text-decoration:none">← 처음 화면으로</a>
+    <div class="t-row2"><a href="../index.html" class="pbtn ghost t-home" style="text-align:center;text-decoration:none">← 처음 화면으로</a><button class="pbtn ghost t-get" id="get-game" type="button">게임 받기</button></div>
     <div class="tnote">탑다운 RPG · 2학기(7~10장) 내용이 표지판과 사람들 속에 숨어 있다. 모든 행동은 주사위로 판정된다. 당신이 무엇을 말하고 느끼는지는 당신이 정한다. 소리가 나요 🔊</div>
   </div>
 </div>
@@ -135,42 +137,44 @@
   <b>모험은 계속된다</b><br>(화면을 누르면 돌아갑니다)
 </div></div>
 
-<script src="js/art.js?v=2026.12.11-4"></script>
-<script src="js/chibi.js?v=2026.12.11-4"></script>
-<script src="js/maps.js?v=2026.12.11-4"></script>
-<script src="js/content.js?v=2026.12.11-4"></script>
-<script src="js/silly.js?v=2026.12.11-4"></script>
-<script src="js/story.js?v=2026.12.11-4"></script>
-<script src="js/help.js?v=2026.12.11-4"></script>
-<script src="js/glossary.js?v=2026.12.11-4"></script>
-<script src="js/world2.js?v=2026.12.11-4"></script>
-<script src="js/seo.js?v=2026.12.11-4"></script>
-<script src="js/voice.js?v=2026.12.11-4"></script>
-<script src="js/homes.js?v=2026.12.11-4"></script>
-<script src="js/puzzles.js?v=2026.12.11-4"></script>
-<script src="js/review.js?v=2026.12.11-4"></script>
-<script src="js/ambient.js?v=2026.12.11-4"></script>
-<script src="js/mathfmt.js?v=2026.12.11-4"></script>
-<script src="js/haunt.js?v=2026.12.11-4"></script>
-<script src="js/cards.js?v=2026.12.11-4"></script>
-<script src="js/costume.js?v=2026.12.11-4"></script>
-<script src="js/costume_art.js?v=2026.12.11-4"></script>
-<script src="js/cosmetics.js?v=2026.12.11-4"></script>
-<script src="js/concepts.js?v=2026.12.11-4"></script>
-<script src="js/audio.js?v=2026.12.11-4"></script>
-<script src="js/engine.js?v=2026.12.11-4"></script>
-<script src="js/diary.js?v=2026.12.11-4"></script>
-<script src="js/stattips.js?v=2026.12.11-4"></script>
-<script src="js/lore.js?v=2026.12.11-4"></script>
-<script src="js/cinema.js?v=2026.12.11-4"></script>
-<script src="js/looks.js?v=2026.12.11-4"></script>
-<script src="js/quizgen.js?v=2026.12.11-4"></script>
-<script src="js/quiztools.js?v=2026.12.11-4"></script>
-<script src="js/progress.js?v=2026.12.11-4"></script>
-<script src="js/creep.js?v=2026.12.11-4"></script>
-<script src="js/events.js?v=2026.12.11-4"></script>
-<script src="js/kkoripyo.js?v=2026.12.11-4"></script>
-<script src="js/pixelui.js?v=2026.12.11-2"></script>
-<script src="js/boot.js?v=2026.12.11-4"></script>
+<script src="js/art.js?v=2026.12.12-1"></script>
+<script src="js/chibi.js?v=2026.12.12-1"></script>
+<script src="js/maps.js?v=2026.12.12-1"></script>
+<script src="js/content.js?v=2026.12.12-1"></script>
+<script src="js/silly.js?v=2026.12.12-1"></script>
+<script src="js/story.js?v=2026.12.12-1"></script>
+<script src="js/help.js?v=2026.12.12-1"></script>
+<script src="js/glossary.js?v=2026.12.12-1"></script>
+<script src="js/world2.js?v=2026.12.12-1"></script>
+<script src="js/seo.js?v=2026.12.12-1"></script>
+<script src="js/voice.js?v=2026.12.12-1"></script>
+<script src="js/homes.js?v=2026.12.12-1"></script>
+<script src="js/puzzles.js?v=2026.12.12-1"></script>
+<script src="js/review.js?v=2026.12.12-1"></script>
+<script src="js/ambient.js?v=2026.12.12-1"></script>
+<script src="js/mathfmt.js?v=2026.12.12-1"></script>
+<script src="js/haunt.js?v=2026.12.12-1"></script>
+<script src="js/cards.js?v=2026.12.12-1"></script>
+<script src="js/costume.js?v=2026.12.12-1"></script>
+<script src="js/costume_art.js?v=2026.12.12-1"></script>
+<script src="js/cosmetics.js?v=2026.12.12-1"></script>
+<script src="js/concepts.js?v=2026.12.12-1"></script>
+<script src="js/audio.js?v=2026.12.12-1"></script>
+<script src="js/engine.js?v=2026.12.12-1"></script>
+<script src="js/diary.js?v=2026.12.12-1"></script>
+<script src="js/stattips.js?v=2026.12.12-1"></script>
+<script src="js/lore.js?v=2026.12.12-1"></script>
+<script src="js/cinema.js?v=2026.12.12-1"></script>
+<script src="js/looks.js?v=2026.12.12-1"></script>
+<script src="js/quizgen.js?v=2026.12.12-1"></script>
+<script src="js/quiztools.js?v=2026.12.12-1"></script>
+<script src="js/progress.js?v=2026.12.12-1"></script>
+<script src="js/creep.js?v=2026.12.12-1"></script>
+<script src="js/events.js?v=2026.12.12-2"></script>
+<script src="js/kkoripyo.js?v=2026.12.12-1"></script>
+<script src="js/pixelui.js?v=2026.12.12-1"></script>
+<script src="js/camfocus.js?v=2026.12.12-1"></script>
+<script src="js/install.js?v=2026.12.12-1"></script>
+<script src="js/boot.js?v=2026.12.12-1"></script>
 </body>
 </html>
