@@ -139,7 +139,15 @@ function calcMount() {
       b.addEventListener('pointerdown', e => { e.preventDefault(); if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); const c = selA === null ? inp.value.length : selA; inp.setSelectionRange(c, selB === null ? c : selB); } catch (err) {} } });
       b.onclick = () => press(b.dataset.k);
     });
-    inp.oninput = () => { CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); };
+    // 글자로 쓴 기호를 바꿔 줌: 루트 → √, 파이 → π, 제곱 → ² (sqrt · pi 도)
+    const WORDS = [[/루트|sqrt/gi, '√'], [/파이|pi/gi, 'π'], [/제곱/g, '²'], [/곱하기/g, '×'], [/나누기/g, '÷'], [/더하기/g, '+'], [/빼기/g, '−']];
+    const normalize = () => {
+      let v = inp.value, c = inp.selectionStart;
+      for (const [re, to] of WORDS) v = v.replace(re, (m, off) => { if (off < c) c -= m.length - to.length; return to; });
+      if (v !== inp.value) { inp.value = v; try { inp.setSelectionRange(c, c); } catch (e) {} }
+    };
+    inp.addEventListener('compositionend', () => setTimeout(() => { normalize(); CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); }, 0));
+    inp.oninput = e => { if (!(e && e.isComposing)) normalize(); CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); press('='); } if (e.key === 'Escape') inp.blur(); };
     el.querySelector('.cc-put').onclick = () => { if (CALC.last === null || !isFinite(CALC.last)) return; const di = document.getElementById('dlg-input'); if (di) { di.value = calcFmt(+CALC.last.toPrecision(4)); di.focus(); } try { AudioSys.sfx('select'); } catch (e) {} };
     const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); try { document.getElementById('dlg').classList.toggle('calc-open', !el.classList.contains('collapsed')); } catch (e) {} el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };

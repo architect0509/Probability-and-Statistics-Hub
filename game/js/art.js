@@ -31,7 +31,7 @@ const ROOFCH = Object.keys(ROOF);
 // 이동 불가 타일
 const SOLID = new Set('#RUVJIGWwk~TbxfLSHXCBtYQqPZOAayzFKieguNcdE!¦'.split(''));
 // 상호작용 가능한 타일
-const INTERACT = new Set('SCBYZOAayueNcFKdE~¦'.split(''));
+const INTERACT = new Set('SCBYZOAayueNcFKdE~¦g'.split('')); // g: 이상치 동굴 봉인문
 
 const THEMES = {
   town:     { floor: '#6fbf4f' },

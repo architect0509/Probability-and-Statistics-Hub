@@ -1,0 +1,13 @@
+# 깃허브에 올리지 않을 것 (사이트에 필요 없는 작업용 파일)
+Claude outputs/
+*.zip
+*.psd
+*.aseprite
+*.kra
+_*.png
+game/assets/캐릭터_목록.md
+
+# 운영체제가 만드는 파일
+.DS_Store
+Thumbs.db
+desktop.ini
