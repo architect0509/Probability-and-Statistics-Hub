@@ -528,6 +528,9 @@ function mapExits(m) {
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
     const c = m.g[y][x];
     if (c === 'D') {
+      // 실제 문 이동(engine 출입)과 같은 순서: 따로 지정된 문(저택 · 집 등) → 나가는 곳 → 기본
+      if (m.doors && m.doors[x + ',' + y]) { out.push({ to: m.doors[x + ',' + y], x, y }); continue; }
+      if (m.exitTo) { out.push({ to: m.exitTo, x, y }); continue; }
       if (m.id === 'town') { const b = BUILDINGS.find(b2 => b2.door[0] === x && b2.door[1] === y); if (b) out.push({ to: b.map, x, y }); }
       else if (m.id === 'forest') out.push({ to: 'cave', x, y }); else if (m.id === 'cave') out.push({ to: 'forest', x, y }); else out.push({ to: 'town', x, y });
     }
@@ -572,25 +575,31 @@ function updateGuide(dt) {
   GUIDE.t -= dt; if (GUIDE.t > 0) return; GUIDE.t = 350;
   const g = currentGoal(); GUIDE.target = g; GUIDE.path = []; GUIDE.label = g ? g.label : '';
   const el = document.getElementById('hud-guide');
-  if (!g) { if (el) el.textContent = ''; return; }
+  if (!g) { if (el && el._h !== '') { el._h = ''; el.textContent = ''; } return; }
   let goals = null, note = '';
   if (g.map === MAP.id) {
-    if (g.enter) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))} <em>도착!</em>${hintHTML(g)}`; return; }
+    if (g.enter) { guideSet(el, g.label, '도착', '', g); return; }
     let tx = g.x, ty = g.y;
     if (g.npc) { const a = ACTORS.find(a2 => a2.id === g.npc); if (a) { tx = a.x; ty = a.y; } }
     GUIDE.dest = [tx, ty];
     goals = [[tx, ty], [tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]].filter(([x, y]) => x >= 0 && y >= 0 && x < MAP.w && y < MAP.h);
   } else {
     const route = mapRoute(MAP.id, g.map);
-    if (!route || route.length < 2) { if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}${hintHTML(g)}`; return; }
+    if (!route || route.length < 2) { guideSet(el, g.label, '', '', g); return; }
     const nxt = route[1], ex = exitsOf(MAP.id).filter(e => e.to === nxt);
     goals = ex.map(e => [e.x, e.y]); GUIDE.dest = goals[0];
-    note = ` · ${MAPS[nxt].name} 쪽으로`;
+    note = `${esc(MAPS[nxt].name)} 쪽으로`;
     const gate = (MAP.edgeWarps || []).find(e => e.to === nxt && e.need && signCount() < e.need); if (gate) note += ` <b style="color:#ff9ab0">(표지판 ${signCount()}/${gate.need})</b>`;
   }
   const p = goals.length ? tilePath(goals) : null;
   GUIDE.path = p || [];
-  if (el) el.innerHTML = `${HUD_ICON.pin}${esc(g.label.replace(/^📖\s*/, ''))}${note}${p ? ` <em>${p.length}칸</em>` : ''}${hintHTML(g)}`;
+  guideSet(el, g.label, p ? `${p.length}칸` : '', note, g);
+}
+// 안내 상자: 바뀔 때만 다시 그린다 (매번 innerHTML을 갈면 아이콘이 깜빡임)
+function guideSet(el, title, dist, note, g) {
+  if (!el) return;
+  const h = `<div class="gd-h">${HUD_ICON.pin}<span class="gd-t">${esc(String(title).replace(/^📖\s*/, ''))}</span>${dist ? `<em class="gd-d">${dist}</em>` : ''}</div>${note ? `<div class="gd-n">${note}</div>` : ''}${hintHTML(g)}`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
 }
 function hintHTML(g) { return g && g.hint ? `<small class="gh">💡 ${esc(g.hint)}</small>` : ''; }
 function drawGuideWorld(ctx, t) {

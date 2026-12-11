@@ -142,7 +142,8 @@
   }
   let pend = new Set(), raf = 0;
   const flush = () => { raf = 0; const s = pend; pend = new Set(); s.forEach(n => { if (n.isConnected) walk(n); }); };
-  const mo = new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') pend.add(m.target); else m.addedNodes.forEach(n => pend.add(n)); }); if (!raf) raf = requestAnimationFrame(flush); });
+  // 바로 처리(그리기 전에 끝나서 원래 아이콘이 한 프레임 보였다 바뀌는 깜빡임이 없음)
+  const mo = new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') pend.add(m.target); else m.addedNodes.forEach(n => pend.add(n)); }); flush(); });
   function start() { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true });  }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();

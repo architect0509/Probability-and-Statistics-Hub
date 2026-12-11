@@ -1552,8 +1552,8 @@ function syncHUD() {
   $('#hud-hptxt').textContent = `${S.hp}/${S.maxHp}`;
   const p = dayPhase(), ph = p < .5 ? 'day' : p < .65 ? 'dusk' : p < .92 ? 'night' : 'dawn', te = $('#hud-time');
   if (te && te.dataset.ph !== ph) { te.dataset.ph = ph; te.className = ph; te.innerHTML = HUD_ICON[ph]; }
-  { let ck = $('#hud-clock'); if (!ck && te) { ck = document.createElement('span'); ck.id = 'hud-clock'; te.after(ck); } if (ck) { const c = gameClock(); ck.innerHTML = `<b>${c.ord}일째</b> ${c.hm}`; ck.title = `벨레스타력 ${c.dateLabel} · ${c.part}`; } }
-  const st = Object.keys(S.status); $('#hud-status').innerHTML = st.map(k => `<b class="${['고양', '축복'].includes(k) ? 'buff' : 'debuff'}">${k}</b>`).join('');
+  { let ck = $('#hud-clock'); if (!ck && te) { ck = document.createElement('span'); ck.id = 'hud-clock'; te.after(ck); } if (ck) { const c = gameClock(), h = `<b>${c.ord}일째</b> ${c.hm}`; if (ck._h !== h) { ck._h = h; ck.innerHTML = h; } ck.title = `벨레스타력 ${c.dateLabel} · ${c.part}`; } }
+  const st = Object.keys(S.status), sh = st.map(k => `<b class="${['고양', '축복'].includes(k) ? 'buff' : 'debuff'}">${k}</b>`).join(''), se = $('#hud-status'); if (se._h !== sh) { se._h = sh; se.innerHTML = sh; }
   const qn = Object.keys(S.quests).filter(k => !S.quests[k].done).length; $('#hud-qn').textContent = qn || '';
 }
 let toastT = null;
@@ -1720,7 +1720,7 @@ function onKey(e) {
   if (cutOpen) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') { cutNext(); e.preventDefault(); } if (e.key === 'Escape') cutEnd(); return; }
   if (dlgOpen) {
     if (inInput) { if (e.key === 'Enter') submitFree(); if (e.key === 'Escape') document.activeElement.blur(); return; }
-    if (['1', '2', '3', '4'].includes(e.key)) pick(+e.key - 1);
+    // 숫자 키로 선택지 고르기는 없앰 (계산하다가 실수로 답이 골라지지 않게)
     if (e.key === 'Escape' && !(curTurn && curTurn._lock)) { const bx = $('#dlg-choices'), k = bx._choices ? bx._choices.findIndex(c => choiceKind(c) === 'ignore') : -1; if (k >= 0) pick(k); else closeDlg(); }
     if (e.key === 'Enter' || e.key === ' ') { const t = $('#dlg-desc .typing'); if (t && t._finish) { t._finish(); e.preventDefault(); } }
     return;

@@ -106,19 +106,40 @@ function calcMount() {
     el = document.createElement('div'); el.id = 'dlg-calc'; el.innerHTML = calcHTML();
     document.getElementById('dlg').appendChild(el);
     const inp = el.querySelector('.cc-in'), out = el.querySelector('.cc-out');
-    const show = () => { inp.value = CALC.expr; let v = null; try { if (CALC.expr.trim()) v = calcEval(CALC.expr); } catch (e) {} out.textContent = CALC.expr.trim() ? (v === null ? '…' : '= ' + calcFmt(v)) : '0'; out.classList.toggle('err', v === null && !!CALC.expr.trim()); CALC.last = v; markMatch(v); };
+    // 커서 위치 기억: 식 중간을 눌러 커서를 옮긴 뒤 버튼을 누르면 그 자리에 들어간다
+    let selA = null, selB = null;                 // null = 맨 끝
+    const remember = () => { if (document.activeElement !== inp) return; selA = inp.selectionStart; selB = inp.selectionEnd; if (selA === inp.value.length && selB === selA) selA = selB = null; };
+    ['select', 'keyup', 'click', 'input', 'focus', 'pointerup'].forEach(ev => inp.addEventListener(ev, () => setTimeout(remember, 0)));
+    // 휴대폰: 입력칸을 눌러도 키보드가 올라오지 않게 (커서만 옮기고 입력은 계산기 버튼으로)
+    if (matchMedia('(pointer: coarse)').matches) inp.inputMode = 'none';
+    const show = (caret) => {
+      inp.value = CALC.expr;
+      if (caret !== undefined) { const c = Math.max(0, Math.min(CALC.expr.length, caret)); selA = selB = c === CALC.expr.length ? null : c; try { inp.setSelectionRange(c, c); } catch (e) {} if (document.activeElement === inp) { /* 커서가 보이도록 */ } }
+      let v = null; try { if (CALC.expr.trim()) v = calcEval(CALC.expr); } catch (e) {}
+      out.textContent = CALC.expr.trim() ? (v === null ? '…' : '= ' + calcFmt(v)) : '0'; out.classList.toggle('err', v === null && !!CALC.expr.trim()); CALC.last = v; markMatch(v);
+    };
     const press = k => {
       try { AudioSys.sfx('blip'); } catch (e) {}
-      if (k === 'C') CALC.expr = '';
-      else if (k === '⌫') CALC.expr = CALC.expr.replace(/(Ans|.)$/, '');
-      else if (k === '=') { if (CALC.last !== null && isFinite(CALC.last)) { CALC.ans = CALC.last; CALC.expr = calcFmt(CALC.last); } }
-      else if (k === 'x²') CALC.expr += '²';
-      else if (k === '±') { CALC.expr = /^−\(.*\)$/.test(CALC.expr) ? CALC.expr.slice(2, -1) : CALC.expr ? `−(${CALC.expr})` : '−'; }
-      else CALC.expr += k;
-      show();
+      const t = CALC.expr, a = selA === null ? t.length : Math.min(selA, t.length), b = selB === null ? t.length : Math.min(Math.max(selB, a), t.length);
+      if (k === 'C') { CALC.expr = ''; return show(0); }
+      if (k === '=') { if (CALC.last !== null && isFinite(CALC.last)) { CALC.ans = CALC.last; CALC.expr = calcFmt(CALC.last); } return show(CALC.expr.length); }
+      if (k === '±') { CALC.expr = /^−\(.*\)$/.test(t) ? t.slice(2, -1) : t ? `−(${t})` : '−'; return show(CALC.expr.length); }
+      if (k === '⌫') {
+        if (b > a) { CALC.expr = t.slice(0, a) + t.slice(b); return show(a); }
+        if (a === 0) return show(0);
+        const n = t.slice(0, a).endsWith('Ans') ? 3 : 1;
+        CALC.expr = t.slice(0, a - n) + t.slice(a); return show(a - n);
+      }
+      const ins = k === 'x²' ? '²' : k;
+      CALC.expr = t.slice(0, a) + ins + t.slice(b);
+      show(a + ins.length);
     };
-    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
-    inp.oninput = () => { CALC.expr = inp.value; show(); };
+    el.querySelectorAll('[data-k]').forEach(b => {
+      // 버튼을 눌러도 입력칸 커서(포커스)가 사라지지 않게
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); const c = selA === null ? inp.value.length : selA; inp.setSelectionRange(c, selB === null ? c : selB); } catch (err) {} } });
+      b.onclick = () => press(b.dataset.k);
+    });
+    inp.oninput = () => { CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); press('='); } if (e.key === 'Escape') inp.blur(); };
     el.querySelector('.cc-put').onclick = () => { if (CALC.last === null || !isFinite(CALC.last)) return; const di = document.getElementById('dlg-input'); if (di) { di.value = calcFmt(+CALC.last.toPrecision(4)); di.focus(); } try { AudioSys.sfx('select'); } catch (e) {} };
     const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); try { document.getElementById('dlg').classList.toggle('calc-open', !el.classList.contains('collapsed')); } catch (e) {} el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };
