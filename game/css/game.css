@@ -1661,3 +1661,11 @@ body.raid-alarm #game, body.raid-alarm canvas { filter: saturate(1.4) hue-rotate
 .atl { width: 100%; height: 100%; background: url(../assets/portraits_cut.webp) no-repeat; background-size: 800% 800%; }
 .raid-hero .raid-pic .atl { height: 100%; }
 #br.notimer .br-timer { display: none; }
+
+/* 긴 문제·해설이 아래 「상태창」 줄 뒤로 비쳐 보이며 삐져나가던 문제: 상태창 띠를 불투명하게, 그 위로 부드럽게 사라지게 */
+@media (min-width: 761px) {
+  #dlg .dlg-top .stat-sec { background: #f8edd4; z-index: 2; }
+  #dlg .dlg-top .stat-sec::before { content: ''; position: absolute; left: 0; right: 0; top: -20px; height: 20px; background: linear-gradient(180deg, rgba(248,237,212,0), #f8edd4); pointer-events: none; }
+  #dlg .dlg-top .sec-desc { padding-bottom: 12px; }
+  #dlg-desc { margin-bottom: 6px; }
+}

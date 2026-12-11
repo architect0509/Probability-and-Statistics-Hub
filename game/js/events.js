@@ -162,9 +162,9 @@
 
   // ================================================================ 😈 편향단 습격 (리뉴얼)
   const BIAS_WAVES = () => [
-    { id: 'skew', n: '스큐', pic: 'alpha', hp: 2, max: 2, limit: 20, taunt: '「오른쪽으로 치우친 내 논리를 받아라!」' },
-    { id: 'bia', n: '바이아', pic: 'kiara', hp: 2, max: 2, limit: 18, taunt: '「표본은 고르는 맛이야! 반박해 봐!」' },
-    { id: 'pinyang', n: '피냥 · 편향단 보스', pic: 'pivalu', hp: 3, max: 3, limit: 15, boss: true, taunt: '「p값은 0.049가 될 때까지 돌리는 거다옹!」' }
+    { id: 'skew', n: '스큐', pic: 'alpha', hp: 1, max: 1, limit: 20, taunt: '「오른쪽으로 치우친 내 논리를 받아라!」' },
+    { id: 'bia', n: '바이아', pic: 'kiara', hp: 1, max: 1, limit: 18, taunt: '「표본은 고르는 맛이야! 반박해 봐!」' },
+    { id: 'pinyang', n: '피냥 · 편향단 보스', pic: 'pivalu', hp: 1, max: 1, limit: 15, boss: true, taunt: '「p값은 0.049가 될 때까지 돌리는 거다옹!」' }
   ];
   function alarm(then) {
     sfx('hit'); setTimeout(() => sfx('hit'), 260); setTimeout(() => sfx('hit'), 520);
@@ -187,14 +187,14 @@
     const baseDuel = biasDuelTurn;
     biasDuelTurn = function (plot) {
       const t = baseDuel(plot);
-      t.desc = `<b>😈 편향단 습격 — 「${plot.k}」</b>\n「자, 우리의 완벽한 통계를 반박할 수 있으면 해 봐!」\n\n<span class="ex">⚔ 습격 전투: 스큐 → 바이아 → 보스 피냥. 시간 제한은 없다! 맞히면 공격, 틀리면 🛡 방패가 깨진다. 3연속 정답부터는 「논파」로 2배 피해.</span>`;
-      t.choices[0] = { t: '⚔ 습격을 막아 낸다 (웨이브 3 · 방패 3개)', tag: '📝 승리 시 🪙+25~40 · 패스 XP+40', run: () => biasRaid(plot) };
+      t.desc = `<b>😈 편향단 습격 — 「${plot.k}」</b>\n「자, 우리의 완벽한 통계를 반박할 수 있으면 해 봐!」\n\n<span class="ex">⚔ 습격 전투: 스큐 → 바이아 → 보스 피냥. 한 명당 한 문제, 모두 3문제. 시간 제한은 없다! 맞히면 격파, 틀리면 🛡 방패가 깨진다. 방패 2개가 모두 깨지면(2문제 틀리면) 패배.</span>`;
+      t.choices[0] = { t: '⚔ 습격을 막아 낸다 (1인 1문제 · 3문제)', tag: '📝 승리 시 🪙+25~40 · 패스 XP+40', run: () => biasRaid(plot) };
       return t;
     };
   }
   function biasRaid(plot) {
     const waves = BIAS_WAVES();
-    const rb = { mode: 'bias', noTimer: true, wave: 0, waves, shields: 3, maxShields: 3, combo: 0, maxCombo: 0, t0: Date.now(), right: 0,
+    const rb = { mode: 'bias', noTimer: true, wave: 0, waves, shields: 2, maxShields: 2, combo: 0, maxCombo: 0, t0: Date.now(), right: 0,
       enemy() { return this.waves[this.wave]; }, waveText() { return `WAVE ${this.wave + 1}/3`; },
       onAbort() { finishBias(false, true); } };
     startBattle(rb);
@@ -215,10 +215,10 @@
     const e = rb.enemy(); let line;
     if (ok) {
       rb.combo++; rb.maxCombo = Math.max(rb.maxCombo, rb.combo); rb.right++;
-      const crit = rb.combo >= 3, dmg = crit ? 2 : 1; e.hp -= dmg;
-      flash('hit'); shake(crit ? 9 : 5); sfx('hit');
-      pop(crit ? `논파!! −${dmg}` : `반박! −${dmg}`, crit ? 'crit' : '');
-      line = crit ? `💥 <b>논파!!</b> ${rb.combo}연속 정답 — ${e.n}의 논리가 산산조각 난다!` : `⚔ 반박 성공! ${e.n}이(가) 비틀거린다.`;
+      const crit = rb.combo >= 2; e.hp = 0;
+      flash('hit'); shake(crit ? 10 : 6); sfx('hit');
+      pop(crit ? `논파!! ${rb.combo}연속` : '반박!', crit ? 'crit' : '');
+      line = crit ? `💥 <b>논파!!</b> ${rb.combo}연속 정답 — ${e.n}의 논리가 산산조각 난다!` : `⚔ 반박 성공! ${e.n}의 논리가 무너진다!`;
     } else {
       rb.combo = 0; rb.shields--;
       flash('hurt'); shake(7); sfx('fail');
@@ -227,14 +227,12 @@
     }
     line += `\n<span class="br-ex">💬 ${esc(vLine(e.id, ok, ''))} — ${esc(q.ex)}</span>`;
     hud();
+    // 1인 1문제: 맞히든 틀리든 다음 웨이브로. 방패 2개가 다 깨지면(2문제 틀리면) 패배
     if (rb.shields <= 0) return finishBias(false, false, line);
-    if (e.hp <= 0) {
-      if (rb.wave >= rb.waves.length - 1) return finishBias(true, false, line);
-      rb.wave++; const ne = rb.enemy();
-      setTimeout(() => sting('wave', `WAVE ${rb.wave + 1}${ne.boss ? ' · BOSS' : ''}`, ne.taunt, 1500), 150);
-      return nextBias(line + `\n\n<b>✨ ${e.n} 격파!</b> 「크윽… 기억해 둬라!」`);
-    }
-    return nextBias(line);
+    if (rb.wave >= rb.waves.length - 1) return finishBias(true, false, line);
+    rb.wave++; const ne = rb.enemy();
+    setTimeout(() => sting('wave', `WAVE ${rb.wave + 1}${ne.boss ? ' · BOSS' : ''}`, ne.taunt, 1500), 150);
+    return nextBias(line + (ok ? `\n\n<b>✨ ${e.n} 격파!</b> 「크윽… 기억해 둬라!」` : `\n\n${e.n}: 「크크, 다음 타자 나와라!」`));
   }
   function finishBias(win, abort, line) {
     const rb = RB; endBattle(false);
@@ -247,7 +245,7 @@
       if (rb.shields === rb.maxShields) ach('biasPerfect');
       blastOff();
     } else { fx = passXP(10, true); runAway(); }
-    const card = `<div class="br-result ${win ? 'win' : 'lose'}"><b>${win ? '🏆 습격 저지!' : '💸 습격 실패…'}</b><span>⏱ ${secs}초 · 최대 콤보 ${rb.maxCombo} · 남은 방패 ${Math.max(0, rb.shields)}/3 · 정답 ${rb.right}</span></div>`;
+    const card = `<div class="br-result ${win ? 'win' : 'lose'}"><b>${win ? '🏆 습격 저지!' : '💸 습격 실패…'}</b><span>⏱ ${secs}초 · 최대 콤보 ${rb.maxCombo} · 남은 방패 ${Math.max(0, rb.shields)}/2 · 정답 ${rb.right}</span></div>`;
     const t = npcTurn(win ? 'bia' : 'pinyang', `${card}\n${line || ''}\n\n${win ? '「편향단은 또 기각당했다아아아~!!」 세 사람이 하늘 저편으로 날아간다. ☆ 반짝!' : '「크하하! 편향의 승리다옹! 지갑은 접수!」 보라색 연기와 함께 웃음소리가 멀어진다.'}`);
     t.fx = fx; t.mood = win ? 'surprise' : 'sly'; t.choices = [{ t: win ? '하늘을 향해 손을 흔든다' : '주먹을 불끈 쥔다', run: () => null }];
     return t;

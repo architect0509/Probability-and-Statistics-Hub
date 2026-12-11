@@ -1,6 +1,6 @@
 // =========================================================================
 // 🏷 수인 통계 동아리 「꼬리표」 — 하루 · 레이 · 모모
-//   · 광장 분수 근처에 셋이 붙어 다닌다. 같은 남색 교복, 금색 줄.
+//   · 광장 동쪽, 비어 있던 넓은 길목에 셋이 붙어 다닌다. 같은 남색 교복, 금색 줄.
 //   · 「꼬리표」 = 꼬리 + 분할표. 셋의 문제를 하나씩 맞히면 정회원 배지.
 //   · 일러스트: assets/portraits/haru · rei · momo.webp   도트: 주인공과 같은 수인 SD 도트(chibi.js)
 // =========================================================================
@@ -13,9 +13,9 @@
 
   Object.assign(NPCS, {
     haru: {
-      n: '하루', title: '꼬리표 동아리 부장 · 여우 수인', map: 'town', rel: [-5, 3], mood: 'happy', aff: 0,
+      n: '하루', title: '꼬리표 동아리 부장 · 여우 수인', map: 'town', rel: [25, 0], mood: 'happy', aff: 0,
       look: Object.assign({}, UNI, { kt: 'haru', chibi: true, gender: 'f', beast: 'fox', fur: '#f0c878', tailTip: '#fff4e6', hair: '#f4e2b0', hairStyle: 'long', eyeShape: 'big', eye: '#2f9a7a', mouthShape: 'fang', type: 'dress' }),
-      intro: '분수 앞, 금발 여우 귀 소녀가 팔짱을 끼고 당신 앞을 막아선다. 꼬리가 붕붕 돌아간다.\n「거기 너! 수인이지? 수인 맞지? 이 몸은 수인 통계 동아리 ‘꼬리표’ 부장, 하루라구!」\n뒤에서 검은 늑대 귀 소년이 작게 중얼거린다.\n「…」\n분홍 머리 소녀가 키득거린다.\n「히힛, 또 시작이다~」',
+      intro: '한적한 동쪽 길목, 금발 여우 귀 소녀가 팔짱을 끼고 당신 앞을 막아선다. 꼬리가 붕붕 돌아간다.\n「거기 너! 수인이지? 수인 맞지? 이 몸은 수인 통계 동아리 ‘꼬리표’ 부장, 하루라구!」\n뒤에서 검은 늑대 귀 소년이 작게 중얼거린다.\n「…」\n분홍 머리 소녀가 키득거린다.\n「히힛, 또 시작이다~」',
       again: [
         '「왔구나! 오늘도 이 몸의 추정은 완벽하다구. 신뢰구간 95%로!」',
         '하루가 꼬리를 앞으로 끌어안는다. 「…꼬, 꼬리는 안 돼! 측정용이 아니라구!」',
@@ -35,7 +35,7 @@
       ]
     },
     rei: {
-      n: '레이', title: '꼬리표 동아리 부원 · 늑대 수인', map: 'town', rel: [-4, 3], mood: 'neutral', aff: 0,
+      n: '레이', title: '꼬리표 동아리 부원 · 늑대 수인', map: 'town', rel: [26, 0], mood: 'neutral', aff: 0,
       look: Object.assign({}, UNI, { kt: 'rei', chibi: true, gender: 'm', beast: 'wolf', fur: '#2a2a30', tailTip: '#9a9aa8', hair: '#1e1e26', hairStyle: 'messy', eyeShape: 'sleepy', eye: '#5a4a3a', mouthShape: 'flat' }),
       intro: '검은 늑대 귀 소년이 주머니에 손을 넣고 서 있다. 당신과 눈이 마주친다.\n「…」\n…\n「…레이.」\n그게 자기소개의 전부다.',
       again: ['「…」', '「…왔어.」', '레이가 고개를 아주 조금 끄덕인다. 꼬리가 한 번 흔들린다.', '「…하루가 시끄러워도… 나쁜 애는 아니야.」', '「…p < 0.05.」 (아무도 묻지 않았다)'],
@@ -44,12 +44,12 @@
         { t: '말을 걸어 본다', ok: () => ['「…」', '「…응.」', '「…검정은, 기준부터.」', '「…모모가 당근 줬어. 너도 받을래.」', '「…하루는 사실 계산 실수 많이 해. …비밀.」', '「…조용한 게, 좋아.」'][Math.floor(Math.random() * 6)], okFx: { aff: 1 } },
         { t: '레이의 시험을 받는다 (8장)', tag: '📝 정답 시 🪙+8 · 호감↑', quiz: { ch: 8, okFx: { gold: 8, aff: 2, flag: 'kt_rei' }, failFx: {},
           okText: '「…정답.」 레이의 꼬리가 크게 한 번 흔들린다. 본인은 모르는 것 같다.', failText: '「…다시.」 레이가 땅바닥에 기각역을 그려 준다. 말없이.' } },
-        { t: '옆에 아무 말 없이 같이 서 있는다', once: 'kt_silence', ok: '둘이 나란히 분수를 본다. 1분. 2분.\n「…편하네.」\n레이가 아주 작게 웃었다. 본 사람은 당신뿐이다.', okFx: { aff: 3, heal: 4 } },
+        { t: '옆에 아무 말 없이 같이 서 있는다', once: 'kt_silence', ok: '둘이 나란히 한적한 길을 본다. 1분. 2분.\n「…편하네.」\n레이가 아주 작게 웃었다. 본 사람은 당신뿐이다.', okFx: { aff: 3, heal: 4 } },
         LEAVE
       ]
     },
     momo: {
-      n: '모모', title: '꼬리표 동아리 총무 · 분홍 토끼 수인', map: 'town', rel: [-3, 3], mood: 'happy', aff: 0,
+      n: '모모', title: '꼬리표 동아리 총무 · 분홍 토끼 수인', map: 'town', rel: [27, 0], mood: 'happy', aff: 0,
       look: Object.assign({}, UNI, { kt: 'momo', chibi: true, gender: 'f', beast: 'cat', fur: '#f3a6bf', tailTip: '#ffe6ee', hair: '#f5a0b8', hairStyle: 'long', eyeShape: 'sparkle', eye: '#c8404e', mouthShape: 'fang', type: 'dress', hat: 'flower' }),
       intro: '분홍 머리에 꽃핀을 꽂은 토끼 귀 소녀가 당근을 아삭아삭 먹고 있다. 귀가 쫑긋 선다.\n「히힛, 안녕! 나는 ‘꼬리표’ 총무 모모깡총~ 데이터는 당근처럼 차곡차곡 모아 두는 거야. 언젠가 다 필요하거든!」',
       again: [
