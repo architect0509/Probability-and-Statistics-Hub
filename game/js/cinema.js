@@ -347,7 +347,7 @@ function sunBurst() {
   const f = document.getElementById('sunflash'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
   AudioSys.sfx('door');
   // 꽃잎 · 나뭇잎이 바람에 흩날림
-  const vw = canvas.clientWidth / cam.zoom, vh = canvas.clientHeight / cam.zoom;
+  const vw = CW / cam.zoom, vh = CH / cam.zoom;
   for (let i = 0; i < 70; i++) particles.push({ kind: 'leaf', x: cam.x + Math.random() * vw * 1.6 - vw * .3, y: cam.y + Math.random() * vh * .7 - vh * .2, vx: .3, vy: .2 + Math.random() * .35, life: 6000 + Math.random() * 5000, seed: Math.random() * 9, c: ['#ff8fb3', '#ffd84d', '#ffffff', '#9bd36a'][i % 4] });
 }
 // 처음 성 밖(마을)으로 나왔을 때

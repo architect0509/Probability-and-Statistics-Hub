@@ -9,25 +9,27 @@
   let k = 1;
   function rect(el) { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; }
   function overlap(a, b) { return a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }
+  // 지금 배율(k)로 줄어든 크기에서 원래 크기를 거꾸로 계산 → 변수를 1로 되돌렸다 다시 재는 일(화면 재계산 두 번)을 없앰
+  let wasOpen = false;
   function measure() {
-    const dlg = document.getElementById('dlg');
     const open = typeof dlgOpen !== 'undefined' && dlgOpen;
+    if (!open && !wasOpen) return;             // 대사창이 닫혀 있으면 아무것도 안 함
+    wasOpen = open;
     let want = 1;
+    const dlg = document.getElementById('dlg');
     if (open && dlg) {
-      root.style.setProperty('--side-k', 1); // 원래 크기로 재 본 다음
       const d = rect(dlg);
-      const side = [document.querySelector('.zoombox'), document.querySelector('.abtns'), document.getElementById('joy')];
-      side.forEach(el => {
-        const r = rect(el); if (!overlap(r, d)) return;
-        // 오른쪽 단추: 대화창 오른쪽 끝 ~ 화면 끝 / 왼쪽 단추: 화면 왼쪽 ~ 대화창 왼쪽 끝
-        const gutter = r.left > d.left + d.width / 2 ? innerWidth - d.right : d.left;
-        const need = Math.max(.5, Math.min(1, (gutter - 6) / r.width));
-        want = Math.min(want, need);
+      [document.querySelector('.zoombox'), document.querySelector('.abtns'), document.getElementById('joy')].forEach(el => {
+        const r = rect(el); if (!r) return;
+        const right = r.left > d.left + d.width / 2;
+        const w = r.width / k;                  // 원래 너비
+        const full = right ? { left: r.right - w, right: r.right } : { left: r.left, right: r.left + w };
+        if (!(full.left < d.right && full.right > d.left && r.top < d.bottom && r.bottom > d.top)) return;
+        const gutter = right ? innerWidth - d.right : d.left;
+        want = Math.min(want, Math.max(.5, Math.min(1, (gutter - 6) / w)));
       });
     }
-    if (Math.abs(want - k) > .02) { k = want; root.style.setProperty('--side-k', k.toFixed(2)); }
-    else root.style.setProperty('--side-k', k.toFixed(2));
-    document.body.classList.toggle('side-tight', k < .99);
+    if (Math.abs(want - k) > .02) { k = want; root.style.setProperty('--side-k', k.toFixed(2)); document.body.classList.toggle('side-tight', k < .99); }
   }
   setInterval(measure, 500);
   addEventListener('resize', () => setTimeout(measure, 60));
@@ -112,7 +114,9 @@
   const svgCache = new Map();
   function doSvg(svg) {
     if (svg.dataset.px || svg.closest('.cc-hide,#stat-toggle,.chev,.dlgpic,#dlg-portrait,.no-pxe,.logo,#loading .ld-curve,.ld-card svg')) return;
-    const r = svg.getBoundingClientRect(); if (!r.width || r.width > 30 || r.height > 30 || r.width < 9) return;
+    const r = svg.getBoundingClientRect();
+    if (!r.width) { const n = +(svg.dataset.pxTry || 0); if (n < 3) { svg.dataset.pxTry = n + 1; setTimeout(() => doSvg(svg), 700 * (n + 1)); } return; }
+    if (r.width > 30 || r.height > 30 || r.width < 9) { svg.dataset.px = '0'; return; }
     svg.dataset.px = '1';
     const col = getComputedStyle(svg).color;
     const cl = svg.cloneNode(true); cl.removeAttribute('class'); cl.removeAttribute('style');
@@ -139,6 +143,6 @@
   let pend = new Set(), raf = 0;
   const flush = () => { raf = 0; const s = pend; pend = new Set(); s.forEach(n => { if (n.isConnected) walk(n); }); };
   const mo = new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') pend.add(m.target); else m.addedNodes.forEach(n => pend.add(n)); }); if (!raf) raf = requestAnimationFrame(flush); });
-  function start() { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); setInterval(() => document.querySelectorAll('svg:not([data-px])').forEach(doSvg), 1500); }
+  function start() { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true });  }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();

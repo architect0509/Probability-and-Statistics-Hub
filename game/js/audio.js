@@ -297,6 +297,8 @@ const AudioSys = (() => {
       if (restart && els[fk]) { try { els[fk].currentTime = 0; } catch (e) {} }
       if (cur === fk) { if (restart && els[fk] && els[fk].paused) fileStart(fk); return; }
       if (restart && !els[fk]) { /* 새로 만들면 처음부터 */ }
+      // 장소 음악(minstrel)이 아닌 곡 = 대화 · 컷씬 · 던전 · 이벤트 음악은 들어올 때마다 처음부터
+      if (fk !== 'minstrel' && els[fk]) { try { els[fk].currentTime = 0; } catch (e) {} }
       resume();
       if (ctx) { const g = musicBus.gain, now = ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.25); }
       Object.keys(FILE_TRACKS).forEach(k => { if (k !== fk) fileStop(k); });

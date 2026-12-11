@@ -966,8 +966,52 @@ function applyMapMods(m) {
   if (m.id === 'libB' && flag('secret_open') && m.secret) m.g[m.secret[1]][m.secret[0]] = '_';
 }
 const ANIMCH = new Set('~qOzyL!');
+// 바깥 지역 중 걸어갈 수 없게 막힌 빈터(예: 성 남동쪽 성벽 밖)를 찾아, 성벽 · 나무를 가장 적게 허물어 길을 낸다
+//  · 마을 · 숲 같은 바깥 지도만. 집 · 물 · 문은 건드리지 않는다
+function fixReach(m) {
+  if (m._reach || !/^(town|forest)$/.test(m.theme)) return; m._reach = true;
+  const W = m.w, H = m.h, g = m.g, K = (x, y) => y * W + x;
+  const pass = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !SOLID.has(g[y][x]) && !'D^v'.includes(g[y][x]);
+  const BREAK = new Set('#TtbHXLn,fx'.split(''));        // 허물어도 되는 것
+  const seen = new Uint8Array(W * H), q = [];
+  const seed = (x, y) => { if (pass(x, y) && !seen[K(x, y)]) { seen[K(x, y)] = 1; q.push([x, y]); } };
+  if (m.start) seed(m.start[0], m.start[1]);
+  (m.edgeWarps || []).forEach(e => { if (e.side === 'W' || e.side === 'E') for (let y = e.y0; y <= e.y1; y++) seed(e.side === 'W' ? 0 : W - 1, y), seed(e.side === 'W' ? 1 : W - 2, y); else for (let x = e.x0; x <= e.x1; x++) seed(x, e.side === 'N' ? 0 : H - 1), seed(x, e.side === 'N' ? 1 : H - 2); });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ('D^v'.includes(g[y][x])) seed(x, y + 1);
+  const flood = () => { while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) seed(x + dx, y + dy); } };
+  flood();
+  for (let guard = 0; guard < 12; guard++) {
+    // 아직 못 가는 빈터 중 가장 큰 덩어리
+    const lab = new Int32Array(W * H).fill(-1); let best = null;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!pass(x, y) || seen[K(x, y)] || lab[K(x, y)] >= 0) continue;
+      const cells = [[x, y]]; lab[K(x, y)] = 1;
+      for (let i = 0; i < cells.length; i++) { const [cx2, cy2] = cells[i]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx2 + dx, ny = cy2 + dy; if (pass(nx, ny) && !seen[K(nx, ny)] && lab[K(nx, ny)] < 0) { lab[K(nx, ny)] = 1; cells.push([nx, ny]); } } }
+      if (cells.length >= 4 && (!best || cells.length > best.length)) best = cells;
+    }
+    if (!best) break;
+    // 그 덩어리에서 갈 수 있는 곳까지, 허무는 칸 수가 가장 적은 길 (0-1 BFS)
+    const dist = new Int32Array(W * H).fill(1e9), prev = new Int32Array(W * H).fill(-1), dq = [];
+    best.forEach(([x, y]) => { dist[K(x, y)] = 0; dq.push(K(x, y)); });
+    let hit = -1;
+    while (dq.length) {
+      const k = dq.shift(), x = k % W, y = (k / W) | 0;
+      if (seen[k]) { hit = k; break; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+        const c = g[ny][nx], nk = K(nx, ny), open = pass(nx, ny);
+        if (!open && !BREAK.has(c)) continue;
+        const nd = dist[k] + (open ? 0 : 1);
+        if (nd < dist[nk]) { dist[nk] = nd; prev[nk] = k; open ? dq.unshift(nk) : dq.push(nk); }
+      }
+    }
+    if (hit < 0) break;
+    for (let k = hit; k >= 0 && dist[k] > 0 || (k >= 0 && !pass(k % W, (k / W) | 0)); k = prev[k]) { const x = k % W, y = (k / W) | 0; if (!pass(x, y)) g[y][x] = g[y][x] === '#' ? '=' : '.'; if (prev[k] < 0) break; }
+    best.forEach(([x, y]) => seed(x, y)); flood();
+  }
+}
 function loadMap(id) {
-  MAP = MAPS[id]; applyMapMods(MAP);
+  MAP = MAPS[id]; applyMapMods(MAP); fixReach(MAP);
   LAYER = renderMapLayer(MAP);
   MAP.anim = []; MAP.lights = [];
   for (let y = 0; y < MAP.h; y++) for (let x = 0; x < MAP.w; x++) { const c = MAP.g[y][x]; if (ANIMCH.has(c)) MAP.anim.push([x, y, c]); if ('Lq!yzO'.includes(c)) MAP.lights.push([x, y, c]); }
@@ -1124,7 +1168,7 @@ function interact() {
 // 카메라 / 줌
 // =========================================================================
 function targetZoom() {
-  const vw = canvas.clientWidth, vh = canvas.clientHeight;
+  const vw = CW, vh = CH;
   let z;
   const room = !MAP.follow && (MAP.theme === 'interior' || ((MAP.theme === 'dungeon') && MAP.w <= 22));
   if (room) z = Math.min(vw / ((MAP.w + 1) * TS), vh / ((MAP.h + 2.5) * TS)) * 0.98;
@@ -1147,7 +1191,7 @@ function cineSafeArea() {
 }
 function snapCam() { const p = camGoal(); cam.x = p[0]; cam.y = p[1]; }
 function camGoal() {
-  const vw = canvas.clientWidth / cam.zoom, vh = canvas.clientHeight / cam.zoom;
+  const vw = CW / cam.zoom, vh = CH / cam.zoom;
   const fp = (typeof CAM_FOCUS !== 'undefined' && CAM_FOCUS) ? CAM_FOCUS : null;
   let x = (fp ? fp[0] : PLAYER.px + 8) - vw / 2, y = (fp ? fp[1] + vh * (fp[2] || 0) : PLAYER.py + 4) - vh / 2;
   const W = MAP.w * TS, H = MAP.h * TS;
@@ -1332,7 +1376,9 @@ let _talkUntil = 0;
 function musicTick(dt) {
   _musT += dt;
   // 대화창이 열리면 대화 음악(Puppet). 닫힌 뒤 잠깐 기다렸다가 장소 음악으로 (짧은 대화마다 곡이 출렁이지 않게)
-  const talking = dlgOpen && curTurn && (curTurn.who || curTurn.isQuiz) && MAP && MAP.music !== 'boss' && !window.BIAS_BGM;
+  // 돌발 이벤트로 열린 대화는 장소 음악을 그대로 둔다 (특별 이벤트인 편향단 습격만 전용 음악)
+  if (!dlgOpen && !cutOpen) window.EV_DLG = false;
+  const talking = dlgOpen && !window.EV_DLG && curTurn && (curTurn.who || curTurn.isQuiz) && MAP && MAP.music !== 'boss' && !window.BIAS_BGM;
   if (talking) { _talkUntil = Date.now() + 1500; if (_musT >= 250) { _musT = 0; AudioSys.play('talk'); } return; }
   if (Date.now() < _talkUntil) return;
   if (_musT < 1000) return; _musT = 0;
@@ -1357,7 +1403,7 @@ function duskAmount() { if (MAP.theme !== 'town' && MAP.theme !== 'forest') retu
 
 function spawnParticles(dt) {
   if (particles.length > 90) return;
-  const vw = canvas.clientWidth / cam.zoom, vh = canvas.clientHeight / cam.zoom;
+  const vw = CW / cam.zoom, vh = CH / cam.zoom;
   const r = Math.random();
   const th = MAP.theme;
   if ((th === 'town' || th === 'forest') && r < dt / (th === 'forest' ? 180 : 420)) particles.push({ kind: 'leaf', x: cam.x + Math.random() * vw, y: cam.y - 5, vx: .2, vy: .25 + Math.random() * .2, life: 9000, seed: Math.random() * 9, c: th === 'forest' ? '#8bc34a' : ['#ff8fb3', '#ffd84d', '#9bd36a'][Math.floor(Math.random() * 3)] });
@@ -1371,10 +1417,13 @@ function floatText(t, c) { floats.push({ t, c, x: PLAYER.px + 8, y: PLAYER.py - 
 // =========================================================================
 // 렌더
 // =========================================================================
+// 캔버스 크기는 resize 때만 잰다 (매 프레임 clientWidth를 읽으면 화면 배치를 강제로 다시 계산해 렉이 생김)
+let CW = 0, CH = 0;
 function resize() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.floor(canvas.clientWidth * dpr); canvas.height = Math.floor(canvas.clientHeight * dpr);
-  lightCv.width = Math.ceil(canvas.clientWidth / 2); lightCv.height = Math.ceil(canvas.clientHeight / 2);
+  CW = canvas.clientWidth; CH = canvas.clientHeight;
+  dpr = Math.min(window.GFX_DPR || 2, window.devicePixelRatio || 1);
+  canvas.width = Math.floor(CW * dpr); canvas.height = Math.floor(CH * dpr);
+  lightCv.width = Math.ceil(CW / 2); lightCv.height = Math.ceil(CH / 2);
   if (MAP) cam.target = targetZoom();
 }
 function render(t) {
@@ -1389,7 +1438,7 @@ function render(t) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(LAYER, 0, 0);
   // 보이는 범위
-  const vx0 = Math.floor(cx / TS) - 1, vy0 = Math.floor(cy / TS) - 2, vx1 = vx0 + Math.ceil(canvas.clientWidth / cam.zoom / TS) + 3, vy1 = vy0 + Math.ceil(canvas.clientHeight / cam.zoom / TS) + 4;
+  const vx0 = Math.floor(cx / TS) - 1, vy0 = Math.floor(cy / TS) - 2, vx1 = vx0 + Math.ceil(CW / cam.zoom / TS) + 3, vy1 = vy0 + Math.ceil(CH / cam.zoom / TS) + 4;
   MAP.anim.forEach(([x, y, c]) => { if (x >= vx0 && x <= vx1 && y >= vy0 && y <= vy1) drawAnimTile(ctx, c, x * TS, y * TS, t, x, y); });
   (MAP.decor || []).forEach(d => { if (d.kind === 'fountain') drawFountainAnim(ctx, d, t); });
   // 열린 상자 / 개방된 문
@@ -1485,8 +1534,11 @@ function loopErr(err) { if (!loop._err || performance.now() - loop._err > 5000) 
 function loop(t) {
   const dt = Math.min(50, t - lastT); lastT = t;
   // 한 프레임에서 오류가 나도 게임이 멈추지 않게 (업데이트·그리기 따로 보호)
-  if (started) { try { update(dt); } catch (err) { loopErr(err); } try { render(t); } catch (err) { loopErr(err); } }
-  else if (titleMode && MAP) { try { cam.x += dt * 0.012; if (cam.x > MAP.w * TS - canvas.clientWidth / cam.zoom) cam.x = 0; ACTORS.forEach(a => { a.t -= dt; }); render(t); } catch (err) { loopErr(err); } }
+  // 대사창 · 패널이 열려 있으면 뒤 화면은 가끔만 다시 그린다 (대사창 30fps, 패널 20fps)
+  loop._f = (loop._f || 0) + 1;
+  const every = cutOpen ? 1 : panelOpen ? 3 : dlgOpen ? 2 : 1;
+  if (started) { try { update(dt); } catch (err) { loopErr(err); } if (loop._f % every === 0) { try { render(t); } catch (err) { loopErr(err); } } }
+  else if (titleMode && MAP) { try { cam.x += dt * 0.012; if (cam.x > MAP.w * TS - CW / cam.zoom) cam.x = 0; ACTORS.forEach(a => { a.t -= dt; }); render(t); } catch (err) { loopErr(err); } }
   requestAnimationFrame(loop);
 }
 

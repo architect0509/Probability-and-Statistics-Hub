@@ -646,9 +646,22 @@ function drawGuideScreen(ctx, toScreen, W, H, t, dpr) {
 }
 
 // 큰 벽보 그리기 (월드 좌표)
+// 글자가 많아서 매 프레임 그리면 무거움 → 하루 한 번 작은 캔버스에 그려 두고 붙이기만
+let _decreeCv = null, _decreeKey = '';
 function drawDecreeBoard(ctx, t) {
   if (!MAP || MAP.id !== 'town' || !MAP.decree) return;
-  const { x, y } = MAP.decree, px = x * 16, py = y * 16 - 10, w = 48, h = 42;
+  const { x, y } = MAP.decree, w = 48, h = 42;
+  const { no, d } = todayDecree(), key = no + '|' + d.n;
+  if (!_decreeCv || _decreeKey !== key) {
+    const K = 4, c = document.createElement('canvas'); c.width = (w + 4) * K; c.height = (h + 2) * K;
+    const x2 = c.getContext('2d'); x2.scale(K, K); x2.translate(2, 0);
+    drawDecreeRaw(x2, 0, 0, w, h, no, d); _decreeCv = c; _decreeKey = key;
+  }
+  const px = x * 16, py = y * 16 - 10;
+  ctx.drawImage(_decreeCv, px - 2, py, w + 4, h + 2);
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(px + w - 9, py + 23, 2.2 + Math.sin(t / 400) * .2, 0, 7); ctx.fill();
+}
+function drawDecreeRaw(ctx, px, py, w, h, no, d) {
   ctx.fillStyle = '#4a2f1e'; ctx.fillRect(px + 3, py + 8, 3, h - 6); ctx.fillRect(px + w - 6, py + 8, 3, h - 6);
   ctx.fillStyle = '#6b4226'; ctx.fillRect(px, py + 2, w, 28); ctx.fillStyle = '#3b2a20'; ctx.fillRect(px, py + 2, w, 2); ctx.fillRect(px, py + 28, w, 2);
   ctx.fillStyle = '#8a5a34'; ctx.fillRect(px - 2, py, w + 4, 4);
@@ -656,13 +669,11 @@ function drawDecreeBoard(ctx, t) {
   ctx.fillStyle = '#e2cfa2'; ctx.fillRect(px + 4, py + 25, w - 8, 2);
   ctx.fillStyle = '#7a2a3a'; ctx.fillRect(px + 4, py + 6, w - 8, 5);
   ctx.fillStyle = '#ffd84d'; ctx.font = '900 4px "Pretendard Variable",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const { no, d } = todayDecree();
   ctx.fillText(`왕국 칙령 제${no}호`, px + w / 2, py + 8.7);
   ctx.fillStyle = '#2a1d2b'; ctx.font = '800 3.6px "Pretendard Variable",sans-serif';
   ctx.fillText(d.n, px + w / 2, py + 14);
   ctx.fillStyle = '#23509e'; ctx.font = '800 3.2px "Pretendard Variable",sans-serif';
   const f = d.f.length > 26 ? d.f.slice(0, 25) + '…' : d.f; ctx.fillText(f, px + w / 2, py + 19.5);
-  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(px + w - 9, py + 23, 2.2 + Math.sin(t / 400) * .2, 0, 7); ctx.fill();
   ctx.fillStyle = '#9a6a3a'; ctx.fillRect(px + 6, py + 22, 14, 1); ctx.fillRect(px + 6, py + 24, 10, 1);
 }
 
@@ -734,7 +745,7 @@ function updateEvents(dt) {
         e.phase = 'bonk';
         a.px = a.x * TS; a.py = a.y * TS; a.fr = 0;
         if (e.soft) { a.dir = e.dx > 0 ? 1 : e.dx < 0 ? 2 : e.dy > 0 ? 0 : 3; AudioSys.sfx('blip'); PLAYER.dir = e.dx > 0 ? 2 : e.dx < 0 ? 1 : e.dy > 0 ? 3 : 0;
-          const go2 = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go2, 400); const turn = withIntro(e.turnFn(), e.words, e.line || '누군가 다가와 말을 건다.'); e.phase = 'talk'; openTurn(turn); };
+          const go2 = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go2, 400); window.EV_DLG = true; const turn = withIntro(e.turnFn(), e.words, e.line || '누군가 다가와 말을 건다.'); e.phase = 'talk'; openTurn(turn); };
           setTimeout(go2, 450); return; }
         shake(10); AudioSys.sfx('hit');
         const [px, py] = playerScreenPct();
@@ -742,7 +753,7 @@ function updateEvents(dt) {
         const bx = PLAYER.x + e.dx, by = PLAYER.y + e.dy;
         if (walkable(bx, by) && !edgeOn(bx, by)) { PLAYER.x = bx; PLAYER.y = by; PLAYER.mdx = e.dx; PLAYER.mdy = e.dy; PLAYER.moveDur = PLAYER.moving = 180; }
         PLAYER.dir = e.dx > 0 ? 1 : e.dx < 0 ? 2 : e.dy > 0 ? 3 : 0;
-        const go = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go, 400); const turn = withIntro(e.turnFn(), e.words, '누군가 달려와 당신과 정면으로 부딪혔다!'); EVT.phase = 'talk'; openTurn(turn); };
+        const go = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go, 400); window.EV_DLG = true; const turn = withIntro(e.turnFn(), e.words, '누군가 달려와 당신과 정면으로 부딪혔다!'); EVT.phase = 'talk'; openTurn(turn); };
         setTimeout(go, 900);
       }
     }
@@ -763,7 +774,7 @@ function popEvent(words, turnFn, fxShake) {
   const [px, py] = playerScreenPct();
 
   if (fxShake) setTimeout(() => shake(fxShake), 400);
-  const go = () => { if (dlgOpen || panelOpen || cutOpen || transitioning) return setTimeout(go, 400); window._evtLock = 0; const t = turnFn(); const speech = words.some(w => /「/.test(w)); openTurn(withIntro(t, words, speech || (t && t.who) ? '누군가 당신을 멈춰 세운다.' : '주변에서 갑자기 무슨 일이 벌어진다!')); };
+  const go = () => { if (dlgOpen || panelOpen || cutOpen || transitioning) return setTimeout(go, 400); window._evtLock = 0; window.EV_DLG = true; const t = turnFn(); const speech = words.some(w => /「/.test(w)); openTurn(withIntro(t, words, speech || (t && t.who) ? '누군가 당신을 멈춰 세운다.' : '주변에서 갑자기 무슨 일이 벌어진다!')); };
   setTimeout(go, fxShake ? 700 : 350);
   return true;
 }
@@ -1087,7 +1098,7 @@ function biasEncounter() {
     .concat(BIAS_MOTTO).concat(plot.scheme)
     .concat([[null, `😈 편향단의 「${plot.k}」 작전! 문제로 그들의 논리를 무너뜨리자.`]]);
   window.BIAS_BGM = true;
-  playCut({ id: 'bias_' + S.biasN + '_' + Date.now(), map: MAP.id, music: 'bias', keepMusic: true, lines, onEnd: () => { window.BIAS_BGM = true; try { AudioSys.play('bias'); } catch (e) {} openTurn(biasDuelTurn(plot)); } });
+  playCut({ id: 'bias_' + S.biasN + '_' + Date.now(), map: MAP.id, music: 'bias', keepMusic: true, lines, onEnd: () => { window.BIAS_BGM = true; try { if (AudioSys.current() !== 'bias') AudioSys.play('bias', false, true); } catch (e) {} openTurn(biasDuelTurn(plot)); } });
   return true;
 }
 function biasDuelTurn(plot) {
