@@ -4,7 +4,7 @@
  * - 외부 라이브러리(Tailwind, KaTeX 등)와 이미지는 한 번 받으면 저장해 두고 오프라인에서도 써요.
  * - 이 파일(sw.js)이 바뀌면 브라우저가 새 서비스 워커로 인식해 '새 버전' 알림이 떠요.
  */
-const VERSION = '2026.12.11-5';
+const VERSION = '2026.12.11-6';
 const CORE = 'hub-core-' + VERSION;
 const RUNTIME = 'hub-runtime-v1';
 const PRECACHE = [
@@ -13,7 +13,7 @@ const PRECACHE = [
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './assets/logo.png', './game/assets/banner.jpg',
   // 벨레스타 연대기 (game/)
   './game/index.html', './game/js/art.js', './game/js/chibi.js', './game/js/maps.js', './game/js/content.js', './game/js/silly.js',
-  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/js/progress.js', './game/js/seo.js', './game/js/creep.js', './game/js/voice.js', './game/js/events.js', './game/js/kkoripyo.js', './game/css/game.css', './game/assets/portraits_cut.webp'
+  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/js/progress.js', './game/js/seo.js', './game/js/creep.js', './game/js/voice.js', './game/js/events.js', './game/js/kkoripyo.js', './game/js/pixelui.js', './game/css/game.css', './game/css/pixel.css', './game/assets/fonts/Galmuri11.woff2', './game/assets/fonts/Galmuri11-Bold.woff2', './game/assets/fonts/Galmuri9.woff2', './game/assets/portraits_cut.webp'
 ];
 
 self.addEventListener('install', e => {

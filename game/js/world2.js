@@ -701,7 +701,8 @@ function onoma(txt, opt = {}) {
 let EVT = null; // 진행 중인 돌발 이벤트
 function playerScreenPct() { const r = canvas.getBoundingClientRect(); return [((PLAYER.px + 8 - cam.x) * cam.zoom) / r.width * 100, ((PLAYER.py - cam.y) * cam.zoom) / r.height * 100]; }
 // 달려와서 부딪히는 이벤트
-function runnerEvent(npcId, words, turnFn) {
+function runnerEvent(npcId, words, turnFn, opts) {
+  opts = opts || {};
   // 플레이어 기준 일직선으로 6칸 비어 있는 방향 찾기
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => Math.random() - .5);
   for (const [dx, dy] of dirs) {
@@ -710,7 +711,7 @@ function runnerEvent(npcId, words, turnFn) {
     const sx = PLAYER.x + dx * 6, sy = PLAYER.y + dy * 6;
     const a = { id: npcId, x: sx, y: sy, px: sx * TS, py: sy * TS, dir: dx > 0 ? 1 : dx < 0 ? 2 : dy > 0 ? 3 : 0, moving: 0, fr: 1, wander: 0, home: [sx, sy], t: 1e12, spr: SPR[npcId], temp: true };
     ACTORS.push(a);
-    EVT = { a, dx: -dx, dy: -dy, left: 5, step: 0, words, turnFn, phase: 'run' };
+    EVT = { a, dx: -dx, dy: -dy, left: 5, step: 0, words, turnFn, phase: 'run', soft: !!opts.soft, line: opts.line };
     clearHeld();
     const [px, py] = playerScreenPct();
     AudioSys.sfx('step');
@@ -732,6 +733,9 @@ function updateEvents(dt) {
       if (e.left <= 0) {
         e.phase = 'bonk';
         a.px = a.x * TS; a.py = a.y * TS; a.fr = 0;
+        if (e.soft) { a.dir = e.dx > 0 ? 1 : e.dx < 0 ? 2 : e.dy > 0 ? 0 : 3; AudioSys.sfx('blip'); PLAYER.dir = e.dx > 0 ? 2 : e.dx < 0 ? 1 : e.dy > 0 ? 3 : 0;
+          const go2 = () => { if (!EVT) return; if (cutOpen || dlgOpen || transitioning) return setTimeout(go2, 400); const turn = withIntro(e.turnFn(), e.words, e.line || '누군가 다가와 말을 건다.'); e.phase = 'talk'; openTurn(turn); };
+          setTimeout(go2, 450); return; }
         shake(10); AudioSys.sfx('hit');
         const [px, py] = playerScreenPct();
         // 넘어져서 한 칸 밀림
@@ -775,7 +779,7 @@ const EVENTS = [
     { t: '돌격 자세를 고쳐 준다', tag: '힘 11', run: () => { const r = check('힘', 11); return Object.assign(npcTurn('leon', r.ok ? '「무게중심을 낮추라… 오! 진짜 덜 넘어져요!」' : '시범을 보이다 당신이 또 넘어졌다. 철푸덕.'), { roll: r.line, fx: applyFx(r.ok ? { aff: 2, status: { 고양: 2 } } : { hp: -1 }, 'leon') }); } },
     { t: '엉덩이를 문지르며 자리를 뜬다', run: () => null }] })) },
   // 비둘기 공습
-  { w: 0.4, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['푸드드드득!', '철퍽!!', '…?'], () => ({ who: 'pigeon', mood: 'neutral', desc: '하늘에서 비둘기 떼가 지나갔다. 그리고 무언가가 어깨에 철퍽 떨어졌다.\n…동전이다. 피존 2세가 위에서 내려다본다. 「구구. 세금 환급.」', choices: [
+  { w: 0.4, where: m => m.theme === 'town' || m.theme === 'forest', run: () => appearEvent('pigeon', ['푸드드드득!', '철퍽!!', '…?'], () => ({ who: 'pigeon', mood: 'neutral', desc: '하늘에서 비둘기 떼가 지나갔다. 그리고 무언가가 어깨에 철퍽 떨어졌다.\n…동전이다. 피존 2세가 위에서 내려다본다. 「구구. 세금 환급.」', choices: [
     { t: '고맙다고 인사한다', run: () => Object.assign(npcTurn('pigeon', '「구구. 기대도수만큼만 준 거요.」'), { fx: applyFx({ gold: 4 }) }) },
     { t: '하늘을 다시 올려다본다', tag: '운 12', run: () => { const r = check('운', 12); return Object.assign(simple('하늘', 'sign', r.ok ? '두 번째 동전이 떨어진다. 짤랑!' : '두 번째로 떨어진 건… 동전이 아니었다.'), { roll: r.line, fx: applyFx(r.ok ? { gold: 6 } : { status: { 피로: 2 } }) }); } },
     { t: '못 본 척 걷는다', run: () => null }] }), 4) },
@@ -810,7 +814,7 @@ const EVENTS = [
     { t: '박쥐 수를 세어 본다', tag: '지능 13', run: () => { const r = check('지능', 13); return Object.assign(simple('박쥐 떼', 'sign', r.ok ? '구간 [180, 220] 마리, 신뢰수준 95%. 완벽한 추정이다.' : '셋까지 세다가 박쥐가 코를 쳤다.'), { roll: r.line, fx: applyFx(r.ok ? { focus: 1 } : { status: { 혼란: 1 } }) }); } },
     { t: '횃불을 휘두른다', run: () => Object.assign(simple('박쥐 떼', 'sign', '박쥐들이 흩어진다. 대신 횃불 불똥이 소매에 튀었다.'), { fx: applyFx({ hp: -1, status: { 고양: 2 } }) }) }] }), 5) },
   // 행상인
-  { w: 1, where: () => true, run: () => popEvent(['딸랑딸랑~', '「손님~!」'], () => ({ title: '떠돌이 행상인', sub: '어디서 나타났지?', obj: 'sign', desc: '커다란 짐을 진 행상인이 갑자기 앞을 막아선다. 「이세계 특산품! 오늘만 이 가격!」', choices: [
+  { w: 1, where: () => true, run: () => appearEvent('ev_peddler', ['딸랑딸랑~', '「손님~!」'], () => ({ title: '떠돌이 행상인', sub: '어디서 나타났지?', obj: 'sign', desc: '커다란 짐을 진 행상인이 갑자기 앞을 막아선다. 「이세계 특산품! 오늘만 이 가격!」', choices: [
     { t: '수상한 물약을 산다 (8골드)', run: () => { if (S.gold < 8) return simple('행상인', 'sign', '「돈이 없으면 꿈이라도 사 가시던가~」'); const v = Math.random(); return Object.assign(simple('행상인', 'sign', v < .6 ? '마셔 보니 진짜 물약이다. 상쾌하다!' : v < .85 ? '맛이… 탄산수다. 그냥 탄산수.' : '갑자기 수식이 술술 이해된다!'), { fx: applyFx(v < .6 ? { gold: -8, heal: 10 } : v < .85 ? { gold: -8 } : { gold: -8, focus: 3 }) }); } },
     { t: '값을 깎는다', tag: '설득 13', run: () => { const r = check('설득', 13); return Object.assign(simple('행상인', 'sign', r.ok ? '「에잇, 손님 눈빛에 졌다!」 공짜로 물약 하나를 준다.' : '「깎으면 품질도 깎여요~」 행상인이 휙 사라진다.'), { roll: r.line, fx: applyFx(r.ok ? { item: 'potion' } : {}) }); } },
     { t: '괜찮다고 한다', run: () => simple('행상인', 'sign', '「다음에 또 만나요~」 눈을 깜빡이니 행상인이 없다.') }] }), 0) }

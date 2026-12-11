@@ -227,49 +227,49 @@ function shellGame() {
 }
 const EVENTS_FUN = [
   // 장난꾸러기 요정 — 신발끈 묶기
-  { w: 2, where: m => m.theme === 'forest' || m.theme === 'town', run: () => popEvent(['킥킥킥—', '휘릭!', '(철퍼덕)'], () => ({ who: 'fairy', mood: 'happy',
+  { w: 2, where: m => m.theme === 'forest' || m.theme === 'town', run: () => appearEvent('fairy', ['킥킥킥—', '휘릭!', '(철퍼덕)'], () => ({ who: 'fairy', mood: 'happy',
     desc: '한 걸음 내딛는 순간 넘어졌다. 양쪽 신발끈이 서로 묶여 있다.\n나뭇잎 사이에서 요정이 배를 잡고 웃는다. 「히히히! 오늘 벌써 열두 번째야!」',
     choices: [
       { t: '「열두 번 중 몇 번 성공했는데?」라고 묻는다', run: () => evEnd('fairy', '「…열두 번 다?」\n「그럼 성공률 100%네. 표본 12개면 신뢰구간이 꽤 넓을 텐데.」\n요정이 멍해지더니 갑자기 진지해진다. 「…더 모아야겠다.」 그리고 네잎클로버를 떨어뜨리고 사라졌다.', { item: 'clover', aff: 1 }) },
       { t: '같이 웃어 준다', run: () => evEnd('fairy', '당신이 웃자 요정이 더 크게 웃는다. 둘이 한참을 웃었다.\n「너 재밌다! 이거 줄게!」 반짝이는 가루가 머리에 쏟아진다. 기분이 좋아졌다.', { hp: 3, aff: 2 }) },
       { t: '잡으려고 손을 뻗는다', tag: '민첩', run: () => Math.random() < .4 ? evEnd('fairy', '잡았다! 요정이 손 안에서 버둥거린다. 「알았어 알았어! 놓아주면 이거 줄게!」', { gold: 12 }) : evEnd('fairy', '헛손질. 그리고 또 넘어졌다. 신발끈이 아직 묶여 있었으니까.\n「킥킥킥킥!」', { hp: -1 }, 'happy') }] })) },
   // 슬라임 카이 — 얼굴에 철썩
-  { w: 2, where: m => m.theme !== 'interior', run: () => popEvent(['뿌잉—', '뿌잉뿌잉!', '(철썩)'], () => ({ who: 'kai', mood: 'happy',
+  { w: 2, where: m => m.theme !== 'interior', run: () => appearEvent('kai', ['뿌잉—', '뿌잉뿌잉!', '(철썩)'], () => ({ who: 'kai', mood: 'happy',
     desc: '말랑한 무언가가 얼굴에 철썩 달라붙었다. 앞이 초록색이다.\n「뿌잉! (안녕!)」 슬라임이 반갑다는 듯 출렁인다.',
     choices: [
       { t: '조심스럽게 떼어 낸다', run: () => evEnd('kai', '쫀득— 하고 떨어진다. 슬라임이 서운한 듯 출렁이다가 젤리 한 덩이를 남기고 통통 튀어 간다.', { item: 'jelly', aff: 1 }) },
       { t: '「너 무게가 몇이야?」라고 묻는다', run: () => evEnd('kai', '슬라임이 고민하더니 몸을 반으로 나눈다. 두 덩이가 다시 합쳐진다.\n「뿌잉. (평균이 같아. 그냥 퍼짐만 달라.)」\n…분산 얘기인가? 슬라임에게서 통계를 배웠다.', { focus: 1 }) },
       { t: '얼굴에 붙인 채로 걷는다', run: () => evEnd('kai', '얼굴에 슬라임을 붙인 채 걸어간다. 지나가던 사람들이 길을 비켜 준다.\n시원하고 촉촉하다. 의외로 피부가 좋아진 것 같다.', { hp: 2 }) }] })) },
   // 미믹 — 길 한복판의 수상한 상자
-  { w: 1, where: m => m.theme === 'dungeon' || m.theme === 'cave' || m.theme === 'forest', run: () => popEvent(['덜컹…', '덜컹덜컹!', '…?'], () => ({ who: 'mimic', mood: 'neutral',
+  { w: 1, where: m => m.theme === 'dungeon' || m.theme === 'cave' || m.theme === 'forest', run: () => appearEvent('mimic', ['덜컹…', '덜컹덜컹!', '…?'], () => ({ who: 'mimic', mood: 'neutral',
     desc: '길 한복판에 보물상자가 있다. 방금 분명히 혼자 움직였다.\n뚜껑 틈으로 혀가 살짝 보였다가 쏙 들어간다.',
     choices: [
       { t: '열어 본다', run: () => evEnd('mimic', '콱! 손을 물렸다. 그런데 상자가 퉤 하고 동전을 뱉는다.\n「…맛없어. 너 오늘 손 안 씻었지.」', { hp: -2, gold: 18 }, 'angry') },
       { t: '「너 미믹이지?」라고 묻는다', run: () => evEnd('mimic', '「…아닌데? 그냥 상자인데?」\n「상자는 말을 안 해.」\n「……」 미믹이 슬그머니 옆으로 기어간다. 「제1종 오류일 수도 있잖아…」 남긴 말이 그거였다.', { aff: 1 }) },
       { t: '살금살금 지나간다', run: () => evEnd('mimic', '지나가는데 뒤에서 「…쳇」 하는 소리가 들렸다.', null) }] })) },
   // 토비의 실패한 마법
-  { w: 2, where: m => m.theme === 'town' || m.theme === 'interior', run: () => popEvent(['수리수리—', '펑!!', '(콜록콜록)'], () => ({ who: 'toby', mood: 'surprise',
+  { w: 2, where: m => m.theme === 'town' || m.theme === 'interior', run: () => appearEvent('toby', ['수리수리—', '펑!!', '(콜록콜록)'], () => ({ who: 'toby', mood: 'surprise',
     desc: '보라색 연기가 걷히자 파란 모자 소년이 새파랗게 질려 있다.\n「으아, 미, 미안! 「표본 복제」 주문이었는데…」\n발밑을 보니 당신의 그림자가 세 개다. 셋 다 동작이 조금씩 늦다.',
     choices: [
       { t: '「복원추출이었으면 괜찮았을 텐데」', run: () => evEnd('toby', '토비가 눈을 반짝인다. 「아! 같은 걸 다시 뽑을 수 있게 하면…!」\n다시 주문을 외우자 그림자가 하나로 돌아왔다. 토비가 사과의 뜻으로 물약을 건넨다.', { item: 'potion', aff: 2 }) },
       { t: '그림자들과 같이 춤을 춘다', run: () => evEnd('toby', '셋이서, 아니 넷이서 춤을 췄다. 구경꾼들이 동전을 던진다.\n토비: 「…이거 공연으로 팔아도 되겠는데?」', { gold: 10 }) },
       { t: '화를 낸다', run: () => evEnd('toby', '토비가 울먹이며 주문을 거꾸로 외운다. 그림자는 돌아왔는데, 이번엔 머리카락이 잠깐 초록색이 됐다가 돌아왔다.\n…아무도 못 봤겠지?', { aff: -1 }, 'sad') }] })) },
   // 허풍쟁이 고드릭
-  { w: 2, where: m => m.theme === 'town', run: () => popEvent(['와하하하하!', '쿵! (어깨동무)'], () => ({ who: 'godric', mood: 'happy',
+  { w: 2, where: m => m.theme === 'town', run: () => appearEvent('godric', ['와하하하하!', '쿵! (어깨동무)'], () => ({ who: 'godric', mood: 'happy',
     desc: '금발 남자가 다짜고짜 어깨동무를 한다.\n「내가 말이야, 지난주에 드래곤을 천 마리 잡았어! 진짜야! 이 비늘 봐! 단돈 20골드!」\n손에 든 건 아무리 봐도 그냥 조약돌이다.',
     choices: [
       { t: '「표본이 몇 마리였는데요?」', run: () => evEnd('godric', '「…한 마리? 아니, 그 한 마리를 천 번… 아니 그게…」\n고드릭이 땀을 흘린다. 「한 번 본 걸로 천 마리라고 하면 안 되는구나…」\n민망했는지 조약돌을 공짜로 주고 도망갔다.', { item: 'pebble' }) },
       { t: '20골드에 산다', run: () => evEnd('godric', '「탁월한 안목이야!」 고드릭이 신나서 사라진다.\n손바닥 위의 「드래곤 비늘」을 본다. 뒷면에 「강가 조약돌」이라고 적혀 있다.', { gold: -20, item: 'pebble' }, 'happy') },
       { t: '「저는 드래곤을 만 마리 잡았는데요」', run: () => evEnd('godric', '고드릭이 눈을 크게 뜬다. 「…형님!」\n그날 이후 고드릭은 당신을 형님이라 부른다. 빵도 하나 얻었다.', { item: 'bread', aff: 2 }) }] })) },
   // 비둘기 왕의 행차
-  { w: 0.25, where: m => m.theme === 'town' || m.theme === 'forest', run: () => popEvent(['구구구구—', '구구구구구구!!', '(파닥파닥)'], () => ({ who: 'pigeon', mood: 'neutral',
+  { w: 0.25, where: m => m.theme === 'town' || m.theme === 'forest', run: () => appearEvent('pigeon', ['구구구구—', '구구구구구구!!', '(파닥파닥)'], () => ({ who: 'pigeon', mood: 'neutral',
     desc: '비둘기 수십 마리가 줄지어 행진한다. 맨 앞에는 작은 왕관을 쓴 비둘기.\n행렬이 당신 앞에 멈춘다. 왕관 비둘기가 날개로 당신 가방을 가리킨다. 통행세를 내라는 것 같다.',
     choices: [
       { t: '빵 부스러기를 바친다', run: () => S.items.bread > 0 ? evEnd('pigeon', '「구우~」 비둘기 왕이 만족스럽게 고개를 끄덕인다. 신하 비둘기들이 반짝이는 동전을 하나씩 물어다 준다.', { take: 'bread', gold: 14, aff: 2 }) : evEnd('pigeon', '가방을 뒤졌지만 빵이 없다. 비둘기 왕이 실망한 눈으로 보더니, 당신 머리 위를 의미심장하게 날아 지나갔다.\n…어깨가 축축하다.', { hp: -1 }) },
       { t: '「비둘기 수를 세어 봐도 될까요?」', run: () => evEnd('pigeon', '하나, 둘, 셋… 세는 동안 비둘기들이 계속 자리를 바꾼다. 47마리? 52마리? 49마리?\n「평균 49.3마리, 표준편차 약 2.5」라고 중얼거리자 비둘기 왕이 감탄한 듯 왕관을 고쳐 쓴다.', { focus: 1 }) },
       { t: '「구구!」라고 대답한다', run: () => evEnd('pigeon', '비둘기 왕이 고개를 갸웃한다. 「…구구?」\n「구구구!」\n대화가 성립했다. 무슨 말을 했는지는 둘 다 모른다. 행렬이 길을 비켜 준다.', { aff: 1 }) }] })) },
   // 라이라의 컵 놀이 (몬티 홀)
-  { w: 2, where: m => m.theme === 'town' || m.id === 'inn1' || m.id === 'advguild', run: () => popEvent(['짜잔~!', '빙글빙글빙글—'], () => shellGame()) },
+  { w: 2, where: m => m.theme === 'town' || m.id === 'inn1' || m.id === 'advguild', run: () => appearEvent('ev_shell', ['짜잔~!', '빙글빙글빙글—'], () => shellGame()) },
   // 길 잃은 로스트
   { w: 1, where: m => m.theme === 'forest' || m.theme === 'town' || m.theme === 'cave', run: () => runnerEvent('lost', ['여긴 어디야아아—!', '쿵!', '(빙글빙글)'], () => ({ who: 'lost', mood: 'surprise',
     desc: '고글을 쓴 청년이 지도를 거꾸로 든 채 달려와 부딪혔다.\n「혹시 여기가 어디예요? 사흘째 같은 나무를 지나고 있어요. 세 번 지나쳤으니까 이 나무가 숲의 평균 나무인 것 같아요.」',
@@ -278,14 +278,14 @@ const EVENTS_FUN = [
       { t: '「같은 나무만 세면 그건 편향된 표본이에요」', run: () => evEnd('lost', '「편향… 그러니까 다른 나무도 봐야 한다는 거죠?」\n청년이 눈을 반짝이며 전혀 다른 방향으로 뛰어간다. 「고마워요! 표본을 넓히러 갑니다!」\n…방향은 또 틀렸다.', { focus: 1 }) },
       { t: '같이 길을 잃어 본다', run: () => evEnd('lost', '둘이 한참 헤매다 보니 처음 자리로 돌아왔다. 청년: 「역시 이 나무가 평균 나무였어!」\n그래도 오는 길에 버섯을 주웠다.', { item: 'mush' }) }] })) },
   // 춤추는 해골
-  { w: 2, where: m => m.theme === 'dungeon' || m.theme === 'cave', run: () => popEvent(['딸깍딸깍—', '딸깍딸깍딸깍!!', '♪'], () => ({ who: 'skelly', mood: 'happy',
+  { w: 2, where: m => m.theme === 'dungeon' || m.theme === 'cave', run: () => appearEvent('skelly', ['딸깍딸깍—', '딸깍딸깍딸깍!!', '♪'], () => ({ who: 'skelly', mood: 'happy',
     desc: '어둠 속에서 해골, 아니 창백한 대머리 청년이 리듬에 맞춰 춤을 추며 다가온다.\n「야야야, 댄스 배틀 한 판! 지면 뼈 하나 내놓기!」',
     choices: [
       { t: '정규분포 춤을 춘다 (양팔로 종 모양)', run: () => evEnd('skelly', '양팔로 우아한 종 모양을 그린다. 가운데가 볼록, 양 끝은 부드럽게.\n「…대칭이 완벽해. 졌다.」 해골 청년이 뼈 모양 과자를 건넨다.', { item: 'cookie', aff: 2 }) },
       { t: '카이제곱 춤을 춘다 (한쪽으로 쏠림)', run: () => evEnd('skelly', '왼쪽으로 확 쏠렸다가 오른쪽으로 길게 꼬리를 끄는 춤.\n「오른쪽 꼬리가… 길어… 아름다워…」 해골 청년이 감동해 박수를 친다. 딸깍딸깍.', { gold: 12 }) },
       { t: '도망친다', run: () => evEnd('skelly', '「배틀에서 도망치면 자동 패배야~!」 뒤에서 뼈 하나를 던진다. 받았다. …왜 받았지.', { item: 'bone' }, 'happy') }] })) },
   // 고양이 피발루의 낮잠
-  { w: 1, where: m => m.theme === 'interior' || m.theme === 'town', run: () => popEvent(['냐아—', '털썩.', '(골골골골)'], () => ({ who: 'pivalu', mood: 'happy',
+  { w: 1, where: m => m.theme === 'interior' || m.theme === 'town', run: () => appearEvent('pivalu', ['냐아—', '털썩.', '(골골골골)'], () => ({ who: 'pivalu', mood: 'happy',
     desc: '주황 고양이가 당신 가방 위에 털썩 눕는다. 골골골골. 비킬 생각이 전혀 없다.\n가방에서 생선 냄새가 나는 게 문제였던 것 같다.',
     choices: [
       { t: '쓰다듬는다', run: () => evEnd('pivalu', '골골 소리가 두 배가 된다. 3분 뒤 고양이가 일어나 기지개를 켜고 떠난다.\n가방 위에 털이 잔뜩 남았다. 그리고 이상하게 마음이 편해졌다.', { hp: 4, aff: 2 }) },

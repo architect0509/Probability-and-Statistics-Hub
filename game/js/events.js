@@ -431,11 +431,62 @@
     return r;
   };
 
+
+  // ================================================================ 🚶 돌발 이벤트: 인물이 실제로 걸어 나와서 시작
+  //  · 인물이 있는 이벤트는 그 인물이 화면 밖에서 걸어와 앞에 멈춘 뒤 대화가 열린다
+  //  · NPC가 아닌 지나가는 인물은 EVENT_CAST에 생김새만 두고, 필요할 때 도트를 만든다
+  const EVENT_CAST = {
+    ev_goose: { n: '킹받는 거위', title: '꽥' , goose: true },
+    ev_mbti: { n: 'MBTI 도사', title: '16유형 감별사', look: { hair: '#3a2a4a', cloth: '#6a3aa8', type: 'robe', cloth2: '#c8a8f0', hat: 'wizard', hatColor: '#4a2a7a', skin: '#f2d2b6', eye: '#3a2a4a' } },
+    ev_gambler: { n: '도박사 아저씨', title: '올인 전문가', look: { hair: '#4a3a2a', cloth: '#8a2a2a', cloth2: '#e8d8b8', hat: 'cap', hatColor: '#2a2a2a', skin: '#e6b894', beard: '#3a2a1a', eye: '#2a1a1a' } },
+    ev_research: { n: '꺾이지 않는 연구자', title: 'p = 0.051', look: { hair: '#2a2a2a', cloth: '#f2f2ee', type: 'robe', cloth2: '#c8d8e8', skin: '#f0d0b0', eye: '#2a2a3a' } },
+    ev_dev: { n: '지나가던 개발자', title: '버그 아니고 기능', look: { hair: '#1a1a1a', cloth: '#3a4a5a', hat: 'hood', hatColor: '#2e3a48', skin: '#e8c8a8', eye: '#1a1a1a' } },
+    ev_vlog: { n: '브이로거', title: '구독 · 좋아요', look: { hair: '#c86a2a', cloth: '#e84a6a', cloth2: '#fff0f0', hat: 'cap', hatColor: '#ff3a3a', skin: '#f6d6be', eye: '#3a2a1a' } },
+    ev_aunt: { n: '잔소리 대마왕', title: '엄친아 홍보대사', look: { hair: '#6a3a5a', hairStyle: 'bob', cloth: '#b84a8a', type: 'dress', cloth2: '#f6d6e6', skin: '#f2d0b8', eye: '#3a2a2a' } },
+    ev_shell: { n: '야바위꾼', title: '컵 세 개의 달인', look: { hair: '#2a2a2a', cloth: '#2a4a3a', cloth2: '#e8d8a8', hat: 'cap', hatColor: '#c8a83a', skin: '#e8c0a0', eye: '#1a1a1a' } },
+    ev_peddler: { n: '떠돌이 행상인', title: '어디서 나타났지?', look: { hair: '#5a4a3a', cloth: '#6a5a3a', type: 'robe', cloth2: '#c8b088', hat: 'hood', hatColor: '#5a4a2a', skin: '#e2b894', beard: '#5a4a3a', eye: '#2a1a1a' } }
+  };
+  function gooseSprite() {
+    const G = ['....oo....', '...owwo...', '...owko...', '..oowwy...', '...ow.....', '...ow.....', '.ooowoo...', 'owwwwwwo..', 'owwwwwwwo.', 'owwwwwwwo.', '.owwwwwo..', '..oyyoo...', '..y..y....'];
+    const C = { o: '#2b1a24', w: '#fbfbf4', k: '#111', y: '#f09a1a' };
+    const mk = (flip, up) => { const c = document.createElement('canvas'); c.width = 10; c.height = 14; const x = c.getContext('2d');
+      G.forEach((row, yy) => [...row].forEach((ch, xx) => { if (C[ch]) { x.fillStyle = C[ch]; x.fillRect(flip ? 9 - xx : xx, yy + (up ? 0 : 1), 1, 1); } })); c.hd = 0.8; return c; };
+    return [0, 1, 2, 3].map(d => [mk(d !== 2, false), mk(d !== 2, true), mk(d !== 2, false)]);
+  }
+  function ensureSprite(id) {
+    if (SPR[id]) return true;
+    const c = EVENT_CAST[id]; if (!c) return false;
+    try { SPR[id] = c.goose ? gooseSprite() : buildSprite(Object.assign({ skin: '#f2d2b6' }, c.look)); } catch (e) { return false; }
+    if (typeof CUT_CAST !== 'undefined' && !CUT_CAST[id]) CUT_CAST[id] = { n: c.n, title: c.title, look: c.look };
+    return true;
+  }
+  function castPic(id) {
+    if (NPCS[id]) return portraitHTML(id, NPCS[id].look, 'happy');
+    const c = EVENT_CAST[id]; if (!c) return null;
+    if (c.goose) { const cv = SPR[id][0][1]; return `<img class="ovr" alt="" style="image-rendering:pixelated;object-fit:contain;padding:12%" src="${cv.toDataURL()}">`; }
+    return portraitSVG(c.look, 'happy');
+  }
+  // id의 인물이 걸어와서 이벤트 시작. 길이 막혀 있으면 그 자리에서 바로 시작
+  function appearEvent(id, words, turnFn, opts) {
+    if (window._raidOn) return false;
+    // 대화창 그림도 걸어온 그 인물로 (사물 그림 대신)
+    const baseFn = turnFn;
+    turnFn = () => { const t = baseFn(); try { if (t && !t.who && !t.svg) t.svg = castPic(id); } catch (e) {} return t; };
+    if (ensureSprite(id) && typeof runnerEvent === 'function') {
+      const n = (NPCS[id] && NPCS[id].n) || (EVENT_CAST[id] && EVENT_CAST[id].n) || '누군가';
+      if (runnerEvent(id, words, turnFn, Object.assign({ soft: true, line: `${n}${josa(n, '이', '가')} 다가와 당신 앞에 멈춰 선다.` }, opts || {}))) return true;
+    }
+    return popEvent(words, turnFn, 3);
+  }
+  window.appearEvent = appearEvent;
+
   // ================================================================ 🤪 병맛 돌발 이벤트
   // 각각 자기만의 「등장 카드」(sting)가 있다
+  const MEME_ACTOR = { goose: 'ev_goose', mbti: 'ev_mbti', gamble: 'ev_gambler', jjk: 'ev_research', dev: 'ev_dev', vlog: 'ev_vlog', musical: 'moa', jansori: 'ev_aunt' };
   function memeEvent(style, big, small, words, turnFn, shk) {
     sting('meme ' + style, big, small, 1500);
-    return popEvent(words, turnFn, shk || 3);
+    const id = MEME_ACTOR[style];
+    return id ? appearEvent(id, words, turnFn) : popEvent(words, turnFn, shk || 3);
   }
   const TOWN = m => m.theme === 'town', OUT = m => m.theme === 'town' || m.theme === 'forest', ANY = m => m.theme !== 'interior';
   const res = (title, txt, fx, roll) => Object.assign(simple(title, 'sign', txt), { fx: applyFx(fx || {}), roll });

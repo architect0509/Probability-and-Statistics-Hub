@@ -1,0 +1,179 @@
+/* =========================================================================
+   🟫 픽셀아트 UI 테마 — game.css 뒤에 덮어쓴다
+   · 둥근 모서리 · 흐림(blur) · 부드러운 그라데이션 · 번지는 그림자를 모두 없애고
+     3px 계단식 테두리 + 위/왼쪽 밝은 줄 + 아래/오른쪽 어두운 줄로 「도트 창」을 만든다
+   · 글꼴: 갈무리(Galmuri, OFL) — assets/fonts 에 직접 들어 있음
+   ========================================================================= */
+@font-face { font-family: 'Galmuri11'; src: url(../assets/fonts/Galmuri11.woff2) format('woff2'); font-weight: 100 600; font-display: swap; }
+@font-face { font-family: 'Galmuri11'; src: url(../assets/fonts/Galmuri11-Bold.woff2) format('woff2'); font-weight: 700 950; font-display: swap; }
+@font-face { font-family: 'Galmuri9'; src: url(../assets/fonts/Galmuri9.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --px: 3px;
+  --o: #2b1a24;            /* 외곽선 */
+  --pp: #f3e3bd; --pp-hl: #fff6dc; --pp-sh: #cfa96b;   /* 종이 */
+  --dk: #2e2235; --dk-hl: #4d3c56; --dk-sh: #160f1b; --dk-o: #0b070e; /* 어두운 창 */
+  --gd: #f2b830; --gd-hl: #ffe48a; --gd-sh: #b0760e;   /* 금색 */
+  --wn: #a8364a; --wn-hl: #d8607a; --wn-sh: #6a1a2a;   /* 포도주색 */
+  --pxfont: 'Galmuri11', 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+/* ---- 공통: 글꼴 · 모서리 · 흐림 제거 ---- */
+body, button, input, select, textarea, #hud, #dlg, #panel, #title, #toast, #banner, #cut, #br, #fxstage, #loading { font-family: var(--pxfont) !important; }
+#hud *, #dlg *, #panel *, #title *, #toast *, #banner, #br *, #fxstage *, #cut *, #loading *, .zoombox *, .abtns * { border-radius: 0 !important; }
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+canvas, #dlg-portrait img, .cutpic, .atl, img { image-rendering: pixelated; }
+::selection { background: var(--gd); color: var(--o); }
+
+/* ---- 도트 창 3종 ---- */
+/* 종이(밝은) 창 */
+.pbox, #dlg .dlg-top, #dlg .sec-choice, #title .tcard, #dlg-calc:not(.collapsed) {
+  background: var(--pp) !important; border: 0 !important;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--o), 0 var(--px) 0 0 var(--o), calc(var(--px) * -1) 0 0 0 var(--o), var(--px) 0 0 0 var(--o),
+    0 calc(var(--px) * 3) 0 0 rgba(0,0,0,.35),
+    inset var(--px) var(--px) 0 0 var(--pp-hl), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--pp-sh) !important;
+}
+/* 어두운 창 (HUD · 알림) */
+.locbox, .ib, .goldbox, .zoombox button, .rb, #toast .tst, #banner.show, .br-box, .ev-hero, .lp-total, #dlg .dlg-left, #dlg-calc.collapsed {
+  background: var(--dk) !important; border: 0 !important; color: #f6ead0;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--dk-o), 0 var(--px) 0 0 var(--dk-o), calc(var(--px) * -1) 0 0 0 var(--dk-o), var(--px) 0 0 0 var(--dk-o),
+    0 calc(var(--px) * 2) 0 0 rgba(0,0,0,.35),
+    inset var(--px) var(--px) 0 0 var(--dk-hl), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--dk-sh) !important;
+}
+/* 버튼 (종이 위의 단추) */
+.choice, .pbtn, #dlg .dlg-tools button, .sl3, .lp-seg button, .att-cell, .pass-cell, .lp-ch, .pass-cell button, .raid-tiers .tier button, #panel-body button:not(.lp-seg button):not(.ev-btn) {
+  background: #fbf0d6 !important; border: 0 !important; color: var(--o) !important;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--o), 0 var(--px) 0 0 var(--o), calc(var(--px) * -1) 0 0 0 var(--o), var(--px) 0 0 0 var(--o),
+    0 calc(var(--px) * 2) 0 0 var(--o),
+    inset var(--px) var(--px) 0 0 #fffbe9, inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 #d9b984 !important;
+  transition: none !important;
+}
+.choice:hover, .pbtn:hover, #dlg .dlg-tools button:hover, .sl3:hover, .lp-seg button:hover { background: #fff6e0 !important; }
+.choice:active, .pbtn:active, #dlg .dlg-tools button:active, .sl3:active, .ib:active, .rb:active, .zoombox button:active, .ev-btn:active, #dlg-send:active, .sl3-start:active {
+  transform: translateY(var(--px)) !important;
+}
+/* 강조 단추 (금색 · 포도주색) */
+#dlg-send, .ev-btn, .sl3-start, .pass-cell button, .raid-tiers .tier button, .lp-seg button.on {
+  background: var(--gd) !important; color: var(--o) !important; border: 0 !important; animation: none !important;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--o), 0 var(--px) 0 0 var(--o), calc(var(--px) * -1) 0 0 0 var(--o), var(--px) 0 0 0 var(--o),
+    0 calc(var(--px) * 2) 0 0 var(--o),
+    inset var(--px) var(--px) 0 0 var(--gd-hl), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--gd-sh) !important;
+}
+.sl3-start { background: var(--wn) !important; color: #fff !important;
+  box-shadow: 0 -3px 0 0 var(--o), 0 3px 0 0 var(--o), -3px 0 0 0 var(--o), 3px 0 0 0 var(--o), 0 6px 0 0 var(--o), inset 3px 3px 0 0 var(--wn-hl), inset -3px -3px 0 0 var(--wn-sh) !important; }
+.ev-btn.done, .ev-btn:disabled { background: #8a7a8a !important; color: #e6dccf !important; box-shadow: 0 -3px 0 0 var(--o), 0 3px 0 0 var(--o), -3px 0 0 0 var(--o), 3px 0 0 0 var(--o), inset 3px 3px 0 0 #a89aa8, inset -3px -3px 0 0 #5a4c5a !important; }
+
+/* 입력 칸: 오목한 도트 틀 */
+#dlg-input, #title-name, #panel-body input, #panel-body select, #panel-body textarea {
+  background: #fffaf0 !important; border: 0 !important; color: var(--o) !important;
+  box-shadow: 0 -3px 0 0 var(--o), 0 3px 0 0 var(--o), -3px 0 0 0 var(--o), 3px 0 0 0 var(--o), inset 3px 3px 0 0 #d9b984, inset -3px -3px 0 0 #fffbe9 !important;
+  outline: none !important;
+}
+#dlg-input:focus, #title-name:focus { box-shadow: 0 -3px 0 0 var(--wn), 0 3px 0 0 var(--wn), -3px 0 0 0 var(--wn), 3px 0 0 0 var(--wn), inset 3px 3px 0 0 #d9b984, inset -3px -3px 0 0 #fffbe9 !important; }
+
+/* ---- HUD ---- */
+#hud .topbar { gap: 8px; }
+#hud .icons { gap: 8px !important; }
+.ib { padding: 6px 8px 5px !important; margin: 3px; }
+.ib .ic, .ib svg { shape-rendering: crispEdges; }
+.goldbox { color: var(--gd) !important; margin: 3px; }
+.locbox { margin: 3px; }
+.hpbar { background: #3a1a24 !important; border: 0 !important; box-shadow: 0 0 0 2px var(--dk-o) !important; height: 10px !important; }
+#hud-hp { background: #e0485a !important; box-shadow: inset 0 3px 0 0 #ff8a96, inset 0 -2px 0 0 #9a2030 !important; transition: width .2s steps(4) !important; }
+#hud-hptxt { text-shadow: 1px 1px 0 #000 !important; }
+#hud-ev { background: #e0284f !important; box-shadow: 0 0 0 2px var(--dk-o) !important; animation: pxBlink 1s steps(2) infinite !important; }
+@keyframes pxBlink { 50% { opacity: .35; } }
+.zoombox { gap: 10px !important; }
+.zoombox button { color: #ffe9a8 !important; font-family: var(--pxfont) !important; }
+.rb { color: #ffe9a8 !important; }
+.joy { border-radius: 0 !important; background: rgba(46,34,53,.55) !important; border: 0 !important; box-shadow: 0 0 0 3px var(--dk-o), inset 3px 3px 0 0 var(--dk-hl), inset -3px -3px 0 0 var(--dk-sh) !important; }
+#joy-knob { border-radius: 0 !important; background: var(--gd) !important; box-shadow: 0 0 0 3px var(--o), inset 3px 3px 0 0 var(--gd-hl), inset -3px -3px 0 0 var(--gd-sh) !important; }
+#banner { text-shadow: 3px 3px 0 var(--o) !important; }
+
+/* ---- 대화창 ---- */
+#dlg { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#dlg .dlg-right { gap: 12px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+#dlg .dlg-top, #dlg .sec-choice { margin: 3px; }
+#dlg .dlg-left { margin: 6px; }
+#dlg-portrait, #dlg-portrait img, #dlg-portrait > * { box-shadow: 0 0 0 3px var(--o) !important; border: 0 !important; }
+#dlg-name { text-shadow: 2px 2px 0 var(--dk-o) !important; }
+#dlg .sec h5, #dlg .dlg-top .sec-desc > h5 { letter-spacing: 1px !important; font-family: 'Galmuri9', var(--pxfont) !important; }
+#dlg .sec h5::before, #dlg .dlg-top .sec-desc > h5::before { transform: none !important; background: var(--wn) !important; box-shadow: 2px 2px 0 var(--o); }
+#dlg-desc { background: #fffaf0 !important; box-shadow: inset 0 0 0 3px #e3c992, inset 3px 3px 0 3px #fffdf6 !important; border: 0 !important; }
+#dlg-desc .say { background: #fbe3ea !important; border-left: 4px solid #c4607e !important; }
+#dlg-desc .quiz, #dlg-desc .lesson, #dlg-desc .sol, #dlg-desc .fhint, .qrecap { border: 0 !important; box-shadow: 0 0 0 3px var(--o), inset 3px 3px 0 0 rgba(255,255,255,.7) !important; margin: 10px 3px 6px !important; }
+#dlg-desc .quiz { background: #fff6dc !important; }
+#dlg-desc .sol { background: #e6f5de !important; } #dlg-desc .fhint { background: #e2efff !important; }
+#dlg-desc .qch { background: var(--wn) !important; box-shadow: 2px 2px 0 var(--o); }
+#dlg-desc .roll { background: var(--dk) !important; box-shadow: 0 0 0 2px var(--dk-o), 3px 3px 0 0 var(--dk-o) !important; }
+#dlg-desc .fx { background: #ece0ff !important; box-shadow: 0 0 0 2px #6a4a9a !important; }
+.ex.vex { background: #fff0c4 !important; border-left: 0 !important; box-shadow: 0 0 0 2px #c88a1a, inset 4px 0 0 0 #e8b13c !important; }
+.br-fb { background: #fbeef0 !important; border-left: 0 !important; box-shadow: 0 0 0 2px #a8364a, inset 4px 0 0 0 #e04a5a !important; }
+#dlg .choice { margin: 3px 3px 6px; }
+#dlg .choice .k, #dlg .choice [class*="ic"], #dlg .choice > i, #dlg .choice > span:first-child { border-radius: 0 !important; }
+#dlg .dlg-tools button { font-size: 12px !important; }
+#dlg .stat-sec { border-top: 3px dashed rgba(43,26,36,.25) !important; }
+#dlg .dlg-top .stat-sec, #dlg .dlg-top .stat-sec::before { background-image: none !important; }
+#dlg .dlg-top .stat-sec::before { background: repeating-linear-gradient(0deg, var(--pp) 0 3px, transparent 3px 6px) !important; opacity: .9; }
+.dlg-tools .tag, .choice .tag { border-radius: 0 !important; box-shadow: 0 0 0 2px rgba(43,26,36,.35) !important; }
+
+/* ---- 패널 (지도 · 퀘스트 · 가방 · 이벤트) ---- */
+#panel { background: rgba(14,9,18,.62) !important; }
+.pbox { overflow: visible !important; margin: 6px; }
+#panel-title, .pbox > header, .pbox .phead { background: var(--wn) !important; color: #fff !important; text-shadow: 2px 2px 0 var(--wn-sh) !important; box-shadow: inset 0 -3px 0 0 var(--wn-sh), inset 0 3px 0 0 var(--wn-hl) !important; }
+#panel-close { background: var(--dk) !important; color: #ffe9a8 !important; border: 0 !important; box-shadow: 0 0 0 3px var(--dk-o), inset 2px 2px 0 0 var(--dk-hl), inset -2px -2px 0 0 var(--dk-sh) !important; }
+.lp-seg { background: transparent !important; gap: 10px !important; padding: 4px 4px 8px !important; }
+.lp-track, .raid-hp, .br-hp, .br-timer { border-radius: 0 !important; box-shadow: 0 0 0 2px var(--o) !important; }
+.lp-track i, .raid-hp i, .br-hp i, .br-timer i { border-radius: 0 !important; background-image: none !important; }
+.lp-track i { box-shadow: inset 0 2px 0 0 rgba(255,255,255,.45); }
+.lp-tip { background: #efe0bc !important; box-shadow: 0 0 0 2px #cfa96b !important; }
+.att-cell, .pass-cell, .lp-ch { margin: 3px; }
+.att-cell.today, .pass-cell.can { animation: pxBlink 1.2s steps(2) infinite !important; background: #fff3c4 !important; }
+.pass-cell.rare { background: #f2e4ff !important; }
+.att-cell.done, .pass-cell.got { opacity: .6; }
+.evd { box-shadow: 0 0 0 2px var(--o) !important; }
+.ev-hero { margin: 3px 3px 10px; }
+.lp-ring circle { stroke-linecap: butt !important; }
+
+/* ---- 알림 ---- */
+#toast .tst { margin: 3px; padding: 8px 12px !important; }
+#toast .tst-ic { background: var(--gd) !important; box-shadow: 0 0 0 2px var(--o) !important; color: var(--o); }
+
+/* ---- 타이틀 ---- */
+#title .logo .k { text-shadow: 3px 3px 0 #7a2a3a, 6px 6px 0 #2a1d2b !important; font-family: 'Galmuri11', var(--pxfont) !important; font-weight: 900; letter-spacing: 0 !important; }
+#title .logo .s { font-family: 'Galmuri9', var(--pxfont) !important; }
+.sl3 { padding: 8px !important; margin: 3px; }
+.sl3-stage { box-shadow: inset 0 0 0 3px var(--o) !important; }
+.sl3.sel, .sl3.on, .sl3.active { background: #fff1c4 !important; box-shadow: 0 -3px 0 0 var(--wn), 0 3px 0 0 var(--wn), -3px 0 0 0 var(--wn), 3px 0 0 0 var(--wn), 0 6px 0 0 var(--wn-sh), inset 3px 3px 0 0 #fffbe9, inset -3px -3px 0 0 #d9b984 !important; }
+.sl3-bar, .sl3-bar i { border-radius: 0 !important; }
+
+/* ---- 전투 HUD · 등장 카드 ---- */
+.br-box { --dk-o: #6a0a1a; }
+.br-pic { box-shadow: 0 0 0 3px #ff8a9a !important; }
+.br-pop, .exit-line { text-shadow: 3px 3px 0 #3a0a18 !important; -webkit-text-stroke: 0 !important; }
+.stg-in { box-shadow: 0 0 0 4px var(--o), 6px 6px 0 4px rgba(0,0,0,.4) !important; }
+.stg.alarm .stg-in, .stg.wave .stg-in, .stg.weekly .stg-in, .stg.rage .stg-in, .stg.end .stg-in { box-shadow: none !important; }
+.stg-in b { text-shadow: 4px 4px 0 rgba(0,0,0,.55) !important; -webkit-text-stroke: 0 !important; }
+.br-result { box-shadow: 0 0 0 3px var(--o) !important; }
+.exit-win .fly, .exit-lose .runner .face { box-shadow: 0 0 0 4px var(--o) !important; }
+.cf { width: 8px !important; height: 8px !important; }
+
+/* ---- 계산기 ---- */
+#dlg-calc .cc-k, #dlg-calc .cc-put, #dlg-calc .cc-z button { border-radius: 0 !important; border: 0 !important; box-shadow: 0 0 0 2px var(--o), inset 2px 2px 0 0 rgba(255,255,255,.6), inset -2px -2px 0 0 rgba(0,0,0,.18) !important; }
+#dlg-calc .cc-screen { border-radius: 0 !important; box-shadow: inset 0 0 0 3px var(--o) !important; }
+
+/* ---- 움직임: 부드러운 보간 대신 계단식 ---- */
+.choice, .ib, .rb, .pbtn, .ev-btn { transition: none !important; }
+#dlg { transition-timing-function: steps(6, end) !important; }
+
+/* =========================================================================
+   대화창이 넓어서 좌우 단추(조이스틱 · 확대/축소 · 행동 단추)와 겹칠 때:
+   pixelui.js 가 --side-k(0.5~1)를 정해 주면 그만큼 작아진다
+   ========================================================================= */
+.zoombox { transform: translateY(-50%) scale(var(--side-k, 1)) !important; transform-origin: right center; }
+.abtns { transform: scale(var(--side-k, 1)); transform-origin: right bottom; }
+#joyzone { transform: scale(var(--side-k, 1)); transform-origin: left bottom; }
