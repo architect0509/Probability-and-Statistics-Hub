@@ -94,7 +94,8 @@ const STAGE = [[2, 0], [-2, 0], [1, -2], [-1, -2], [2, -1], [-2, -1], [3, 0], [-
 function stageSpot(taken, pref) {
   const tryList = pref ? [pref].concat(STAGE) : STAGE;
   for (const [dx, dy] of tryList) { const x = PLAYER.x + dx, y = PLAYER.y + dy; if (freeSpot(x, y, taken) && cinePath(x, y, PLAYER.x, PLAYER.y) !== null) return [x, y]; }
-  for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = PLAYER.x + dx, y = PLAYER.y + dy; if (freeSpot(x, y, taken)) return [x, y]; }
+  // 가까운 칸부터: 플레이어와 길로 이어진 칸만 (벽 너머 · 지붕 뒤에 서서 안 보이는 일 없게)
+  for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = PLAYER.x + dx, y = PLAYER.y + dy; if (freeSpot(x, y, taken) && !(typeof ROOFCH !== 'undefined' && String(ROOFCH).includes(MAP.g[y][x])) && cinePath(x, y, PLAYER.x, PLAYER.y) !== null) return [x, y]; }
   return null;
 }
 // 먼 곳에서 걸어 들어올 출발점 (플레이어와 길로 이어진 6~9칸 거리)

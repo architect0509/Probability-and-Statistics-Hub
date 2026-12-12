@@ -1317,6 +1317,17 @@ function tryStep(inp) {
     // 좁은 길을 사람이 막고 있으면: 잠깐 밀고 있으면 자리를 바꿔 지나간다 (수호자 · 보스는 제외)
     if (!(dx && dy) && !walkable(nx, ny) && walkable(nx, ny, true)) {
       const a = ACTORS.find(a => a.x === nx && a.y === ny);
+      // 수호자처럼 비켜 주지 않는 상대: 잠깐 밀고 있으면 말을 걸어 길을 여는 방법(문제 · 설득)을 보여 준다
+      if (a && !canSwapActor(a, nx, ny) && !a.temp) {
+        const now = performance.now();
+        if (PLAYER._blockA !== a || now - PLAYER._blockT > 260) { PLAYER._blockA = a; PLAYER._blockS = now; }
+        PLAYER._blockT = now;
+        if (now - PLAYER._blockS > 450 && NPCS[a.id] && typeof npcTurn === 'function' && !dlgOpen) {
+          PLAYER._blockA = null; clearHeld(); a.dir = [3, 2, 1, 0][PLAYER.dir];
+          if (NPCS[a.id].guard && !S.flags.guardBumpTip) { S.flags.guardBumpTip = 1; toast('🛡 수호자는 비켜 주지 않아요. 문제를 풀거나 설득하면 길이 열려요.'); }
+          openTurn(npcTurn(a.id)); return true;
+        }
+      }
       if (a && canSwapActor(a, nx, ny)) {
         const now = performance.now();
         if (a.temp && (typeof EVT === 'undefined' || !EVT || EVT.a !== a)) { ACTORS.splice(ACTORS.indexOf(a), 1); }

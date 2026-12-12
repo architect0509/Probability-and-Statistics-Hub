@@ -377,6 +377,11 @@
   if (baseMaybeBias) window.maybeBias = maybeBias = function () {
     if (!MAP || !OUTDOOR.includes(locOf(MAP))) return false;
     if (window._elseOn) return false;
+    // 좁은 길목(성문 · 다리 · 골목)에서는 편향단이 설 자리가 없어 안 보인다 → 넓은 곳에 나올 때까지 미룬다
+    if (S && S.biasNext !== undefined && (S.biasSteps || 0) + 1 >= S.biasNext) {
+      let open = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const c = MAP.g[PLAYER.y + dy] && MAP.g[PLAYER.y + dy][PLAYER.x + dx]; if (c !== undefined && !SOLID.has(c) && !'D^v~'.includes(c)) open++; }
+      if (open < 15) return false;
+    }
     return baseMaybeBias.apply(this, arguments);
   };
 
@@ -872,6 +877,21 @@
       R(0, 60, W, 36, '#8a6040'); for (let i = 0; i < W; i += 12) R(i, 60, 1, 36, '#6a4a30');
       if (kind === 'smithy') { R(140, 30, 40, 30, '#5a4a4a'); R(146, 36, 28, 18, '#ff7a2a'); R(150, 40, 20, 10, '#ffd060'); R(30, 54, 26, 8, '#5a5a6a'); R(36, 46, 14, 8, '#7a7a8a'); }
       else { R(120, 40, 72, 22, '#5a3a20'); R(120, 40, 72, 3, '#8a5a30'); for (const bx of [130, 150, 170]) { R(bx, 22, 12, 18, '#a0602a'); R(bx, 26, 12, 2, '#6a6a7a'); } R(20, 10, 6, 10, '#ffd060'); R(18, 8, 10, 2, '#4a4a5a'); }
+    } else if (kind === 'bamboo') {
+      R(0, 0, W, 96, past ? '#2a3a22' : '#1e3a2a'); R(0, 0, W, 30, past ? '#3a4a3a' : '#2a4a5a');
+      for (let i = 0; i < 26; i++) { const bx = (i * 29) % W, w = 3 + (i % 2); R(bx - 1, 0, w + 2, 80, '#16281a'); R(bx, 0, w, 80, i % 3 ? '#5aa84a' : '#6fbf5a'); R(bx, 0, 1, 80, '#9ae08a'); for (let y = (i * 7) % 12; y < 80; y += 12) R(bx - 1, y, w + 2, 1, '#2a5a2a'); }
+      R(0, 76, W, 20, '#5a4a2a'); dither(76, 96, '#5a4a2a', '#6a5a32');
+      for (let i = 0; i < 9; i++) { const sx = 60 + (i % 3) * 18, sy = 80 + Math.floor(i / 3) * 5; R(sx, sy, 14, 4, i % 2 ? '#7fe08a' : '#4a5a46'); }
+    } else if (kind === 'mist') {
+      R(0, 0, W, 96, '#22283a'); for (let i = 0; i < 7; i++) { const tx = i * 30 + 6; R(tx + 8, 24, 5, 56, '#2a2a30'); x.fillStyle = '#2a3a3a'; x.beginPath(); x.arc(tx + 10, 26, 15, 0, 7); x.fill(); }
+      R(0, 76, W, 20, '#2a3a30');
+      for (const [lx, on] of [[40, 1], [96, 1], [152, 0]]) { R(lx - 3, 58, 6, 18, '#4a4a54'); R(lx - 5, 54, 10, 4, '#5a5a66'); R(lx - 1, 61, 2, 5, on ? '#bfe8ff' : '#3a3a46'); if (on) { x.fillStyle = 'rgba(140,200,255,.25)'; x.beginPath(); x.arc(lx, 63, 12, 0, 7); x.fill(); } }
+      x.fillStyle = 'rgba(210,220,240,.28)'; for (let i = 0; i < 4; i++) { x.beginPath(); x.ellipse(((t / 80 + i * 60) % (W + 80)) - 40, 50 + i * 10, 60, 8, 0, 0, 7); x.fill(); }
+    } else if (kind === 'garden') {
+      R(0, 0, W, 40, past ? '#c88a5a' : '#8ac0e8'); R(0, 30, W, 18, '#b8b0c8'); for (let i = 0; i < W; i += 10) R(i, 26, 6, 4, '#a49cb6');
+      R(0, 48, W, 48, '#5aa845'); for (let i = 0; i < W; i += 16) R(i, 70, 14, 14, (i / 16) % 2 ? '#e8e4f0' : '#cfc8dc');
+      for (const sx of [30, 70, 122, 162]) { R(sx - 4, 50, 8, 18, '#dcd8e6'); R(sx - 3, 44, 6, 6, '#dcd8e6'); R(sx - 6, 66, 12, 4, '#8e8a96'); }
+      R(0, 60, W, 2, '#3a7a34');
     } else if (kind === 'forest') {
       R(0, 0, W, 96, '#1e3a2a'); R(0, 0, W, 40, '#2a4a6a'); for (let i = 0; i < 18; i++) R((i * 37) % W, (i * 13) % 30, 1, 1, '#fff6c0');
       for (let i = 0; i < 9; i++) { const tx = i * 24 - 4, th = 30 + (i * 17) % 20; R(tx + 8, 70 - th + 20, 5, th, '#4a3020'); x.fillStyle = i % 2 ? '#2a6a3a' : '#3a7a42'; x.beginPath(); x.arc(tx + 10, 60 - th + 22, 14, 0, 7); x.fill(); }
@@ -1011,8 +1031,13 @@
   })();
   function pickScene() {
     const seen = S.elseSeen || {};
-    const pool = ELSE.filter(s => { try { return !s.cond || s.cond(); } catch (e) { return false; } }).filter(s => s.cast.every(c => NPCS[c[0]] && SPR[c[0]]));
+    let pool = ELSE.filter(s => { try { return !s.cond || s.cond(); } catch (e) { return false; } }).filter(s => s.cast.every(c => NPCS[c[0]] && SPR[c[0]]));
+    // 그 장소 근처에서만: 과거 회상 · 지역 이야기
+    pool = pool.filter(s => typeof window.sceneHere !== 'function' || window.sceneHere(s));
     if (!pool.length) return null;
+    // 이곳에서만 볼 수 있는 장면(회상 · 지역 이야기)이 있으면 그쪽을 더 자주
+    const local = pool.filter(s => s.past || s.maps);
+    if (local.length && Math.random() < .6) { const lf = local.filter(s => !seen[s.id]); return rnd(lf.length ? lf : local); }
     const fresh = pool.filter(s => !seen[s.id]);
     if (fresh.length) return rnd(fresh);
     // 다 본 뒤에는 가장 덜 본 것 중에서 (몇 장면은 대사가 상황에 따라 바뀐다)
@@ -1025,7 +1050,12 @@
     if (!flag('met_bruno')) return false; // 튜토리얼 끝난 뒤부터
     S.elseSteps = (S.elseSteps || 0) + 1 + (bonus || 0);
     if (S.elseNext === undefined) S.elseNext = 70 + (Math.random() * 50 | 0);
-    if (S.elseSteps < S.elseNext) return false;
+    if (S.elseSteps < S.elseNext) {
+      // 아직 못 본 회상이 일어난 곳 근처라면, 걸음마다 조금씩 확률로 먼저 재생
+      if (S.elseSteps < 35 || Math.random() > .025 || typeof window.sceneHere !== 'function') return false;
+      const seen0 = S.elseSeen || {};
+      if (!ELSE.some(s => (s.past || s.maps) && !seen0[s.id] && window.sceneHere(s) && s.cast.every(c => NPCS[c[0]] && SPR[c[0]]))) return false;
+    }
     const sc = pickScene(); if (!sc) return false;
     S.elseSteps = 0; S.elseNext = 90 + (Math.random() * 80 | 0); S.elseLast = sc.id;
     clearHeld(); window._evtLock = Date.now() + 1200;
@@ -1538,6 +1568,84 @@
       [1, '…내가 졌다. 차 한 잔 살게.'], [0, '(그 차 한 잔이 25년째 이어지고 있다.)']] }
   ];
   MORE_PAST.forEach(sc => ELSE.push(sc));
+  // ---- 길목 지역의 이야기 (왕실 정원 · 대나무숲 · 안개숲) — 출연진은 모두 기존 인물(제공된 일러스트) ----
+  const RG_DONE = k => !!(S && S.rg && S.rg[k]);
+  [
+    { id: 'p_garden', cap: '🕰 30년 전, 왕실 정원에서…', past: true, place: 'garden', maps: ['gateN', 'castle'], cast: [['vivian', '어린 왕녀 로제'], ['aegis', '젊은 근위병']], lines: () => [
+      [0, '(정원의 석상 앞. 어린 왕녀가 조각칼로 받침돌에 숫자를 새기고 있다.)'],
+      [1, '왕녀님, 석상에 낙서를 하시면 정원사가 울어요.'],
+      [0, '낙서 아니야. 기록이야. 1, 3… 그리고 20.'],
+      [1, '20만 너무 크네요. 평균이 확 올라가겠는데요.'],
+      [0, '응. 언니도 그랬어. 혼자 너무 커서… 다들 언니만 빼면 「정상」이 된대.', '…'],
+      [0, '그래서 여기 새겨 둘 거야. 빼면 평균은 예뻐지지만, 그건 거짓말이니까.', '!'],
+      [1, '……(근위병은 칼집을 고쳐 잡고, 아무도 정원에 들어오지 못하게 문 앞에 선다.)']] },
+    { id: 'k_garden', cap: '한편, 왕실 정원에서…', place: 'garden', maps: ['gateN', 'castle'], cast: [['sigma'], ['vivian']], lines: () => RG_DONE('statueDone') ? [
+      [0, '왕녀님, 비밀 정원 문이 열렸습니다. 누군가 석상 순서를 맞혔습니다.'],
+      [1, '평균 순서로? …중앙값 순서로 만졌으면 안 열렸을 텐데.'],
+      [0, '예. 성직자 석상의 20 때문에 다들 거기서 틀립니다.'],
+      [1, '그 20을 빼지 않고 계산한 사람이구나. …다행이다.', '!']] : [
+      [0, '왕녀님, 정원 석상 받침돌의 숫자를 지우자는 건의가 또 올라왔습니다. 「미관상」이랍니다.'],
+      [1, '안 돼. 그 숫자는 내가 일곱 살 때 새긴 거야.'],
+      [0, '…성직자 석상의 20 말씀이시군요.'],
+      [1, '응. 그건 빼면 안 되는 숫자야. 누가 그걸 알아볼 때까지는.']] },
+    { id: 'p_bamboo', cap: '🕰 30년 전, 대나무숲에서…', past: true, place: 'bamboo', maps: ['bambooW'], cast: [['silva', '숲지기 실바'], ['fairy', '어린 요정 피오']], lines: () => [
+      [0, '(새벽. 대나무숲이 바람에 운다. 엘프가 아이 셋을 대나무 사이로 숨긴다.)'],
+      [1, '실바, 수레가 서쪽 길로 돌아오고 있어! 횃불이 세 개!'],
+      [0, '괜찮아. 이 숲은 바람이 불면 발소리를 다 먹어 버려.'],
+      [1, '그럼 아이들은 언제 나와?'],
+      [0, '공터의 죽순 아홉 개가 전부 빛나면. 그게 「이제 안전하다」는 신호야.', '!'],
+      [1, '…하나만 밟아도 옆에 것까지 뒤집히잖아. 아이들이 그걸 풀 수 있을까?'],
+      [0, '풀 수 있어. 숫자로 자기를 재던 어른들보다는 훨씬 잘.']] },
+    { id: 'k_bamboo', cap: '한편, 바람 우는 대나무숲에서…', place: 'bamboo', maps: ['bambooW'], cast: [['silva'], ['fairy']], lines: () => RG_DONE('sproutDone') ? [
+      [1, '실바! 공터 죽순이 아홉 개 다 빛나! 삼십 년 만이야!'],
+      [0, '…누가 풀었구나. 그 신호를.'],
+      [1, '이번엔 숨을 사람이 없는데도?'],
+      [0, '그래서 더 좋아. 이제 그건 그냥 놀이가 된 거야.', '!']] : [
+      [1, '실바, 요즘 대나무숲에 발자국이 늘었어. 마을 쪽에서 오는 모험가야.'],
+      [0, '죽순 공터 쪽으로 갔어?'],
+      [1, '응. 밟을 때마다 「으악, 또 뒤집혔어!」 하던데.'],
+      [0, '후후. 한 칸은 다섯 칸을 바꾼다. 순서보다 「어느 칸을 몇 번」이 중요하지.']] },
+    { id: 'p_lantern', cap: '🕰 30년 전, 안개숲 입구에서…', past: true, place: 'mist', maps: ['mistS'], cast: [['hans', '젊은 등불지기 한스'], ['bruno', '젊은 경비병']], lines: () => [
+      [1, '(밤. 안개숲 입구. 경비병이 횃불을 들고 서 있다.)'],
+      [1, '등불지기. 오늘 밤 수레 행렬이 남쪽 폐성채로 간다. 세 등불을 전부 켜라. 명령이다.'],
+      [0, '…안개가 짙은 밤엔 등불을 켜야 길을 잃지 않지요.'],
+      [0, '(등불지기가 첫 번째 등불의 심지를 손가락으로 눌러 끈다.)', '!'],
+      [1, '무, 무슨 짓이야!'],
+      [0, '이 안개에선 수레도 길을 잃고, 수레에서 뛰어내린 아이도 길을 잃지요. 공평하게.'],
+      [1, '……(경비병은 한참 서 있다가 자기 횃불을 진흙에 꽂아 끈다.)', '…'],
+      [1, '…나는 오늘 밤 아무것도 못 봤다.']] },
+    { id: 'k_mist', cap: '한편, 남문 초소에서…', place: 'mist', maps: ['mistS', 'town'], cast: [['bruno'], ['hans']], lines: () => RG_DONE('mistDone') ? [
+      [1, '브루노, 남쪽 숲 안개가 걷혔어. 등불 셋이 다 켜졌더라고.'],
+      [0, '…그 등불은 물음에 답해야 켜지잖아. 삼십 년 동안 아무도 못 켰는데.'],
+      [1, '그 모험가야. 숫자를 「재는」 게 아니라 「읽는」 녀석.'],
+      [0, '(경비대장이 오래 남문 쪽을 바라본다.) …그날 밤 꺼 줘서 고마웠다, 한스.', '…']] : [
+      [1, '브루노, 남쪽 안개숲 등불에 또 불씨가 하나 붙었다가 꺼졌어.'],
+      [0, '누가 물음에 틀린 모양이군.'],
+      [1, '그 등불, 원래 내가 끄던 거잖아. 이제는 켜 주는 사람을 기다리고 있지.'],
+      [0, '…그날 밤 이야기는 하지 말자. 아직은.']] }
+  ].forEach(sc => ELSE.push(sc));
+  // 과거 회상은 그 일이 있었던 곳 근처에서만 (건물 안이거나, 마을에서 그 건물 문 가까이)
+  const SCENE_NEAR = {
+    p_fountain: { town: 'plaza' }, p_jei: { town: 'plaza' }, p_kage: { town: 'any' }, p_tail: { town: 'east' }, p_club: { town: 'any' },
+    p_ledger: { maps: ['court1', 'courtB'], door: ['court1'] }, p_trial: { maps: ['court1', 'courtB'], door: ['court1'] },
+    p_sisters: { maps: ['castle', 'gateN'] }, p_letter: { maps: ['castle', 'gateN'] }, p_repeal: { maps: ['castle', 'gateN'] },
+    p_wagon: { maps: ['forest', 'mistS', 'bambooW'] }, p_bell13: { maps: ['temple'], door: ['temple'] },
+    p_founding: { maps: ['dun1', 'dun2', 'cave'] }, p_inn: { maps: ['inn1', 'inn2'], door: ['inn1'] }, p_bet: { maps: ['lib1', 'libB', 'tower1', 'tower2'], door: ['lib1', 'tower1'] }
+  };
+  function sceneHere(sc) {
+    if (!MAP) return false;
+    if (sc.maps && !SCENE_NEAR[sc.id]) return sc.maps.includes(MAP.id);
+    const n = SCENE_NEAR[sc.id]; if (!n) return !sc.past; // 「한편」 장면은 어디서나, 장소를 모르는 회상은 재생하지 않음
+    if (n.maps && n.maps.includes(MAP.id)) return true;
+    if (MAP.id === 'town') {
+      if (n.town === 'any') return true;
+      if (n.town === 'plaza') return Math.hypot(PLAYER.x - MAP.cx, PLAYER.y - MAP.cy) < 14;
+      if (n.town === 'east') return PLAYER.x > MAP.cx + 8;
+      if (n.door && typeof BUILDINGS !== 'undefined') return BUILDINGS.some(b => n.door.includes(b.map) && b.door && Math.abs(b.door[0] - PLAYER.x) + Math.abs(b.door[1] - PLAYER.y) <= 10);
+    }
+    return false;
+  }
+  window.sceneHere = sceneHere;
   const META = {
     k_report: ['같은 시각', '왕성 알현실', '국왕과 서기가 모험가의 표지판 수를 셌다'],
     k_inn: ['같은 날 저녁', '여관 「신뢰구간 95%」 1층', '고드릭이 마르타에게 상자 이야기를 늘어놓았다'],
@@ -1569,7 +1677,13 @@
     p_club: ['작년 봄', '빈 교실', '하루가 사흘 고민 끝에 동아리 이름을 지었다'],
     p_kage: ['3년 전 여름', '박민수의 방', '박민수가 처음으로 붕대를 감고 「크큭」 했다'],
     p_jei: ['작년 가을', '분수 광장', '제이의 첫 영상에 비둘기가 좋아요를 눌렀다'],
-    p_bet: ['약 25년 전', '대도서관', '에스티마와 몬테가 표본 크기로 내기를 했다']
+    p_bet: ['약 25년 전', '대도서관', '에스티마와 몬테가 표본 크기로 내기를 했다'],
+    p_garden: ['벨레스타력 212년 봄 · 해 질 녘', '왕실 정원 석상 앞', '어린 로제가 석상 받침돌에 「20」을 새겼다'],
+    k_garden: ['같은 시각', '왕실 정원', '시그마와 비비안이 석상의 숫자를 지키기로 했다'],
+    p_bamboo: ['벨레스타력 212년 3월 11일 · 새벽', '바람 우는 대나무숲', '숲지기 실바가 아이 셋을 대나무 사이에 숨겼다'],
+    k_bamboo: ['같은 날 아침', '바람 우는 대나무숲', '실바와 피오가 죽순 공터의 발자국을 세었다'],
+    p_lantern: ['벨레스타력 212년 3월 10일 · 밤', '달그림자 안개숲 입구', '등불지기 한스가 수레 행렬 앞에서 등불을 껐다'],
+    k_mist: ['같은 날 저녁', '남문 초소', '브루노와 한스가 안개숲 등불 이야기를 했다']
   };
   (function cardCss() {
     const st = document.createElement('style');
