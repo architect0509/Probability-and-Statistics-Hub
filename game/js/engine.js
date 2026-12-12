@@ -230,8 +230,15 @@ function openTurn(turn) {
   $('#dlg-status').innerHTML = statusHTML(); syncStatFold();
   // 선택지 3개
   // ✕ 버튼 대신: 그냥 넘어가도 되는 장면이면 맨 아래에 「무시」 선택지를 둔다 (Esc · 4번 키)
-  const ch = (turn.choices || []).slice(0, 3);
-  if (!turn._lock && !ch.some(c => choiceKind(c) === 'ignore')) ch.push({ t: turn.who && NPCS[turn.who] ? '대화를 끝내고 지나간다' : '무시하고 지나간다', kind: 'ignore', run: () => null });
+  // 선택지는 보통 3개. turn.many 면 최대 6개 (+ 무시). 무시 선택지는 언제나 맨 끝
+  const allCh = turn.choices || [], ignCh = allCh.find(c => choiceKind(c) === 'ignore');
+  // 내용이 같은 버튼은 하나만 남긴다 (띄어쓰기 · 📍 표시 무시)
+  const chNorm = c => String(c.t || '').replace(/^📍\s*/, '').replace(/[\s.…!?~▶]+/g, '').toLowerCase();
+  const seenCh = new Set();
+  const ch = allCh.filter(c => c !== ignCh).filter(c => { const k = chNorm(c); if (!k) return true; if (seenCh.has(k)) return false; seenCh.add(k); return true; }).slice(0, turn.many ? 6 : 3);
+  const hasLeave = ch.some(c => /지나간다|대화를끝|자리를뜬다|떠난다$/.test(chNorm(c)));
+  if (ignCh) { if (!seenCh.has(chNorm(ignCh))) ch.push(ignCh); }
+  else if (!turn._lock && !turn.noIgnore && !hasLeave) ch.push({ t: turn.who && NPCS[turn.who] ? '대화를 끝내고 지나간다' : '무시하고 지나간다', kind: 'ignore', run: () => (typeof ignoreReaction === 'function' ? ignoreReaction(turn) : null) });
   const box = $('#dlg-choices'); box.innerHTML = '';
   ch.forEach((c, i) => {
     const b = document.createElement('button');
@@ -243,8 +250,11 @@ function openTurn(turn) {
   box._choices = ch;
   // 짧은 선택지들은 2열로
   { const lens = ch.map(c => String(c.t).replace(/^📍\s*/, '').length), two = ch.length >= 3 && Math.max(...lens) <= 38;
-    box.classList.toggle('two', two); box.classList.toggle('one', !two);
+    const many = ch.length >= 5, duo = !!turn.duo && !many;
+    box.classList.toggle('many', many); box.classList.toggle('duo', duo);
+    box.classList.toggle('two', two && !many && !duo); box.classList.toggle('one', !two && !many && !duo);
     box.classList.toggle('mini', lens.every(n => n <= 12));
+    if (box.classList.contains('many') || box.classList.contains('duo')) box.classList.remove('mini');
     // 2열인데 좀 길면 글자를 줄여서 상자 안에 넣는다
     [...box.children].forEach((b, i) => { b.classList.toggle('sm', two && lens[i] > 18 && lens[i] <= 27); b.classList.toggle('xs', two && lens[i] > 27); }); }
   const inp = $('#dlg-input'); inp.value = ''; inp.placeholder = turn.freeHint || '직접 행동 입력 (예: 노려본다, 동전을 던진다, 힌트)';
@@ -402,22 +412,31 @@ function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] 
 function quizTurn(o) {
   const q = o.q || pickQuiz(o.ch);
   window.QZ_WHO = o.who || null; // 풀이 제목에 「○○의 풀이」
-  const opts = shuffle([{ t: q.a, ok: true }, { t: q.w[0], ok: false }, { t: q.w[1], ok: false }]);
+  // 보기 값이 겹치면 하나만 (정답을 먼저 남긴다)
+  const qn = v => String(v).replace(/\s+/g, '').replace(/^약/, '');
+  const optSeen = new Set();
+  const opts = shuffle([{ t: q.a, ok: true }, { t: q.w[0], ok: false }, { t: q.w[1], ok: false }].filter(op => { const k = qn(op.t); if (optSeen.has(k)) return false; optSeen.add(k); return true; }));
   const head = o.head || '';
   const done = (ok, picked) => {
     if (ok) { S.solvedQ[q.id] = true; AudioSys.sfx('ok'); if (o.peeked) HALF_REWARD = true; } else AudioSys.sfx('fail');
     const res = o.after(ok, q);
     HALF_REWARD = false;
     const nextQ = res && res.help && res.help.q && res.help.q !== q; // 연속 문제: 다음 문제의 힌트는 그대로
-    if (res && !ok && res.isQuiz && !o.fast) { // fast: 습격·레이드처럼 시간 제한이 있는 연속 문제는 해설 창 없이 바로 다음 문제
-      // 연속 문제에서 틀리면: 먼저 해설을 보여 주고, 「다음 문제」를 눌러야 넘어간다
-      res.desc = (res.desc || '').replace(/^<span class="ex">❌ 오답[\s\S]*?<\/span>\n\n/, '');
-      const head2 = (o.head || '').replace(/ · \d+\/\d+.*$/, '');
-      const wrap = { who: o.who, obj: o.obj, title: o.title, sub: o.sub, mood: 'sly', fx: res.fx, roll: res.roll,
-        desc: `${head2 ? head2 + '\n' : ''}<b>❌ 오답이에요.</b> 해설을 확인하고 다음 문제로 넘어가세요.\n` + solutionHTML(q, true, picked),
-        choices: [{ t: '다음 문제로 넘어간다 ▶', tag: '📝 다음 문제', run: () => res }] };
-      res.fx = undefined; res.roll = undefined;
-      return wrap;
+    // 연속 문제: 해설(오답 풀이 · 전투 한마디)이 있으면 먼저 해설 창을 보여 주고, 버튼 하나로 다음 문제에 넘어간다
+    // (시간 제한이 흐르는 레이드만 예외: 해설 창 없이 바로 다음 문제)
+    const timed = o.fast && !(window._raidRB && window._raidRB.noTimer);
+    if (res && res.isQuiz && !timed) {
+      let fb = ''; const fm = /<div class="br-fb">([\s\S]*)<\/div>\s*$/.exec(res.desc || '');
+      if (fm) { fb = fm[1]; res.desc = res.desc.slice(0, fm.index); }
+      if (!ok || fb) {
+        res.desc = (res.desc || '').replace(/^<span class="ex">❌ 오답[\s\S]*?<\/span>\n\n/, '');
+        const head2 = (o.head || '').replace(/ · \d+\/\d+.*$/, '').replace(/ · WAVE \d+\/\d+/, '');
+        const wrap = { who: o.who, obj: o.obj, title: o.title, sub: o.sub, mood: ok ? 'happy' : 'sly', fx: res.fx, roll: res.roll, noIgnore: true,
+          desc: `${head2 ? head2 + '\n' : ''}${ok ? '<b>⭕ 정답!</b>' : '<b>❌ 오답이에요.</b> 해설을 확인하고 다음 문제로 넘어가세요.'}\n${fb ? `<div class="br-fb">${fb}</div>` : ''}${ok ? '' : solutionHTML(q, true, picked)}`,
+          choices: [{ t: '다음 문제로 넘어가기 ▶', kind: 'normal', run: () => res }] };
+        res.fx = undefined; res.roll = undefined;
+        return wrap;
+      }
     }
     if (res && !ok) { res.desc = (res.desc || '') + solutionHTML(q, true, picked); if (!nextQ) res.help = null; }
     else if (res && ok && QUIZ_HELP[q.id] && !nextQ) res.help = { q, after: true };
@@ -1106,6 +1125,7 @@ function floorKind(x, y) {
   return th === 'interior' ? 'wood' : th === 'cave' || th === 'dungeon' ? 'cave' : 'grass';
 }
 function onArrive() {
+  if (typeof puzzleOnArrive === 'function') { try { puzzleOnArrive(); } catch (e) {} }
   const x = PLAYER.x, y = PLAYER.y, c = MAP.g[y][x];
   S.steps++;
   if (S.footOn !== false) AudioSys.sfx('step_' + floorKind(x, y));
@@ -1294,6 +1314,23 @@ function tryStep(inp) {
     const e = edgeAt(nx, ny); if (e) { goEdge(e, false); return true; }
     if (!(dx && dy) && tryPush(nx, ny, [mx, my])) return true;
     if (!(dx && dy) && MAP.id === 'town' && MAP.g[ny] && MAP.g[ny][nx] === 'E' && typeof enterHome === 'function' && enterHome(nx, ny)) return true;
+    // 좁은 길을 사람이 막고 있으면: 잠깐 밀고 있으면 자리를 바꿔 지나간다 (수호자 · 보스는 제외)
+    if (!(dx && dy) && !walkable(nx, ny) && walkable(nx, ny, true)) {
+      const a = ACTORS.find(a => a.x === nx && a.y === ny);
+      if (a && canSwapActor(a, nx, ny)) {
+        const now = performance.now();
+        if (a.temp && (typeof EVT === 'undefined' || !EVT || EVT.a !== a)) { ACTORS.splice(ACTORS.indexOf(a), 1); }
+        else if (PLAYER._swapA !== a || now - PLAYER._swapT > 900) { PLAYER._swapA = a; PLAYER._swapT = now; return false; }
+        else if (now - PLAYER._swapT > 170) {
+          // 빗겨 지나가기: 상대를 밀어내지 않고 옆으로 스치듯 지나간다
+          PLAYER._swapA = null; if (Math.random() < .35) floatText(['실례합니다!', '살짝만요~', '지나갈게요!'][Math.random() * 3 | 0], '#fff');
+          PLAYER.x = nx; PLAYER.y = ny; PLAYER.mdx = mx; PLAYER.mdy = my;
+          const dur = (held.run ? 95 : MOVE_MS) * 1.15; PLAYER.moveDur = dur; PLAYER.moving = dur; PLAYER.passing = a;
+          return true;
+        }
+        else return false;
+      }
+    }
     if (walkable(nx, ny)) {
       PLAYER.x = nx; PLAYER.y = ny; PLAYER.mdx = mx; PLAYER.mdy = my;
       let dur = held.run ? 95 : MOVE_MS;
@@ -1304,6 +1341,12 @@ function tryStep(inp) {
     }
   }
   return false;
+}
+function canSwapActor(a, x, y) {
+  const n = NPCS[a.id] || {};
+  if (n.guard || n.big || n.block || a.big || a.id === 'outlier' || /^g_/.test(a.id)) return false;
+  // 그 밖의 사람은 모두 빗겨 지나갈 수 있다 (상대는 제자리에 그대로)
+  return true;
 }
 // ---------- 맵 가장자리 이동 (동서남북) ----------
 function edgeMatch(e, x, y, beyond) {
@@ -1467,6 +1510,8 @@ function render(t) {
     else ctx.drawImage(frm, Math.round(a.px + 8 - w / 2), Math.round(a.py + 16 - h + bob));
   });
   if (typeof drawPetLayer === 'function') drawPetLayer(ctx, t, 'front');
+  // 지붕 · 조형물 앞 레이어 (뒤에 선 사람은 비쳐 보인다)
+  if (typeof drawFrontLayer === 'function') drawFrontLayer(ctx, t, ents);
   // 파티클 (월드)
   particles.forEach(p => {
     if (p.kind === 'fly') { const a = .5 + .5 * Math.sin(t / 200 + p.seed * 10); ctx.fillStyle = `rgba(217,255,122,${a})`; ctx.fillRect(p.x, p.y, 1, 1); }
@@ -1866,6 +1911,8 @@ const SL_IC = {
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/>',
   play: '<path d="M7 4v16l13-8z"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
@@ -1900,7 +1947,7 @@ function renderSlots() {
   const sel = all[SEL_SLOT] || all[0], has = !!sel.s;
   box.innerHTML = `<div class="sl3-head"><b>모험 선택 <small>(${n}/${SLOT_N})</small></b><nav class="sl3-sort">${[['recent', '최근순'], ['prog', '진행순'], ['slot', '슬롯순']].map(([k, t]) => `<button data-sort="${k}" class="${SLOT_SORT === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
     <div class="sl3-row">${list.map(card).join('')}</div>
-    <div class="sl3-bar-bottom"><button class="sl3-side" data-act="new">${slIc('plus')}새로 만들기</button><button class="sl3-start" data-act="go">${has ? '게임 시작' : '새 모험 시작'}</button><button class="sl3-side del" data-act="del" ${has ? '' : 'disabled'}>${slIc('trash')}삭제</button></div>`;
+    <div class="sl3-bar-bottom sl3-icons"><a class="sl3-ic" href="../index.html" title="처음 화면으로">${slIc('home')}<span>처음 화면</span></a><button class="sl3-ic" data-act="new" title="새로 만들기">${slIc('plus')}<span>새로 만들기</span></button><button class="sl3-start" data-act="go">${slIc(has ? 'play' : 'spark')}${has ? '게임 시작' : '새 모험 시작'}</button>${(() => { const g = document.getElementById('get-game'); return g && g.style.display !== 'none' ? `<button class="sl3-ic" data-act="get" title="게임 받기">${slIc('download')}<span>게임 받기</span></button>` : ''; })()}<button class="sl3-ic del" data-act="del" title="삭제" ${has ? '' : 'disabled'}>${slIc('trash')}<span>삭제</span></button></div>`;
   const startNew = async i => {
     AudioSys.resume();
     if (loadSlot(i) && !(await uiConfirm({ icon: 'new', title: `슬롯 ${i + 1}에 새 모험`, msg: '지금 슬롯에 있는 진행도는 사라지고\n새 모험이 시작돼요.', ok: '새 모험 시작', danger: true }))) return;
@@ -1910,6 +1957,7 @@ function renderSlots() {
   box.querySelectorAll('[data-sel]').forEach(b => { b.onclick = () => { const i = +b.dataset.sel; if (SEL_SLOT === i && !loadSlot(i)) return startNew(i); SEL_SLOT = i; try { AudioSys.sfx('blip'); } catch (e) {} renderSlots(); }; b.ondblclick = () => go(+b.dataset.sel); });
   box.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { SLOT_SORT = b.dataset.sort; renderSlots(); });
   box.querySelector('[data-act="go"]').onclick = () => go(SEL_SLOT);
+  { const gb = box.querySelector('[data-act="get"]'); if (gb) gb.onclick = () => { const g = document.getElementById('get-game'); if (g) g.click(); }; }
   box.querySelector('[data-act="new"]').onclick = () => { const empty = all.find(x => !x.s); startNew(loadSlot(SEL_SLOT) && empty ? empty.i : SEL_SLOT); };
   box.querySelector('[data-act="del"]').onclick = async () => {
     const i = SEL_SLOT; if (!loadSlot(i)) return;
@@ -2007,7 +2055,29 @@ function tryPush(nx, ny, d) {
   const c = MAP.g[ny] && MAP.g[ny][nx];
   if (c !== 'X' && c !== 'H') return false;
   const bx = nx + d[0], by = ny + d[1], b = MAP.g[by] && MAP.g[by][bx];
-  if (!b || SOLID.has(b) || 'DE^v~l'.includes(b) || ACTORS.some(a => a.x === bx && a.y === by)) { if (!PLAYER._bump || performance.now() - PLAYER._bump > 600) { PLAYER._bump = performance.now(); AudioSys.sfx('hit'); floatText(c === 'X' ? '꿈쩍' : '덜컹', '#fff'); } return true; }
+  if (!b || SOLID.has(b) || 'DE^v~l'.includes(b) || ACTORS.some(a => a.x === bx && a.y === by)) {
+    // 밀 수 없으면: 계속 밀고 있을 때 상자와 자리를 바꿔 지나간다 (좁은 길이 막혀 갇히지 않게)
+    const now = performance.now(), ck = MAP.id + ':' + nx + ',' + ny;
+    if (PLAYER._crateK !== ck || now - PLAYER._crateT > 260) { PLAYER._crateK = ck; PLAYER._crateS = now; }
+    PLAYER._crateT = now;
+    const px = PLAYER.x, py = PLAYER.y, pc = MAP.g[py] && MAP.g[py][px];
+    if (now - PLAYER._crateS > 480 && pc && !SOLID.has(pc) && !'DE^v~lXH'.includes(pc) && !edgeAt(px, py)) {
+      PLAYER._crateK = null;
+      S.under = S.under || {}; const key = MAP.id + ':';
+      const restore = S.under[key + nx + ',' + ny] || baseFloor();
+      S.under[key + px + ',' + py] = pc; delete S.under[key + nx + ',' + ny];
+      if (typeof pushAnimBegin === 'function') pushAnimBegin(nx, ny, px, py);
+      setTile(nx, ny, restore); setTile(px, py, c);
+      if (typeof puzzleAfterPush === 'function') puzzleAfterPush(nx, ny, px, py, c);
+      PLAYER.x = nx; PLAYER.y = ny; PLAYER.mdx = d[0]; PLAYER.mdy = d[1];
+      const dur = MOVE_MS * 1.3; PLAYER.moveDur = dur; PLAYER.moving = dur;
+      AudioSys.sfx('door'); floatText(c === 'X' ? '영차, 비켜!' : '데굴, 비켜!', '#fff');
+      if (!S.flags.crateSwapTip) { S.flags.crateSwapTip = 1; toast('📦 밀리지 않는 상자는 계속 밀고 있으면 자리를 바꿔 지나갈 수 있어요.'); }
+      return true;
+    }
+    if (!PLAYER._bump || now - PLAYER._bump > 600) { PLAYER._bump = now; AudioSys.sfx('hit'); floatText(c === 'X' ? '꿈쩍' : '덜컹', '#fff'); }
+    return true;
+  }
   S.under = S.under || {}; const key = MAP.id + ':';
   const restore = S.under[key + nx + ',' + ny] || baseFloor();
   S.under[key + bx + ',' + by] = b;

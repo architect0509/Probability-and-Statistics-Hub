@@ -177,3 +177,42 @@ canvas, #dlg-portrait img, .cutpic, .atl, img { image-rendering: pixelated; }
 .zoombox { transform: translateY(-50%) scale(var(--side-k, 1)) !important; transform-origin: right center; }
 .abtns { transform: scale(var(--side-k, 1)); transform-origin: right bottom; }
 #joyzone { transform: scale(var(--side-k, 1)); transform-origin: left bottom; }
+
+/* ---- 타이틀 아래 버튼: 아이콘 위주 한 줄 정렬 ---- */
+#title .t-row2 { display: none !important; }
+#title .sl3-bar-bottom.sl3-icons { display: flex; align-items: stretch; gap: 8px; }
+#title .sl3-icons .sl3-start { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#title .sl3-icons .sl3-start svg { width: 18px; height: 18px; flex: none; }
+#title .sl3-ic { flex: 0 0 auto; width: 64px; min-height: clamp(42px, 6vh, 50px); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 4px 2px; border: 2px solid #2a1d2b; border-radius: 4px; background: #fbf4e4; box-shadow: 0 3px 0 #2a1d2b; color: #4a3a2e; cursor: pointer; text-decoration: none;
+  font: 800 10.5px/1.1 'Pretendard Variable', sans-serif; letter-spacing: -.3px; white-space: nowrap; transition: transform .08s, background .12s; }
+#title .sl3-ic svg { width: 19px; height: 19px; }
+#title .sl3-ic:hover:not(:disabled) { background: #fff8e8; transform: translateY(-1px); }
+#title .sl3-ic:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #2a1d2b; }
+#title .sl3-ic.del { color: #b8404a; }
+#title .sl3-ic:disabled { opacity: .35; cursor: default; box-shadow: 0 3px 0 rgba(42,29,43,.4); }
+@media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
+  #title .sl3-ic { width: 46px; } #title .sl3-ic span { display: none; } #title .sl3-ic svg { width: 20px; height: 20px; }
+}
+
+/* ---- 선택지 레이아웃: 2지선다(duo) · 많은 선택지(many) — 화면 밖으로 넘치지 않게 ---- */
+#dlg #dlg-choices.many { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 5px 6px !important; flex-direction: initial !important; }
+#dlg #dlg-choices.many .choice { min-width: 0 !important; min-height: 0 !important; padding: 5px 7px !important; font-size: 12.5px !important; line-height: 1.25 !important; }
+#dlg #dlg-choices.many .choice .ct { overflow-wrap: anywhere; word-break: keep-all; }
+#dlg #dlg-choices.many .choice .tag { white-space: normal !important; font-size: 9.5px !important; padding: 1px 4px !important; }
+#dlg #dlg-choices.many .choice .num { width: 18px !important; height: 18px !important; flex-basis: 18px !important; }
+#dlg #dlg-choices.many .choice.k-ignore { grid-column: 1 / -1; padding: 3px 8px !important; font-size: 11.5px !important; opacity: .85; justify-content: center; }
+#dlg #dlg-choices.duo { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px 12px !important; flex-direction: initial !important; }
+#dlg #dlg-choices.duo .choice:not(.k-ignore) { min-width: 0 !important; min-height: 58px !important; display: flex !important; align-items: center !important; justify-content: center !important; text-align: center; font-size: 15px !important; flex-direction: column; gap: 3px; }
+#dlg #dlg-choices.duo .choice:not(.k-ignore) .ct { flex: 0 0 auto !important; }
+#dlg #dlg-choices.duo .choice:not(.k-ignore) .num { display: none !important; }
+#dlg #dlg-choices.duo .choice:nth-child(1):not(.k-ignore) { background: #ffe9e4 !important; }
+#dlg #dlg-choices.duo .choice:nth-child(2):not(.k-ignore) { background: #e4efff !important; }
+#dlg #dlg-choices.duo .choice.k-ignore { grid-column: 1 / -1; min-height: 0 !important; padding: 3px 8px !important; font-size: 11.5px !important; justify-content: center; opacity: .85; }
+@media (max-width: 760px), (max-height: 480px) {
+  #dlg #dlg-choices.many { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px 5px !important; }
+  #dlg #dlg-choices.many .choice { padding: 3px 6px !important; font-size: 11px !important; }
+  #dlg #dlg-choices.many .choice .tag { display: none !important; }
+  #dlg #dlg-choices.duo .choice:not(.k-ignore) { min-height: 40px !important; font-size: 13px !important; }
+}
+@media (max-width: 520px) { #dlg #dlg-choices.many { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }

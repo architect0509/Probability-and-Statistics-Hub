@@ -95,7 +95,7 @@ function calcHTML() {
     ['1'], ['2'], ['3'], ['Ans', 'op'], ['=', 'eq'],
     ['0', 'wide'], ['.'], ['±', 'fn']];
   return `<div class="cc-h"><span class="cc-ic">${CS_IC.calc}</span><b>계산기</b><button class="cc-hide" title="계산기 접기/펼치기" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button></div>
-  <div class="cc-screen"><input class="cc-in" spellcheck="false" autocomplete="off" placeholder="식을 누르거나 입력" aria-label="계산식"><div class="cc-out">0</div></div>
+  <div class="cc-screen"><textarea class="cc-in" rows="1" spellcheck="false" autocomplete="off" placeholder="식을 누르거나 입력" aria-label="계산식"></textarea><div class="cc-out">0</div></div>
   <div class="cc-z"><span>z값</span><button data-k="1.645">1.645</button><button data-k="1.96">1.96</button><button data-k="2.576">2.576</button></div>
   <div class="cc-keys">${K.map(([k, c]) => `<button class="cc-k ${c || 'n'}" data-k="${k}">${k}</button>`).join('')}</div>
   <button class="cc-put">계산 결과를 답칸에 넣기</button>`;
@@ -112,8 +112,10 @@ function calcMount() {
     ['select', 'keyup', 'click', 'input', 'focus', 'pointerup'].forEach(ev => inp.addEventListener(ev, () => setTimeout(remember, 0)));
     // 휴대폰: 입력칸을 눌러도 키보드가 올라오지 않게 (커서만 옮기고 입력은 계산기 버튼으로)
     if (matchMedia('(pointer: coarse)').matches) inp.inputMode = 'none';
+    // 식이 길어지면 줄을 바꿔 입력칸이 세로로 늘어난다
+    const grow = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; };
     const show = (caret) => {
-      inp.value = CALC.expr;
+      inp.value = CALC.expr; grow();
       if (caret !== undefined) { const c = Math.max(0, Math.min(CALC.expr.length, caret)); selA = selB = c === CALC.expr.length ? null : c; try { inp.setSelectionRange(c, c); } catch (e) {} if (document.activeElement === inp) { /* 커서가 보이도록 */ } }
       let v = null; try { if (CALC.expr.trim()) v = calcEval(CALC.expr); } catch (e) {}
       out.textContent = CALC.expr.trim() ? (v === null ? '…' : '= ' + calcFmt(v)) : '0'; out.classList.toggle('err', v === null && !!CALC.expr.trim()); CALC.last = v; markMatch(v);
@@ -147,7 +149,7 @@ function calcMount() {
       if (v !== inp.value) { inp.value = v; try { inp.setSelectionRange(c, c); } catch (e) {} }
     };
     inp.addEventListener('compositionend', () => setTimeout(() => { normalize(); CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); }, 0));
-    inp.oninput = e => { if (!(e && e.isComposing)) normalize(); CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); };
+    inp.oninput = e => { if (!(e && e.isComposing)) normalize(); grow(); CALC.expr = inp.value; selA = inp.selectionStart; selB = inp.selectionEnd; show(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); press('='); } if (e.key === 'Escape') inp.blur(); };
     el.querySelector('.cc-put').onclick = () => { if (CALC.last === null || !isFinite(CALC.last)) return; const di = document.getElementById('dlg-input'); if (di) { di.value = calcFmt(+CALC.last.toPrecision(4)); di.focus(); } try { AudioSys.sfx('select'); } catch (e) {} };
     const toggle = () => { const open = !el.classList.contains('collapsed'); try { localStorage.setItem(window.innerWidth <= 760 || window.innerHeight <= 560 ? 'belesta_calc_m' : 'belesta_calc', open ? '0' : '1'); } catch (e) {} el.classList.toggle('collapsed', open); try { document.getElementById('dlg').classList.toggle('calc-open', !el.classList.contains('collapsed')); } catch (e) {} el.querySelector('.cc-hide').setAttribute('aria-expanded', open ? 'false' : 'true'); try { AudioSys.sfx('blip'); } catch (e) {} if (typeof fitDlg === 'function') fitDlg(); };

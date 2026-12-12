@@ -17,7 +17,7 @@ function pzHash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c
 
 function pzFree(m, x, y) {
   const c = m.g[y] && m.g[y][x]; if (c === undefined) return false;
-  if (!(m.theme === 'town' || m.theme === 'forest' ? '.,' : '_.,r').includes(c)) return false;
+  if (!(m.theme === 'town' || m.theme === 'forest' ? '.,' : '_.,rM').includes(c)) return false;
   if (m.chests && m.chests[x + ',' + y]) return false;
   if (m.slots) for (const k in m.slots) { const s = m.slots[k]; if (s[0] === x && s[1] === y) return false; }
   return true;
@@ -43,7 +43,7 @@ function buildPuzzles() {
     const rnd = pzRng(pzHash(mid + n)), T = tk(mid);
     const at = pzFindRect(m, 5, 4, rnd, T, 1) || pzFindRect(m, 5, 4, rnd, T, 0); if (!at) return;
     const [x0, y0] = at, id = `pz_${mid}_${n}`;
-    const P = { id, map: mid, kind, home: [x0 + 1, y0 + 3], plate: [x0 + 3, y0 + 3], chest: [x0 + 3, y0 + 1], bars: kind === 'cage' ? [[x0 + 2, y0 + 1], [x0 + 4, y0 + 1], [x0 + 3, y0], [x0 + 3, y0 + 2]] : [] };
+    const P = { id, map: mid, kind, home: [x0 + 1, y0 + 3], reset: [x0, y0], plate: [x0 + 3, y0 + 3], chest: [x0 + 3, y0 + 1], bars: kind === 'cage' ? [[x0 + 2, y0 + 1], [x0 + 4, y0 + 1], [x0 + 3, y0], [x0 + 3, y0 + 2]] : [] };
     m.g[P.home[1]][P.home[0]] = 'X';
     if (kind === 'cage') { P.bars.forEach(([x, y]) => m.g[y][x] = '¦'); m.g[P.chest[1]][P.chest[0]] = 'C'; }
     m.chests = m.chests || {};
@@ -89,12 +89,26 @@ function puzzleAfterPush(fx, fy, tx, ty, ch) {
 }
 if (typeof ACHS !== 'undefined') { ACHS.puzzle1 = ['밀어서 잠금 해제', '밀기 퍼즐을 처음 풀었다']; ACHS.puzzleAll = ['소코반의 왕', '모든 밀기 퍼즐을 풀었다']; }
 
+// 되돌리기 발판(파란 화살표 원): 밟으면 상자가 처음 자리로 돌아간다
+function puzzleResetCrate(P, quiet) {
+  const st = pzState(P); if (st.solved) { if (!quiet) toast('이미 풀린 장치예요.'); return false; }
+  const [cx, cy] = st.cur, [hx, hy] = P.home;
+  if (cx === hx && cy === hy && MAP.g[hy][hx] === 'X') { if (!quiet) toast('상자는 이미 처음 자리에 있어요.'); return false; }
+  if (ACTORS.some(a => a.x === hx && a.y === hy) || (PLAYER.x === hx && PLAYER.y === hy) || (MAP.g[hy][hx] !== baseFloor() && MAP.g[hy][hx] !== 'X')) { toast('처음 자리가 막혀 있어서 되돌릴 수 없어요.'); return false; }
+  if (MAP.g[cy] && MAP.g[cy][cx] === 'X') { S.under = S.under || {}; const k = MAP.id + ':' + cx + ',' + cy; setTile(cx, cy, S.under[k] || baseFloor()); delete S.under[k]; }
+  setTile(hx, hy, 'X'); st.cur = [hx, hy]; AudioSys.sfx('secret'); if (typeof floatText === 'function') floatText('휘익—', '#bfe4ff');
+  toast('🔄 상자가 처음 자리로 돌아갔어요.'); save(); return true;
+}
+function puzzleOnArrive() {
+  const P = (MAP && MAP.puzzles || []).find(q => q.reset && q.reset[0] === PLAYER.x && q.reset[1] === PLAYER.y);
+  if (P) puzzleResetCrate(P, false);
+}
 // 발판 위에서 E: 설명 · 되돌리기
 function puzzleInteract() {
   const P = (MAP.puzzles || []).find(q => q.plate[0] === PLAYER.x && q.plate[1] === PLAYER.y); if (!P) return false;
   const st = pzState(P);
   if (st.solved) { openTurn({ title: '빛나는 발판', obj: 'sign', desc: '발판이 조용히 빛나고 있다. 이미 풀린 장치다.', choices: [{ t: '좋아', kind: 'friendly', run: () => null }] }); return true; }
-  openTurn({ title: '빛나는 발판', obj: 'sign', desc: `바닥에 동그란 발판이 있다. 무언가 무거운 것을 올려 두면 ${P.kind === 'cage' ? '근처 쇠창살이 열릴 것 같다' : '어딘가에서 무언가가 나타날 것 같다'}.\n<span class="ex">💡 근처의 나무 상자를 이 발판 위로 밀어 보자. 상자는 미는 방향으로만 움직인다.</span>`,
+  openTurn({ title: '빛나는 발판', obj: 'sign', desc: `바닥에 동그란 발판이 있다. 무언가 무거운 것을 올려 두면 ${P.kind === 'cage' ? '근처 쇠창살이 열릴 것 같다' : '어딘가에서 무언가가 나타날 것 같다'}.\n<span class="ex">💡 근처의 나무 상자를 이 발판 위로 밀어 보자. 상자는 미는 방향으로만 움직인다. 꼬였으면 근처의 <b>파란 화살표 발판</b>을 밟으면 상자가 처음 자리로 돌아간다.</span>`,
     choices: [{ t: '상자를 처음 자리로 되돌린다', kind: 'normal', run: () => {
       const [cx, cy] = st.cur, [hx, hy] = P.home;
       if (cx === hx && cy === hy) return { title: '빛나는 발판', obj: 'sign', desc: '상자는 이미 처음 자리에 있다.', choices: [] };
@@ -109,6 +123,14 @@ function puzzleInteract() {
 // 발판 · 우리 표시 (바닥 위)
 function drawPuzzles(ctx, t) {
   (MAP && MAP.puzzles || []).forEach(P => {
+    if (P.reset && !(S && S.pz && S.pz[P.id] && S.pz[P.id].solved)) {
+      const x = P.reset[0] * 16, y = P.reset[1] * 16, k = .6 + .4 * Math.sin(t / 420);
+      ctx.fillStyle = '#2a3a5a'; ctx.fillRect(x + 2, y + 3, 12, 11); ctx.fillStyle = '#3a6aa8'; ctx.fillRect(x + 3, y + 4, 10, 9);
+      ctx.fillStyle = `rgba(200,236,255,${k})`; // 둥근 화살표 (도트)
+      [[5, 6], [6, 5], [7, 5], [8, 5], [9, 6], [10, 7], [10, 8], [9, 9], [8, 10], [7, 10], [6, 10], [5, 9], [4, 6], [4, 7], [5, 7]].forEach(([a, b]) => ctx.fillRect(x + a, y + b, 1, 1));
+      ctx.fillRect(x + 3, y + 5, 3, 1); ctx.fillRect(x + 5, y + 4, 1, 3);
+      const g = ctx.createRadialGradient(x + 8, y + 9, 0, x + 8, y + 9, 11); g.addColorStop(0, `rgba(120,190,255,${.3 * k})`); g.addColorStop(1, 'rgba(120,190,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 3, y - 2, 22, 22);
+    }
     const st = S && S.pz && S.pz[P.id], on = st && st.solved;
     const [px, py] = P.plate, x = px * 16, y = py * 16;
     const occ = MAP.g[py][px] === 'X' || MAP.g[py][px] === 'H';

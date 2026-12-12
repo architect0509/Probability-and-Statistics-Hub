@@ -50,7 +50,9 @@ function buildTown() {
     { id: 'house', name: '수상한 민가', x: 54, y: 56, w: 6, h: 5, roof: 'R', dx: 2, icon: null },
     { id: 'advguild', name: '모험가 길드', x: 23, y: 24, w: 7, h: 6, roof: 'G', dx: 3, icon: 'sword' }
   ];
+  const rects = []; // 건물 사각형 (경계선 · 낡은 벽 그리기용)
   const placeBuilding = (b, doorCh) => {
+    rects.push({ x: b.x, y: b.y, w: b.w, h: b.h, roof: b.roof, dx: b.dx, id: b.id || null });
     for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) {
       const x = b.x + i, y = b.y + j;
       let c = j < b.h - 2 ? b.roof : (j === b.h - 2 ? ((i % 3 === 1 && i > 0 && i < b.w - 1) ? 'w' : 'W') : ((i % 3 === 1 && i !== b.dx) ? 'w' : 'W'));
@@ -159,7 +161,7 @@ function buildTown() {
     id: 'town', name: '벨레스타 성내', theme: 'town', w: W, h: H, g, seed: 7,
     signs, decor: [{ kind: 'fountain', x: cx - 1, y: cy - 1 }, { kind: 'tent', x: cx + 5, y: cy + 2 }],
     labels: BUILDINGS.filter(b => b.id !== 'house').map(b => ({ x: b.door[0], y: b.door[1] - 1, text: b.name })).concat([{ x: cx + 6, y: cy + 1, text: '사이라의 점집' }, { x: tx + 4, y: ty - 1, text: '기사단 훈련장' }]),
-    music: 'town', fit: 22, start: [cx, H - 8], cx, cy, houses, conflicts
+    music: 'town', fit: 22, start: [cx, H - 8], cx, cy, houses, conflicts, rects
   };
   BUILDINGS.filter(b => b.icon).forEach(b => m.decor.push({ kind: 'shopsign', x: b.door[0] + 1, y: b.door[1] - 1, icon: b.icon }));
   // 동쪽 끝 → 숲
@@ -376,7 +378,7 @@ function buildRooms(id, opt) {
   const cen = ([x, y, rw, rh]) => [x + (rw >> 1), y + (rh >> 1)];
   for (let i = 1; i < rooms.length; i++) {
     const [ax, ay] = cen(rooms[i - 1]), [bx, by] = cen(rooms[i]);
-    const wid = theme === 'cave' ? 2 : 1;
+    const wid = 2; // 통로는 두 칸 폭 (한 칸이면 사람 하나가 서 있어도 길이 막힌다)
     for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) for (let k = 0; k < wid; k++) set(x, ay + k, '_');
     for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let k = 0; k < wid; k++) set(bx + k, y, '_');
   }

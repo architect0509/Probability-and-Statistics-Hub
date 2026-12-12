@@ -131,9 +131,12 @@ function renderDiaryPanel(title, body) {
   const nDays = new Set(D.log.filter(e => !e.old).map(keyOf)).size;
   if (!DIARY_VIEW.fold) DIARY_VIEW.fold = {};
   const today = S ? 'g' + gameClock().n : '';
-  const pageHTML = order.map((key, di) => {
+  // 날짜별 보기: 고른 날짜(없으면 가장 최근 날)의 기록만 보여 준다
+  if (!DIARY_VIEW.day || !map.has(DIARY_VIEW.day)) DIARY_VIEW.day = order[0] || null;
+  const dayIdx = order.indexOf(DIARY_VIEW.day);
+  const pageHTML = order.filter(k => k === DIARY_VIEW.day).map((key, di) => {
     const items = map.get(key);
-    const open = DIARY_VIEW.fold[key] != null ? DIARY_VIEW.fold[key] : di < 2;
+    const open = true;
     let title, sub = '';
     if (key === 'old') title = '일기 쓰기 전에 알게 된 것들';
     else if (key[0] === 'g') { const c = gameClock(+key.slice(1) * DAY); title = `${c.ord}일째 · ${c.dateLabel}`; sub = DY_WEATHER[dyHash(key) % DY_WEATHER.length]; }
@@ -152,10 +155,12 @@ function renderDiaryPanel(title, body) {
       return `${divider}<button class="dy-line ${K.c}" data-dy="${idx}" title="${K.n}${e.map ? ' · ' + dyEsc(e.map) : ''}"><span class="dy-m">${tm}</span><span class="dy-tx"><i class="dy-dot"></i>${dyEsc(dySentence(e))}${showFeel ? `<span class="dy-feel">${dyEsc(feel)}</span>` : ''}</span><span class="dy-go">›</span></button>`;
     }).join('');
     return `<section class="dy-day ${open ? 'open' : ''}" id="dyd-${key}" data-key="${key}">
-      <button class="dy-dhead" data-fold="${key}" aria-expanded="${open}"><span class="dy-dt">${key === today ? '<em>오늘</em>' : ''}${dyEsc(title)}</span>${sub ? `<span class="dy-wx">${dyEsc(sub)}</span>` : ''}<span class="dy-chips">${chips}</span><span class="dy-n">${items.length}줄</span><svg class="dy-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="dy-dhead dy-dhead-static"><span class="dy-dt">${key === today ? '<em>오늘</em>' : ''}${dyEsc(title)}</span>${sub ? `<span class="dy-wx">${dyEsc(sub)}</span>` : ''}<span class="dy-chips">${chips}</span><span class="dy-n">${items.length}줄</span><svg class="dy-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
       <div class="dy-lines">${lines}</div></section>`;
   }).join('');
-  const jump = order.length > 2 ? `<nav class="dy-jump">${order.map(k => `<button data-jump="${k}">${k === 'old' ? '이전' : k[0] === 'g' ? (+k.slice(1) + 1) + '일째' : dyDayShort(k.slice(1)).replace(/ .요일$/, '')}</button>`).join('')}</nav>` : '';
+  const dayName = k => k === 'old' ? '이전' : k[0] === 'g' ? (+k.slice(1) + 1) + '일째' : dyDayShort(k.slice(1)).replace(/ .요일$/, '');
+  const chron = order.slice().reverse(); // 왼쪽이 옛날, 오른쪽이 최근
+  const jump = order.length ? `<nav class="dy-dates"><button class="dy-dstep" data-dstep="1" ${dayIdx >= order.length - 1 ? 'disabled' : ''} aria-label="이전 날">‹</button><div class="dy-drow">${chron.map(k => `<button class="dy-dchip ${k === DIARY_VIEW.day ? 'on' : ''}" data-day="${k}">${k === today ? '오늘' : dayName(k)}<small>${map.get(k).length}</small></button>`).join('')}</div><button class="dy-dstep" data-dstep="-1" ${dayIdx <= 0 ? 'disabled' : ''} aria-label="다음 날">›</button></nav>` : '';
   const empty = `<div class="dy-empty">아직 빈 페이지.<br>표지판을 읽거나 문제를 풀거나<br>밑줄 친 낱말을 눌러 보면 한 줄씩 적힌다.</div>`;
   body.innerHTML = `<div class="dy-book">
     <div class="dy-head"><b>${dyEsc(S.name)}의 공부 일기</b><span>오늘은 ${gameClock().ord}일째 ${gameClock().hm} · 알게 된 것 ${D.log.length}${nDays ? ` · 쓴 날 ${nDays}` : ''}</span></div>
@@ -165,7 +170,9 @@ function renderDiaryPanel(title, body) {
   body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { DIARY_VIEW.tab = b.dataset.tab; AudioSys.sfx('select'); openPanel('diary'); });
   body.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { DIARY_VIEW.open = +b.dataset.dy; AudioSys.sfx('open'); openPanel('diary'); });
   body.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const sec = b.closest('.dy-day'), on = !sec.classList.contains('open'); sec.classList.toggle('open', on); b.setAttribute('aria-expanded', on); DIARY_VIEW.fold[b.dataset.fold] = on; AudioSys.sfx('blip'); });
-  body.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const sec = body.querySelector('#dyd-' + b.dataset.jump); if (!sec) return; sec.classList.add('open'); DIARY_VIEW.fold[b.dataset.jump] = true; sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  body.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { DIARY_VIEW.day = b.dataset.day; AudioSys.sfx('blip'); openPanel('diary'); });
+  body.querySelectorAll('[data-dstep]').forEach(b => b.onclick = () => { const k = order[dayIdx + +b.dataset.dstep]; if (!k) return; DIARY_VIEW.day = k; AudioSys.sfx('blip'); openPanel('diary'); });
+  { const on = body.querySelector('.dy-dchip.on'), row = body.querySelector('.dy-drow'); if (on && row) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; }
   body.scrollTop = 0;
 }
 function renderDiaryDetail(body) {

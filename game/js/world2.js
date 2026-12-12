@@ -767,7 +767,8 @@ function updateEvents(dt) {
       }
     }
   }
-  if (e.phase === 'talk' && !dlgOpen) { removeActor(a.id); const i = ACTORS.indexOf(a); if (i >= 0) ACTORS.splice(i, 1); EVT = null; }
+  // 이벤트로 잠깐 나온 인물만 지운다 (같은 아이디의 원래 주민 · 미믹 등은 남긴다)
+  if (e.phase === 'talk' && !dlgOpen) { const i = ACTORS.indexOf(a); if (i >= 0) ACTORS.splice(i, 1); EVT = null; }
 }
 // 그 자리에서 벌어지는 이벤트 (달려오는 사람 없이)
 // 돌발 이벤트 결과 화면 (제목·그림·설명 + 계속하기)
@@ -1131,7 +1132,7 @@ function biasResult(win) {
 // 걷다 보면 가끔 나타남 (마을·숲·던전, 120~200걸음마다)
 function maybeBias() {
   if (!S || S.evOn === false || !flag('met_bruno') || dlgOpen || panelOpen || cutOpen || EVT || transitioning || window._tutOpen) return false;
-  if (MAP.theme === 'interior') return false;
+  if (MAP.theme === 'interior' || MAP.theme === 'dungeon' || MAP.theme === 'cave') return false; // 편향단은 바깥(성내 · 숲)에서만
   S.biasSteps = (S.biasSteps || 0) + 1;
   if (S.biasNext === undefined) S.biasNext = (S.biasN ? 130 : 60) + (Math.random() * 80 | 0);
   if (S.biasSteps < S.biasNext) return false;

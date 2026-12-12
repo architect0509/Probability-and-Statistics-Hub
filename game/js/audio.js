@@ -320,6 +320,12 @@ const AudioSys = (() => {
     step_grass: () => foot('grass'), step_stone: () => foot('stone'), step_wood: () => foot('wood'), step_dirt: () => foot('dirt'),
     step_carpet: () => foot('carpet'), step_water: () => foot('water'), step_cave: () => foot('cave'),
     blip: () => tone(520 + Math.random() * 120, ctx.currentTime, 0.04, 'square', 0.05, sfxBus),
+    // 벨폰: 유리알 같은 톡 · 앱 열기 차임 · 뒤로 가기 · 폰 열기/닫기
+    tap: () => { const t = ctx.currentTime; tone(1320, t, 0.035, 'sine', 0.06, sfxBus); tone(1980, t + 0.012, 0.03, 'sine', 0.025, sfxBus); },
+    app: () => { const t = ctx.currentTime; [784, 1046, 1568].forEach((f, i) => tone(f, t + i * 0.045, 0.09, 'sine', 0.05, sfxBus)); tone(2093, t + 0.13, 0.12, 'triangle', 0.02, sfxBus); },
+    back: () => { const t = ctx.currentTime; tone(1046, t, 0.05, 'sine', 0.05, sfxBus); tone(698, t + 0.045, 0.07, 'sine', 0.045, sfxBus); },
+    phone_on: () => { const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.05, 0.12, 'triangle', 0.04, sfxBus)); },
+    phone_off: () => { const t = ctx.currentTime; [880, 659, 523].forEach((f, i) => tone(f, t + i * 0.05, 0.08, 'triangle', 0.035, sfxBus)); },
     select: () => { const t = ctx.currentTime; tone(660, t, 0.06, 'square', 0.12, sfxBus); tone(990, t + 0.05, 0.08, 'square', 0.1, sfxBus); },
     open: () => { const t = ctx.currentTime; tone(440, t, 0.08, 'triangle', 0.2, sfxBus); tone(660, t + 0.06, 0.1, 'triangle', 0.2, sfxBus); },
     close: () => tone(330, ctx.currentTime, 0.08, 'triangle', 0.15, sfxBus),

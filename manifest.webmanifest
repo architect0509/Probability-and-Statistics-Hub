@@ -1,20 +1,18 @@
 {
-  "id": "./?app=belesta",
-  "name": "벨레스타 연대기",
-  "short_name": "벨레스타",
-  "description": "확률과 통계 2학기(7~10장)를 품은 탑다운 도트 RPG",
+  "name": "대학교 확통허브",
+  "short_name": "확통허브",
+  "description": "확률과 통계 문제풀이 · 공식 사전 · 개념 사전 · 모의 테스트 + RPG 벨레스타 연대기",
   "lang": "ko",
-  "start_url": "./?app=1",
+  "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
-  "orientation": "landscape",
+  "display": "standalone",
+  "orientation": "any",
   "background_color": "#0e0e10",
-  "theme_color": "#1e1428",
-  "categories": ["games", "education"],
+  "theme_color": "#0e0e10",
   "icons": [
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

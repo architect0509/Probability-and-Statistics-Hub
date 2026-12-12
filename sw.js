@@ -4,7 +4,7 @@
  * - 외부 라이브러리(Tailwind, KaTeX 등)와 이미지는 한 번 받으면 저장해 두고 오프라인에서도 써요.
  * - 이 파일(sw.js)이 바뀌면 브라우저가 새 서비스 워커로 인식해 '새 버전' 알림이 떠요.
  */
-const VERSION = '2026.12.10-4';
+const VERSION = '2026.12.12-9';
 const CORE = 'hub-core-' + VERSION;
 const RUNTIME = 'hub-runtime-v1';
 const PRECACHE = [
@@ -12,8 +12,8 @@ const PRECACHE = [
   './icons/favicon.svg', './icons/favicon.ico', './icons/hub-mark.svg', './icons/apple-touch-icon.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './assets/logo.png', './game/assets/banner.jpg',
   // 벨레스타 연대기 (game/)
-  './game/index.html', './game/js/art.js', './game/js/chibi.js', './game/js/maps.js', './game/js/content.js', './game/js/silly.js',
-  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/js/progress.js', './game/js/seo.js', './game/js/creep.js', './game/js/voice.js', './game/css/game.css', './game/assets/portraits_cut.webp'
+  './game/', './game/index.html', './game/manifest.webmanifest', './game/icons/icon-192.png', './game/icons/icon-512.png', './game/icons/icon-maskable-512.png', './game/icons/apple-touch-icon.png', './game/icons/favicon-32.png', './game/js/install.js', './game/assets/portraits/haru.webp', './game/assets/portraits/rei.webp', './game/assets/portraits/momo.webp', './game/assets/sprites/kt_haru.png', './game/assets/sprites/kt_rei.png', './game/assets/sprites/kt_momo.png', './game/js/ambient.js', './game/js/homes.js', './game/js/heroart.js', './game/js/cosmetics.js', './game/js/costume_art.js', './game/js/puzzles.js', './game/js/review.js', './game/js/quiztools.js', './game/js/art.js', './game/js/chibi.js', './game/js/maps.js', './game/js/content.js', './game/js/silly.js',
+  './game/js/help.js', './game/js/glossary.js', './game/js/story.js', './game/js/audio.js', './game/js/engine.js', './game/js/world2.js', './game/js/mathfmt.js', './game/js/diary.js', './game/js/stattips.js', './game/js/lore.js', './game/js/concepts.js', './game/js/cinema.js', './game/js/boot.js', './game/js/looks.js', './game/js/haunt.js', './game/js/cards.js', './game/js/costume.js', './game/js/quizgen.js', './game/js/progress.js', './game/js/creep.js', './game/js/voice.js', './game/js/events.js', './game/js/kkoripyo.js', './game/js/pixelui.js', './game/js/camfocus.js', './game/js/perf.js', './game/js/ctrlpos.js', './game/css/game.css', './game/css/pixel.css', './game/css/mobile.css', './game/assets/fonts/Galmuri11.woff2', './game/assets/fonts/Galmuri11-Bold.woff2', './game/assets/fonts/Galmuri9.woff2', './game/assets/portraits_cut.webp'
 ];
 
 self.addEventListener('install', e => {
@@ -46,6 +46,7 @@ async function networkFirst(req, isPage) {
   } catch (err) {
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit || !isPage) return hit || Response.error();
+    if (/\/game\//.test(new URL(req.url).pathname)) { const g = (await cache.match('./game/index.html')) || (await cache.match('./game/')); if (g) return g; }
     return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
   }
 }

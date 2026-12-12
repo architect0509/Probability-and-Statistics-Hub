@@ -146,9 +146,9 @@
       if (RB.waiting && curTurn && curTurn.isQuiz && curTurn.free) { RB.waiting = false; RB.timeout = true; openTurn(curTurn.free('시간 초과')); }
     }
   }, 100);
-  function startBattle(rb) { RB = rb; RB.started = Date.now(); br.classList.add('on'); hud(); window._raidOn = true; }
+  function startBattle(rb) { RB = rb; RB.started = Date.now(); br.classList.add("on"); hud(); window._raidOn = true; window._raidRB = rb; }
   function endBattle(abort) {
-    if (!RB) return; const r = RB; RB = null; window._raidOn = false;
+    if (!RB) return; const r = RB; RB = null; window._raidOn = false; window._raidRB = null;
     br.classList.remove('on', 'rage', 'hurry');
     if (abort && r.onAbort) r.onAbort();
   }
