@@ -982,8 +982,7 @@
     #elsewhere { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(6,4,10,.88); font-family: inherit; }
     #elsewhere.on { display: block; animation: ewIn .45s ease; }
     @keyframes ewIn { from { opacity: 0 } to { opacity: 1 } }
-    #elsewhere .ew-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(94vw, 760px, calc((100vh - 190px) * 2)); min-width: min(94vw, 300px); max-height: calc(100vh - 12px); }
-    @media (max-height: 480px) { #elsewhere .ew-wrap { width: min(94vw, 760px, calc((100vh - 128px) * 2)); } #elsewhere .ew-cap { font-size: 12px; margin-bottom: 4px; } #elsewhere .ew-box { margin-top: 6px; min-height: 0; padding: 6px 10px 16px; } #elsewhere .ew-pic { flex-basis: 40px; height: 40px; } #elsewhere .ew-text { font-size: 12.5px; line-height: 1.5; } #elsewhere .ew-name { font-size: 12px; margin-bottom: 2px; } }
+    #elsewhere .ew-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(94vw, 760px, calc((100vh - 230px) * 2), calc((100dvh - 230px) * 2)); min-width: min(94vw, 260px); max-height: calc(100dvh - 12px); }
     #elsewhere .ew-cap { color: #ffe9a8; font-weight: 900; font-size: 15px; letter-spacing: -.3px; margin: 0 0 8px 4px; text-shadow: 0 2px 0 #000; }
     #elsewhere.past .ew-cap { color: #e8c89a; }
     #elsewhere canvas { display: block; width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; image-rendering: crisp-edges; border: 3px solid #2a1d2b; box-shadow: 0 0 0 3px #e8d8b8, 0 12px 40px rgba(0,0,0,.6); background: #000; }
@@ -998,7 +997,10 @@
     #elsewhere .ew-hint { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #8a7a6a; animation: ewBlink 1s steps(2) infinite; }
     #elsewhere .ew-skip { position: absolute; right: 0; top: -4px; }
     @keyframes ewBlink { 50% { opacity: 0 } }
-    @media (max-width: 640px) { #elsewhere .ew-pic { flex-basis: 56px; height: 56px; } #elsewhere .ew-text { font-size: 14px; } }`;
+    @media (max-width: 640px) { #elsewhere .ew-pic { flex-basis: 56px; height: 56px; } #elsewhere .ew-text { font-size: 14px; } }
+    /* 휴대폰 가로 등 낮은 화면: 아래 대사창까지 한 화면에 들어오게 (장면을 줄인다) */
+    @media (max-height: 600px) { #elsewhere .ew-wrap { width: min(94vw, 720px, calc((100vh - 150px) * 2), calc((100dvh - 150px) * 2)); } #elsewhere canvas { border-width: 2px; box-shadow: 0 0 0 2px #e8d8b8, 0 8px 24px rgba(0,0,0,.6); } #elsewhere .ew-cap { font-size: 12px; margin-bottom: 4px; } #elsewhere .ew-box { margin-top: 6px; min-height: 0; padding: 6px 10px 16px; } #elsewhere .ew-pic { flex-basis: 44px; height: 44px; } #elsewhere .ew-text { font-size: 12.5px; line-height: 1.5; } #elsewhere .ew-name { font-size: 12px; margin-bottom: 2px; } #elsewhere .ew-skip { top: -6px; transform: scale(.85); transform-origin: right center; } }
+    @media (max-height: 380px) { #elsewhere .ew-wrap { width: min(94vw, 640px, calc((100vh - 128px) * 2), calc((100dvh - 128px) * 2)); } #elsewhere .ew-box { padding: 5px 8px 14px; gap: 8px; } #elsewhere .ew-pic { flex-basis: 36px; height: 36px; } }`;
     document.head.appendChild(st);
     const d = document.createElement('div'); d.id = 'elsewhere';
     d.innerHTML = '<div class="ew-wrap"><button class="ew-skip skipbtn" type="button" aria-label="건너뛰기"><span class="sk-t">건너뛰기</span><svg class="sk-ic" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 1h2v1h1v1h1v1h1v2H5v1H4v1H3v1H1zM7 1h2v1h1v1h1v1h1v2h-1v1h-1v1H9v1H7z" fill="currentColor"/><path d="M12 1h1.5v8H12z" fill="currentColor"/></svg><kbd>Esc</kbd></button><div class="ew-cap"></div><canvas width="192" height="96"></canvas><div class="ew-box"><div class="ew-pic"></div><div><div class="ew-name"></div><div class="ew-text"></div></div><div class="ew-hint">▼ 클릭 · Enter</div></div></div>';
@@ -2029,7 +2031,7 @@
       const head = p.querySelector('.phead'); head.insertBefore(hb, head.firstChild);
       const bar = document.createElement('div'); bar.className = 'ph-pbar'; p.querySelector('.pbox').insertBefore(bar, p.querySelector('.pbox').firstChild);
     }
-    if (on) { const bar = p.querySelector('.ph-pbar'); const clk = ((document.querySelector('#hud .locbox .l1') || {}).textContent || '').trim().replace(/\s+/g, ' ').replace(/\s*[\d,]+\s*G?$/, '').replace(/(\d{1,2}:\d{2})\s*/, '$1 · ').slice(0, 28); if (bar) bar.innerHTML = `<span>📶 <b>BELLA</b>-net</span><span>${esc(clk)}</span><span>🔋</span>`; }
+    if (on) { const bar = p.querySelector('.ph-pbar'); const clk = (window.hudClockText ? hudClockText() : ((document.querySelector('#hud .locbox .l1') || {}).textContent || '')).trim().replace(/\s+/g, ' ').replace(/\s*[\d,]+\s*G?$/, '').replace(/(\d{1,2}:\d{2})\s*/, '$1 · ').slice(0, 28); if (bar) bar.innerHTML = `<span>📶 <b>BELLA</b>-net</span><span>${esc(clk)}</span><span>🔋</span>`; }
   }
   const baseClosePanel = closePanel;
   window.closePanel = closePanel = function () { const r = baseClosePanel.apply(this, arguments); safe(() => setPhoneMode(false)); return r; };
@@ -2041,7 +2043,7 @@
     const ph0 = document.getElementById('phone'); ph0.classList.toggle('instant', !!opt.instant);
     if (panelOpen) try { quiet(['open', 'close'], () => closePanel()); } catch (e) {}
     clearHeld(); const ph = document.getElementById('phone');
-    const clk = ((document.querySelector('#hud .locbox .l1') || {}).textContent || '').replace(/[0-9]+G?\s*$/, '');
+    const clk = (window.hudClockText ? hudClockText() : ((document.querySelector('#hud .locbox .l1') || {}).textContent || '')).replace(/[0-9]+G?\s*$/, '');
     ph.querySelector('.ph-clock').textContent = clk.trim().replace(/\s+/g, ' ').replace(/\s*[\d,]+\s*G?$/, '').replace(/(\d{1,2}:\d{2})\s*/, '$1 · ').slice(0, 28);
     ph.querySelector('.ph-screen').style.setProperty('--wall', `url(${wallURL()})`);
     showHome(); ph.classList.add('on'); window._phoneOn = true; window._tutOpen = window._tutOpen || false;

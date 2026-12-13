@@ -33,7 +33,7 @@
   }
   window.scrambleText = scrambleText;
   // 내용이 코드로 바뀌는 요소: 바뀔 때마다 스크램블
-  const LIVE = ['#load-msg', '#load-tip', '#banner'];
+  const LIVE = ['#banner'];   // 로딩창 글자(#load-msg · #load-tip)는 효과 없이 그대로 보여 준다
   const lastText = new WeakMap();
   function watchLive(el) {
     if (!el || el._scrW) return; el._scrW = true;

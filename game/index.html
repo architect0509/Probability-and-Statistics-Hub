@@ -29,7 +29,31 @@
 <meta name="apple-mobile-web-app-title" content="벨레스타">
 <link rel="stylesheet" href="css/game.css?v=2026.12.12-4">
 <link rel="stylesheet" href="css/pixel.css?v=2026.12.13-1">
-<link rel="stylesheet" href="css/mobile.css?v=2026.12.13-58">
+<link rel="stylesheet" href="css/mobile.css?v=2026.12.13-93">
+
+<style id="ld-clean">
+/* 로딩 화면: 배경 장면 + 가운데 아래 팁 한 줄 + 맨 아래 얇은 진행 막대 (깔끔하게) */
+#loading { background: #07040c !important; }
+#loading #ld-sky { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; image-rendering: pixelated; filter: brightness(.82) saturate(.9); animation: ldPan 30s ease-in-out infinite alternate; transform-origin: 50% 70%; }
+@keyframes ldPan { to { transform: scale(1.06) translateX(-1.5%); } }
+#loading::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(4,2,8,.15) 0%, rgba(4,2,8,0) 40%, rgba(4,2,8,.55) 78%, rgba(4,2,8,.85) 100%); }
+#loading .ld-moon, #loading .ld-dice, #loading .ld-coin, #loading .ld-card .logo, #loading .ld-curve { display: none !important; }
+#loading .ld-stars { opacity: .5; }
+#loading .ld-card { position: absolute !important; inset: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; transform: none !important; z-index: 2; display: block !important; }
+#loading .ld-tipbox { position: absolute; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + clamp(34px, 9vh, 64px)); transform: translateX(-50%); width: min(880px, 90vw); margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; text-align: center; display: block !important; }
+#loading .ld-tipbox b { display: none !important; }
+#loading .ld-tipbox #load-tip { text-align: center !important; margin: 0 !important; padding: 0 !important; font: 500 clamp(13px, min(2vw, 3.4vh), 17px)/1.6 'Pretendard Variable', 'Pretendard', system-ui, sans-serif !important; color: #f4efe8 !important; text-shadow: 0 1px 2px rgba(0,0,0,.8); letter-spacing: .01em; word-break: keep-all; }
+#loading .ld-row { width: auto !important; position: absolute; left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 12px); display: flex; justify-content: space-between; align-items: baseline; margin: 0 !important; }
+#loading #load-msg { font: 500 11.5px 'Pretendard Variable', system-ui, sans-serif !important; color: rgba(244,239,232,.55) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#loading #load-pct { font: 600 13px 'Pretendard Variable', system-ui, sans-serif !important; color: rgba(244,239,232,.85) !important; font-variant-numeric: tabular-nums; }
+#loading .barbox { position: absolute !important; left: 0; right: 0; bottom: max(0px, env(safe-area-inset-bottom)); height: 4px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: rgba(255,255,255,.06) !important; box-shadow: none !important; overflow: visible !important; }
+#loading #load-bar { height: 100% !important; border-radius: 0 !important; background: linear-gradient(90deg, rgba(232,90,20,.25), #e8641e 60%, #ffb347) !important; box-shadow: 0 0 10px rgba(255,140,40,.6) !important; position: relative; transition: width .3s ease-out; }
+#loading #load-bar::after { content: ''; position: absolute; right: -3px; top: 50%; width: 30px; height: 8px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(ellipse at 80% 50%, #fff4c8, #ffb347 40%, rgba(255,120,30,0) 75%); filter: blur(.5px); animation: ldFlick .5s ease-in-out infinite alternate; }
+@keyframes ldFlick { to { opacity: .7; width: 36px; } }
+#loading .ld-card::before, #loading .ld-card::after, #loading .barbox::after, #loading .barbox::before { display: none !important; }
+#loading .ld-tipbox { display: block !important; }
+@media (prefers-reduced-motion: reduce) { #loading #ld-sky, #loading #load-bar::after { animation: none; } }
+</style>
 </head>
 <body>
 <div id="rotate"><div class="ph"></div><b>가로로 돌려 주세요</b><p>벨레스타 연대기는 가로 화면 전용이에요.<br>휴대폰을 옆으로 눕히면 바로 시작돼요.</p><button id="rotate-btn" type="button">⛶ 전체화면 · 가로로 고정</button></div>
@@ -170,7 +194,7 @@
   <b>모험은 계속된다</b><br>(화면을 누르면 돌아갑니다)
 </div></div>
 
-<script src="js/scramble.js?v=2026.12.13-89"></script>
+<script src="js/scramble.js?v=2026.12.13-96"></script>
 <script src="js/art.js?v=2026.12.13-50"></script>
 <script src="js/chibi.js?v=2026.12.12-4"></script>
 <script src="js/maps.js?v=2026.12.13-1"></script>
@@ -209,7 +233,7 @@
 <script src="js/creep.js?v=2026.12.12-4"></script>
 <script src="js/events.js?v=2026.12.13-40"></script>
 <script src="js/kkoripyo.js?v=2026.12.12-4"></script>
-<script src="js/events_plus.js?v=2026.12.13-92"></script>
+<script src="js/events_plus.js?v=2026.12.13-104"></script>
 <script src="js/biasfx.js?v=2026.12.13-83"></script>
 <script src="js/messenger.js?v=2026.12.13-84"></script>
 <script src="js/phonestory.js?v=2026.12.13-82"></script>
@@ -223,6 +247,8 @@
 <script src="js/notify.js?v=2026.12.13-83"></script>
 <script src="js/calcplus.js?v=2026.12.13-85"></script>
 <script src="js/escape.js?v=2026.12.13-89"></script>
+<script src="js/titlefx.js?v=2026.12.13-100"></script>
+<script src="js/hudfx.js?v=2026.12.13-106"></script>
 <script src="js/pixelui.js?v=2026.12.12-7"></script>
 <script src="js/camfocus.js?v=2026.12.12-4"></script>
 <script src="js/perf.js?v=2026.12.12-4"></script>

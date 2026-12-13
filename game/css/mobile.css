@@ -166,13 +166,13 @@ body.cut-on #panel, body.cut-on #toast { display: none !important; }
 #dlg .dlg-right > .dlg-top #dlg-desc { min-height: 0; }
 #dlg .dlg-right > .sec-choice { flex: 0 0 auto !important; }
 @media (max-height: 560px) {
-  #dlg #dlg-choices.many .choice[class*="k-"], #dlg #dlg-choices.many .choice { min-height: 0 !important; padding: 2px 6px !important; font-size: 10.5px !important; line-height: 1.2 !important; gap: 4px !important; }
+  #dlg #dlg-choices.many .choice[class*="k-"], #dlg #dlg-choices.many .choice { min-height: 28px !important; padding: 4px 6px !important; font-size: 10.5px !important; line-height: 1.2 !important; gap: 4px !important; }
   #dlg #dlg-choices.many .choice .num { width: 15px !important; height: 15px !important; flex-basis: 15px !important; }
   #dlg #dlg-choices.many .choice .num b, #dlg #dlg-choices.many .choice .num em, #dlg #dlg-choices.many .choice .num small { font-size: 7px !important; }
   #dlg #dlg-choices.many { gap: 3px 4px !important; }
   #dlg #dlg-choices .choice[class*="k-"] { font-size: 11px !important; }
-  #dlg #dlg-choices.duo .choice:not(.k-ignore) { min-height: 32px !important; font-size: 12px !important; }
-  #dlg #dlg-choices .choice.k-ignore { min-height: 0 !important; padding-top: 2px !important; padding-bottom: 2px !important; font-size: 10.5px !important; }
+  #dlg #dlg-choices.duo .choice:not(.k-ignore) { min-height: 38px !important; font-size: 12px !important; }
+  #dlg #dlg-choices .choice.k-ignore { min-height: 30px !important; padding-top: 4px !important; padding-bottom: 4px !important; font-size: 10.5px !important; }
 }
 @media (max-height: 560px) {
   #dlg .dlg-right > .dlg-top { min-height: clamp(110px, 34vh, 200px) !important; max-height: 44vh !important; overflow: hidden !important; }
@@ -218,7 +218,7 @@ body.cut-on #panel, body.cut-on #toast { display: none !important; }
   #dlg .dlg-right > .sec-choice { padding: 8px 10px 8px !important; gap: 8px !important; }
   #dlg #dlg-choices, #dlg #dlg-choices.two { gap: 8px 12px !important; }
   #dlg .choice { margin: 2px 2px 4px !important; }
-  #dlg #dlg-choices .choice[class*="k-"], #dlg #dlg-choices.two .choice[class*="k-"], #dlg #dlg-choices.one .choice[class*="k-"] { min-height: 27px !important; padding: 2px 10px 2px 4px !important; font-size: 11px !important; gap: 7px !important; letter-spacing: -.01em; }
+  #dlg #dlg-choices .choice[class*="k-"], #dlg #dlg-choices.two .choice[class*="k-"], #dlg #dlg-choices.one .choice[class*="k-"] { min-height: 35px !important; padding: 5px 10px 5px 4px !important; font-size: 11px !important; gap: 7px !important; letter-spacing: -.01em; }
   #dlg #dlg-choices .choice[class*="k-"] .num { width: 18px !important; height: 18px !important; flex-basis: 18px !important; }
   #dlg #dlg-choices .choice[class*="k-"] .num svg, #dlg #dlg-choices .choice[class*="k-"] .num img.pxi { width: 10px !important; height: 10px !important; }
   #dlg #dlg-choices .choice .num b, #dlg #dlg-choices .choice .num em, #dlg #dlg-choices .choice .num small { font-size: 7px !important; }
