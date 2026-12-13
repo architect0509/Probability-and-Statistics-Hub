@@ -352,6 +352,9 @@
       if (e.place) w *= 1.25;            // 새 이벤트(장소 맞춤)는 살짝 더 자주
       // 밤 · 광장 바깥: 몬스터는 더 자주, 사람(NPC) 이벤트는 덜 자주
       if (night() && ['street', 'forest'].includes(locOf(m))) { if (e.monster) w *= 2.2; else w *= .45; }
+      // 인물이 나오는 돌발 이벤트는 아주 드물게 (몬스터 · 사물 이벤트는 그대로)
+      if (e._person === undefined) { let src = ''; try { src = String(e.run); } catch (er) {} e._person = !e.monster && !e.dayEv && (!!e.parody || /come\(|who:\s*['"`]|npcTurn\(|appearEvent|walkIn\(|duo:|many:/.test(src)); }
+      if (e._person) w *= .06;
       pool.push([e, w]);
     }
     if (!pool.length) return null;
@@ -1808,6 +1811,7 @@
   // ======================================================================
   const APPS = [
     { id: 'msg', n: '벨스타그램', c: '#d62976', badgeFn: () => (window.MSGR && window.MSGR.unread()) || '' },
+    { id: '_noti', n: '알림', c: '#e85a5a', badgeFn: () => (window.NOTI && window.NOTI.unread()) || '' },
     { id: '_star', n: '기말 별', c: '#f0b43a', badgeFn: () => (window.FINALS && window.FINALS.left()) || '' },
     { id: 'map', n: '지도', c: '#4a9ad8' }, { id: 'quest', n: '퀘스트', c: '#d8904a', badge: 'hud-qn' }, { id: 'diary', n: '일기', c: '#8a6ad8', badge: 'hud-dyn' },
     { id: 'bag', n: '가방', c: '#c8783a' }, { id: 'info', n: '내 정보', c: '#4aa878' }, { id: 'event', n: '이벤트', c: '#e85a7a', badge: 'hud-ev' },
@@ -1933,6 +1937,7 @@
   })();
   // ---- 앱 아이콘 도트 그림 (24×24, 외곽선 자동)
   const APP_GLYPH = {
+    _noti(p) { p.E(12, 11, 6.5, 7, '#ffe14a').R(5.5, 11, 13, 6, '#ffe14a').R(4, 16, 16, 2.5, '#f0b400').C(12, 20, 2, '#f0b400').R(11, 2.5, 2, 2.5, '#f0b400').R(8.5, 7, 2, 3, '#fff8c0'); },
     _star(p) { const pts = [[12, 2], [14.6, 8.6], [21.6, 9], [16.2, 13.4], [18, 20.4], [12, 16.6], [6, 20.4], [7.8, 13.4], [2.4, 9], [9.4, 8.6]]; const inside = (x, y) => { let c = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } return c; }; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (inside(x + .5, y + .5)) p.R(x, y, 1, 1, y < 11 ? '#fff8c0' : '#ffe14a'); p.R(10, 8, 2, 2, '#ffffff'); },
     msg(p) { p.R(5, 3, 14, 2, '#fff').R(5, 19, 14, 2, '#fff').R(3, 5, 2, 14, '#fff').R(19, 5, 2, 14, '#fff').R(4, 4, 2, 2, '#fff').R(18, 4, 2, 2, '#fff').R(4, 18, 2, 2, '#fff').R(18, 18, 2, 2, '#fff').C(12, 12, 4.6, '#fff').C(12, 12, 2.8, 'X').R(15, 6, 2, 2, '#fff'); },
     map(p) { p.S(5, [[3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8]], '#f6efe0').R(9, 4, 6, 14, '#e8dcc0').R(15, 5, 6, 14, '#f6efe0').L(4, 15, 8, 10, '#5aa84a').L(8, 10, 13, 13, '#5aa84a').L(13, 13, 19, 8, '#5aa84a').C(16, 7, 3.2, '#e84a4a').S(10, [[15, 17], [16, 16], [16, 16]], '#e84a4a').D(16, 6, '#fff'); },
@@ -1946,7 +1951,7 @@
     settings(p) { p.C(12, 12, 8, '#b8bcc8'); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; p.R(Math.round(12 + Math.cos(a) * 8.5) - 1.5, Math.round(12 + Math.sin(a) * 8.5) - 1.5, 3, 3, '#b8bcc8'); } p.C(12, 12, 4, '#6a6e7a').C(12, 12, 2, 'X').R(7, 8, 2, 2, '#e8ecf4'); }
   };
   // 프루티거 에어로 · Y2K: 물방울처럼 맑은 아쿠아 · 라임 · 오렌지 · 핑크
-  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], msg: ['#ffc46a', '#c8308a'], _star: ['#3a3a8a', '#0a0a30'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
+  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], msg: ['#ffc46a', '#c8308a'], _noti: ['#ffb0a0', '#e04a4a'], _star: ['#3a3a8a', '#0a0a30'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
   // 배경화면 (도트): 하늘 · 뭉게구름 · 초록 언덕 · 물방울
   let WALL = null;
   function wallURL() {
@@ -2027,6 +2032,8 @@
   function openPhone(opt) {
     opt = opt || {};
     if (!S || dlgOpen || cutOpen || transitioning || window._elseOn) return;
+    // 벨폰을 얻는 이야기를 아직 안 봤으면 그것부터 (phonestory.js)
+    if (!opt.instant && typeof window.PHONE_STORY === 'function' && window.PHONE_STORY()) return;
     const ph0 = document.getElementById('phone'); ph0.classList.toggle('instant', !!opt.instant);
     if (panelOpen) try { quiet(['open', 'close'], () => closePanel()); } catch (e) {}
     clearHeld(); const ph = document.getElementById('phone');

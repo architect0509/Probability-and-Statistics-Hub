@@ -18,25 +18,36 @@
     lucky:    { n: '행운의 날', ic: '🍀', w: 1, desc: '하루 종일 「운」 판정이 조금 쉬워진다.', who: 'saira', say: '오늘은 별자리가 좋아. 운 판정이 조금 쉬워질 거야. …확률이 바뀌는 건 아니지만, 기분이 바뀌잖니?' },
     calm:     { n: '편향단 휴일', ic: '🍃', w: 1, desc: '편향단이 쉬는 날. 오늘은 편향단이 나타나지 않는다.', who: 'bruno', say: '정보 들어왔다. 편향단 놈들 오늘 단체로 소풍 갔단다. 오늘 하루는 조용할 거다.' },
     onsen:    { n: '온천의 날', ic: '♨', w: 1.1, desc: '벨레스타 대온천(광장 가까운 민가)이 하루 종일 공짜! 들어가면 온천 행사가 열린다.', who: 'godric', say: '오늘 온천 공짜래! 딸꾹. 탕에 들어가면 상자한테 물린 손가락도 낫는다고. 병우유는 내가 쏜다!' },
+    halluc:   { n: '환각의 날', ic: '👁', w: .5, desc: '…아무도 없다. 건물은 무너져 있고 바닥이 붉다. 글자가 읽히지 않는다. 잠을 자면 깨어날 수 있을 것 같다.' },
     study:    { n: '도서관 개방의 날', ic: '📚', w: 1, desc: '대도서관이 특별 개방한다. 도서관에 들르면 집중력이 오른다.', who: 'monte', say: '오늘은 대도서관 특별 개방일이네. 들르면 귀한 책을 보여 주지. 집중력이 쑥 오를 걸세.' }
   };
   const today = () => (S && S.dayEv && S.dayEv.id) || 'none';
+  window.DAY_DEFS = DAYS;
   window.todayEvent = () => Object.assign({ id: today() }, DAYS[today()]);
   const day = () => gameClock().n;
   function roll() {
+    // 🔮 예지 자판기로 정해 둔 날이 있으면 그날
+    if (S.dayNext && DAYS[S.dayNext]) { const k = S.dayNext; S.dayNext = null; return k; }
     const prev = S.dayEv && S.dayEv.id, ids = Object.keys(DAYS).filter(k => k === 'none' || k !== prev);
     let r = Math.random() * ids.reduce((s, k) => s + DAYS[k].w, 0);
     for (const k of ids) { r -= DAYS[k].w; if (r <= 0) return k; } return 'none';
   }
   function ensureDay() {
-    if (!S) return; const c = gameClock(), n = c.hh < 6 ? c.n - 1 : c.n;
-    if (!S.dayEv || S.dayEv.n !== n) S.dayEv = { n, id: n <= 0 ? 'none' : roll(), told: false, done: {} };
+    // 하루는 아침 6시에 시작한다 (gameClock().n 이 6시에 바뀐다)
+    if (!S) return; const c = gameClock(), n = c.n;
+    if (!S.dayEv || S.dayEv.n !== n) { const prev = S.dayEv ? S.dayEv.id : null, pn = S.dayEv ? S.dayEv.n : null; S.dayEv = { n, id: n <= 0 ? 'none' : roll(), told: false, done: {}, prev, prevN: pn }; try { window.DAY_FX && window.DAY_FX.changed(prev, S.dayEv.id, pn !== null); } catch (e) {} }
   }
 
   // ---------------------------------------------------------------- 아침 알림
-  const blocked = () => !S || !MAP || dlgOpen || cutOpen || transitioning || (typeof EVT !== 'undefined' && EVT) || window._elseOn || window._raidOn || window._tutOpen || window._phoneOn || panelOpen || (window.inPuzzleZone && window.inPuzzleZone()) || !flag('met_bruno');
+  const blocked = () => !S || !MAP || window._dayCard || (window.DAY_FX && window.DAY_FX.busy()) || dlgOpen || cutOpen || transitioning || (typeof EVT !== 'undefined' && EVT) || window._elseOn || window._raidOn || window._tutOpen || window._phoneOn || panelOpen || (window.inPuzzleZone && window.inPuzzleZone()) || !flag('met_bruno');
   function announce() {
     const d = DAYS[today()]; S.dayEv.told = true;
+    if (today() === 'halluc') return; // 아무도 찾아오지 않는다
+    if (S.dayEv.prev === 'halluc') {   // 어제 일을 아무도 모른다
+      const w = NPCS.moa ? 'moa' : 'owen';
+      openTurn({ who: w, mood: 'sly', noIgnore: true, desc: `「어제? …평범한 하루였는데? 다들 광장에 있었잖니.」\n고개를 갸웃한다.\n「얼굴이 창백하구나. 악몽이라도 꿨니? 무너진 건물? 피? …얘도 참. 밥부터 먹으렴.」\n\n<span class="ex">${d.ic} 오늘은 「${d.n}」 — ${d.desc}</span>`, choices: [{ t: '「…꿈이었나 봐요」', run: () => null }, { t: '광장을 둘러본다', run: () => null }] });
+      return;
+    }
     if (today() === 'none') { toast(`${d.ic} ${gameClock().ord}일째 · ${d.n}`); return; }
     let id = d.who; if (!NPCS[id]) id = 'owen';
     const text = d.say || d.desc;
@@ -99,7 +110,7 @@
     { t: '조용히 지나간다', run: () => null }] });
   if (typeof EVENTS !== 'undefined') {
     EVENTS.push({ key: 'day_cabbage', w: 9, place: ['street', 'plaza', 'forest'], where: () => today() === 'cabbage', run: () => window.appearEvent ? window.appearEvent('mon_cabbage', ['(사각사각!)', '(데굴데굴)'], cab) : (openTurn(cab()), true), monster: true });
-    EVENTS.push({ key: 'day_pigeon', w: 8, place: ['street', 'plaza'], where: () => today() === 'pigeon', run: () => window.appearEvent ? window.appearEvent('pigeon', ['구구구!', '(푸드덕)'], pig) : (openTurn(pig()), true) });
+    EVENTS.push({ key: 'day_pigeon', dayEv: true, w: 8, place: ['street', 'plaza'], where: () => today() === 'pigeon', run: () => window.appearEvent ? window.appearEvent('pigeon', ['구구구!', '(푸드덕)'], pig) : (openTurn(pig()), true) });
   }
   // 양배추 · 비둘기의 날엔 돌발 이벤트가 더 자주
   setInterval(() => { try { if (S && ['cabbage', 'pigeon'].includes(today()) && S.evNext > 55) S.evNext = 40 + (Math.random() * 15 | 0); } catch (e) {} }, 3000);
