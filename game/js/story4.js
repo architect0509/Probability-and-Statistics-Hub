@@ -98,6 +98,20 @@
     };
   }
 
+  // 여관 2층 침대(마르타에게 방을 빌리는 쪽)는 sleepTillMorning을 거치지 않으므로 따로 연결
+  if (typeof restTurn === 'function') {
+    const _rt = restTurn;
+    window.restTurn = restTurn = function () {
+      const t = _rt.apply(this, arguments);
+      try {
+        if (step() === 3 && !S.flags.true_end && t && Array.isArray(t.choices) && t.choices[0]) {
+          t.desc = '「방? 오늘은 그냥 쉬어. 공짜야. …얼굴이 꼭 먼 길 떠나는 사람 같네.」';
+          t.choices[0] = { t: '하룻밤 묵는다', tag: '🌙 마지막 밤', run: () => { S.dayNext = 'none'; setTimeout(() => ending(() => { S.time = Math.ceil(S.time / DAY) * DAY + 10; S.hp = S.maxHp; S.focus = Math.max(S.focus || 0, 3); }), 50); return null; } };
+        }
+      } catch (e) { console.warn('[story4]', e); }
+      return t;
+    };
+  }
   // ---------------------------------------------------------------- 엔딩 연출
   function el(h) { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
   const wait = ms => new Promise(r => setTimeout(r, ms));
