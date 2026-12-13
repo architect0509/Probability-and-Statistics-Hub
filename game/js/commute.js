@@ -35,7 +35,7 @@
   function startEnter() {
     if (!MAP || MAP.id !== 'town' || typeof BUILDINGS === 'undefined') return;
     const g = guideNpc(), vw = 14, vh = 9;
-    const cand = ACTORS.filter(a => NPCS[a.id] && NPCS[a.id].map === 'town' && a.wander && !a.path && !a.crowd && !a.temp && a.id !== g && !NPCS[a.id].monster && Math.abs(a.x - PLAYER.x) < vw && Math.abs(a.y - PLAYER.y) < vh);
+    const cand = ACTORS.filter(a => NPCS[a.id] && NPCS[a.id].map === 'town' && a.wander && !a.path && !a.crowd && !a.temp && a.id !== g && !NPCS[a.id].monster && !['troll', 'pebble', 'mimic'].includes(a.id) && Math.abs(a.x - PLAYER.x) < vw && Math.abs(a.y - PLAYER.y) < vh);
     if (!cand.length) return;
     const a = cand[Math.floor(Math.random() * cand.length)];
     const doors = BUILDINGS.filter(b => b.door && MAPS[b.map] && MAPS[b.map].theme === 'interior');

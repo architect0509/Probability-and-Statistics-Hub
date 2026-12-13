@@ -15,7 +15,7 @@
     market: { map: 'guild', from: 8, to: 19, n: 8 },   // 떠돌이 장터의 날: 범주 상회도 북적
     festival: { map: 'guild', from: 10, to: 18, n: 5 }
   };
-  const KEEP = new Set(['owen', 'bruno', 'moa', 'saira']); // 광장의 기준이 되는 사람들은 자리를 지킨다
+  const KEEP = new Set(['owen', 'bruno', 'moa', 'saira', 'troll', 'pebble', 'mimic', 'pigeon']); // 광장의 기준이 되는 사람들은 자리를 지킨다
   const hs = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const clk = () => (typeof gameClock === 'function' ? gameClock() : { hh: 12, n: 0 });
   function active() {

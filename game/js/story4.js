@@ -170,7 +170,7 @@
   }
   async function epilogue() {
     // 312년 봄으로
-    try { const M = typeof GAME_MONTH_DAYS !== 'undefined' ? GAME_MONTH_DAYS : 30, target = 12 * M; // 312년 3월 1일 if (S.time < target * DAY) S.time = target * DAY + DAY * .1; } catch (e) {}
+    try { const M = typeof GAME_MONTH_DAYS !== 'undefined' ? GAME_MONTH_DAYS : 30, target = 12 * M; /* 312년 3월 1일 */ if (S.time < target * DAY) S.time = target * DAY + DAY * .1; } catch (e) {}
     try { if (window.DAY_DEFS && DAY_DEFS.halluc) DAY_DEFS.halluc.w = 0; } catch (e) {}
     const ov = el(`<div id="endep"><div class="ep-in"></div></div>`); document.body.appendChild(ov);
     const box = ov.querySelector('.ep-in');
@@ -201,9 +201,19 @@
       return _qg.apply(this, arguments);
     };
   }
-  if (typeof activeGoal === 'function') {
-    const _ag = activeGoal;
-    window.activeGoal = activeGoal = function () { try { if (step() >= 0) { const g = questGoal('main4'); if (g) return g; } } catch (e) {} return _ag.apply(this, arguments); };
+  // 자동 길안내: 제3막 · 마지막 장이 진행 중이면 그 안내를 가장 먼저 (엔딩까지 한 줄로 이어지게)
+  if (typeof currentGoal === 'function') {
+    const _cg = currentGoal;
+    window.currentGoal = currentGoal = function () {
+      try {
+        const tr = (S && S.guide) || 'auto';
+        if (tr === 'auto' || tr === 'main4' || tr === 'main3') {
+          if (step() >= 0) { const g = questGoal('main4'); if (g) return g; }
+          const m3 = S.quests.main3; if (m3 && !m3.done) { const g = questGoal('main3'); if (g) return g; }
+        }
+      } catch (e) {}
+      return _cg.apply(this, arguments);
+    };
   }
   window.STORY4 = { step, ending };
 

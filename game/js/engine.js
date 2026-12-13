@@ -237,7 +237,7 @@ function openTurn(turn) {
   const seenCh = new Set();
   const ch = allCh.filter(c => c !== ignCh).filter(c => { const k = chNorm(c); if (!k) return true; if (seenCh.has(k)) return false; seenCh.add(k); return true; }).slice(0, turn.many ? 6 : 3);
   const hasLeave = ch.some(c => /지나간다|대화를끝|자리를뜬다|떠난다$/.test(chNorm(c)));
-  if (ignCh) { if (!seenCh.has(chNorm(ignCh))) ch.push(ignCh); }
+  if (ignCh) { if (!seenCh.has(chNorm(ignCh))) ch.push(ignCh); if (ignCh._act && !ignCh._act.leave && !hasLeave && !turn._lock && !turn.noIgnore) ch.push({ t: '대화를 끝내고 지나간다', kind: 'ignore', run: () => null }); } // 「무시하고 ~한다」 같은 행동은 대화를 끝내지 않으므로 진짜 나가기도 둔다 (무한 반복 방지)
   else if (!turn._lock && !turn.noIgnore && !hasLeave) ch.push({ t: turn.who && NPCS[turn.who] ? '대화를 끝내고 지나간다' : '무시하고 지나간다', kind: 'ignore', run: () => (typeof ignoreReaction === 'function' ? ignoreReaction(turn) : null) });
   const box = $('#dlg-choices'); box.innerHTML = '';
   ch.forEach((c, i) => {

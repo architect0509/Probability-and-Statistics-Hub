@@ -13,18 +13,31 @@
       return _w.apply(this, arguments);
     };
   }
+  // 화면에 그려진 탕 물 색을 가끔 집어 온다 (조명 · 물결 그림이 다 들어간 색)
+  let waterCol = 'rgb(88,142,199)', lastPick = 0;
+  function pickWater(ctx, t) {
+    if (t - lastPick < 700) return; lastPick = t;
+    try {
+      const m = ctx.getTransform(), occ = (x, y) => (PLAYER.x === x && PLAYER.y === y) || ACTORS.some(a => a.x === x && a.y === y);
+      for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = PLAYER.x + dx, y = PLAYER.y + dy; if (!inPool(x, y) || occ(x, y) || occ(x, y - 1)) continue;
+        const wx = x * 16 + 4, wy = y * 16 + 12, sx = Math.round(m.a * wx + m.c * wy + m.e), sy = Math.round(m.b * wx + m.d * wy + m.f);
+        const d = ctx.getImageData(sx, sy, 1, 1).data; waterCol = `rgb(${d[0]},${d[1]},${d[2]})`; return;
+      }
+    } catch (e) {}
+  }
   // 물에 잠긴 모습 + 김
   function drawSoak(ctx, t, px, py, k) {
-    const y0 = py + 9;
-    ctx.fillStyle = 'rgba(120,190,230,.78)'; ctx.fillRect(px + 1, y0, 14, 7);
-    ctx.fillStyle = 'rgba(230,248,255,.85)'; const w = Math.round(Math.sin(t / 260 + k) * 1.5);
-    ctx.fillRect(px + 1 + w, y0, 5, 1); ctx.fillRect(px + 9 - w, y0, 5, 1);
+    const y0 = Math.round(py + 9), x0 = Math.round(px);
+    ctx.fillStyle = waterCol; ctx.fillRect(x0, y0, 16, 7); // 화면에 실제로 그려진 물 색을 그대로 (색이 어긋나지 않게)
+    ctx.fillStyle = 'rgba(230,248,255,.7)'; const w = Math.round(Math.sin(t / 260 + k) * 1.5);
+    ctx.fillRect(x0 + 2 + w, y0, 5, 1); ctx.fillRect(x0 + 9 - w, y0, 5, 1);
     for (let i = 0; i < 2; i++) { const q = ((t / 1600) + i * .5 + k * .13) % 1; ctx.fillStyle = `rgba(255,255,255,${.35 * Math.sin(q * Math.PI)})`; ctx.fillRect(Math.round(px + 4 + i * 6 + Math.sin(q * 6 + k) * 2), Math.round(py - 2 - q * 12), 2, 2); }
   }
   const hookFront = () => {
     const base = window.drawFrontLayer; if (base && base._ons) return;
     const f = function (ctx, t) { if (typeof base === 'function') base.apply(this, arguments);
-      try { if (!MAP || !MAP.onsen) return;
+      try { if (!MAP || !MAP.onsen) return; pickWater(ctx, t);
         if (inPool(PLAYER.x, PLAYER.y)) drawSoak(ctx, t, PLAYER.px, PLAYER.py, 0);
         ACTORS.forEach((a, k) => { if (inPool(a.x, a.y)) drawSoak(ctx, t, a.px, a.py, k + 1); });
       } catch (e) {} };
