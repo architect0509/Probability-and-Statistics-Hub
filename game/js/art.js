@@ -476,12 +476,16 @@ function drawFloorFor(ctx, px, py, r, theme) {
 }
 
 // 맵 전체를 한 장의 캔버스로 미리 그림 (움직이는 것만 매 프레임 덧그림)
+const FLOORCH = '.,=ps_Mr';
 function renderMapLayer(map) {
   const W = map.w, H = map.h, cv = mkCanvas(W * TS, H * TS), ctx = cv.getContext('2d');
   const theme = map.theme;
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? '#' : map.g[y][x];
+  // 부분 다시 그리기(상자를 밀었을 때 등): map._clip = [x0, y0, x1, y1] 안의 칸만 그린다
+  const CL = map._clip, OUT = (x, y) => CL && (x < CL[0] || x > CL[2] || y < CL[1] || y > CL[3]);
   // 1차: 바닥
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (OUT(x, y)) continue;
     const ch = at(x, y), r = rng(x * 7349 ^ y * 9157 ^ (map.seed || 1)), px = x * TS, py = y * TS;
     const N = (dx, dy) => at(x + dx, y + dy);
     switch (ch) {
@@ -505,6 +509,17 @@ function renderMapLayer(map) {
         // 물체 타일은 아래 바닥부터
         let under = map.under && map.under[ch] || (theme === 'town' ? (ch === 'D' ? null : '.') : theme === 'forest' ? '.' : '_');
         if (under === '.' && (theme === 'town' || theme === 'forest')) { const ru = roadUnder(at, x, y); if (ru) { under = ru; if (ru === 's') { drawDirt(ctx, px, py, r); under = null; } } }
+        // 물체 밑 바닥은 둘레 바닥을 따른다 (카펫 위 상자는 카펫, 돌길 위 통은 돌길) — 밀어 옮긴 물체는 원래 바닥 기억
+        if (ch !== 'D') {
+          const mem = typeof S !== 'undefined' && S && S.under && S.under[map.id + ':' + x + ',' + y];
+          let pick = mem && FLOORCH.includes(mem) ? mem : null;
+          if (!pick) { const cnt = {}; [[0, 1, 3], [0, -1, 2], [1, 0, 2], [-1, 0, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]].forEach(([dx, dy, w]) => { const c = at(x + dx, y + dy); if (FLOORCH.includes(c)) cnt[c] = (cnt[c] || 0) + w; });
+            let best = null, bw = 0; for (const c in cnt) if (cnt[c] > bw) { bw = cnt[c]; best = c; } if (best && bw >= 3) pick = best; }
+          if (pick === 'r') { drawCarpet(ctx, px, py, (dx, dy) => { const c = at(x + dx, y + dy); return FLOORCH.includes(c) ? c : (c === '#' || c === undefined ? c : 'r'); }); under = null; }
+          else if (pick === 's') { drawDirt(ctx, px, py, r); under = null; }
+          else if (pick === ',') under = '.';
+          else if (pick) under = pick;
+        }
         if (under === '=') drawCobble(ctx, px, py, r); else if (under === 'p') drawSlab(ctx, px, py, r); else if (under === 'M') drawMarble(ctx, px, py, x, y); else if (under) drawFloorFor(ctx, px, py, r, theme === 'interior' && under === '.' ? 'town' : theme);
       }
     }
@@ -515,7 +530,7 @@ function renderMapLayer(map) {
   { const BLOCK = new Set('#RUVJIGWwDEkBtYQqPZOAaPCHX!'.split('')); const OPEN = c => !BLOCK.has(c) && !ROOFCH.includes(c);
     const k = theme === 'town' || theme === 'forest' ? .16 : .24;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!OPEN(at(x, y))) continue; const px = x * TS, py = y * TS;
+      if (OUT(x, y) || !OPEN(at(x, y))) continue; const px = x * TS, py = y * TS;
       const up = !OPEN(at(x, y - 1)), lf = !OPEN(at(x - 1, y)), rt = !OPEN(at(x + 1, y));
       if (up) { const g = ctx.createLinearGradient(0, py, 0, py + 7); g.addColorStop(0, `rgba(10,6,16,${k * 1.4})`); g.addColorStop(1, 'rgba(10,6,16,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, TS, 7); }
       if (lf) { const g = ctx.createLinearGradient(px, 0, px + 5, 0); g.addColorStop(0, `rgba(10,6,16,${k})`); g.addColorStop(1, 'rgba(10,6,16,0)'); ctx.fillStyle = g; ctx.fillRect(px, py, 5, TS); }
@@ -527,16 +542,17 @@ function renderMapLayer(map) {
   sx.fillStyle = '#000';
   const TALL = new Set('RUVJIGWwDE#TPBkaLSbxHXCQqZOAy!efNd'.split(''));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const ch = at(x, y); if (!TALL.has(ch)) continue;
+    if (OUT(x, y)) continue; const ch = at(x, y); if (!TALL.has(ch)) continue;
     const big = ROOFCH.includes(ch) || 'WwDE#'.includes(ch);
     if (theme !== 'town' && theme !== 'forest' && ch === '#') { sx.fillRect(x * TS, y * TS + 10, TS, 10); continue; }
-    if (big) sx.fillRect(x * TS + 7, y * TS + 6, TS, TS); else sx.fillRect(x * TS + 4, y * TS + 9, 11, 8);
+    if (big) sx.fillRect(x * TS + 7, y * TS + 6, TS, TS); else { sx.beginPath(); sx.ellipse(x * TS + 9, y * TS + 14, 6.5, 2.8, 0, 0, 7); sx.fill(); }
   }
   ctx.globalAlpha = theme === 'town' || theme === 'forest' ? .2 : .16; ctx.drawImage(sh, 0, 0); ctx.globalAlpha = 1;
   // 민가마다 지붕 무늬 · 벽 재질 · 창 모양 · 장식을 다르게 (같은 건물 안에서는 통일)
   BSTYLE = theme === 'town' ? computeBuildingStyles(map, at) : null;
   // 2차: 건물과 물체 (위로 튀어나오는 것들이 있어서 줄 순서대로)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (OUT(x, y)) continue;
     const ch = at(x, y), r = rng(x * 3121 ^ y * 5113 ^ 77), px = x * TS, py = y * TS, N = (dx, dy) => at(x + dx, y + dy);
     if (ROOFCH.includes(ch)) drawRoof(ctx, px, py, ch, N, r);
     else if (ch === 'W' || ch === 'w') drawFacade(ctx, px, py, ch === 'w' && 'DE'.includes(N(0, 1)) ? 'W' : ch, N, theme);

@@ -144,7 +144,7 @@ const MF = (() => {
         out += escH(n.v); return;
       }
       if (n.k === 'frac') { out += `<span class="mf-frac" data-plain="${escH(n.src)}"><span class="mf-n">${render(n.n, depth, ctx)}</span><span class="mf-d">${render(n.d, depth, ctx)}</span></span>`; return; }
-      if (n.k === 'rad') { out += `<span class="mf-rad" data-plain="${escH(n.src)}"><span class="mf-rs">√</span><span class="mf-rb">${render(n.body, depth + 1, ctx)}</span></span>`; return; }
+      if (n.k === 'rad') { out += `<span class="mf-rad" data-plain="${escH(n.src)}"><span class="mf-rs" aria-hidden="true"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M0.6 12.4 L2.6 11.2 L5 19.2 L9.4 0.8 L10 0.8" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="mf-rb">${render(n.body, depth + 1, ctx)}</span></span>`; return; }
       if (n.k === 'g') {
         const txt = plain(n);
         const inner = n.kids.map(plain).join('');

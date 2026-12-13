@@ -321,6 +321,8 @@ const AudioSys = (() => {
     step_carpet: () => foot('carpet'), step_water: () => foot('water'), step_cave: () => foot('cave'),
     blip: () => tone(520 + Math.random() * 120, ctx.currentTime, 0.04, 'square', 0.05, sfxBus),
     // 벨폰: 유리알 같은 톡 · 앱 열기 차임 · 뒤로 가기 · 폰 열기/닫기
+    // 메신저 「뾰롱」: 위로 튀어 오르는 두 방울
+    msg: () => { const t = ctx.currentTime; tone(988, t, 0.05, 'sine', 0.07, sfxBus); tone(1480, t + 0.055, 0.07, 'sine', 0.07, sfxBus); tone(1976, t + 0.11, 0.11, 'triangle', 0.04, sfxBus); },
     tap: () => { const t = ctx.currentTime; tone(1320, t, 0.035, 'sine', 0.06, sfxBus); tone(1980, t + 0.012, 0.03, 'sine', 0.025, sfxBus); },
     app: () => { const t = ctx.currentTime; [784, 1046, 1568].forEach((f, i) => tone(f, t + i * 0.045, 0.09, 'sine', 0.05, sfxBus)); tone(2093, t + 0.13, 0.12, 'triangle', 0.02, sfxBus); },
     back: () => { const t = ctx.currentTime; tone(1046, t, 0.05, 'sine', 0.05, sfxBus); tone(698, t + 0.045, 0.07, 'sine', 0.045, sfxBus); },

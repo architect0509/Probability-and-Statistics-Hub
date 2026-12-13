@@ -1134,8 +1134,8 @@ function maybeBias() {
   if (!S || S.evOn === false || !flag('met_bruno') || dlgOpen || panelOpen || cutOpen || EVT || transitioning || window._tutOpen) return false;
   if (MAP.theme === 'interior' || MAP.theme === 'dungeon' || MAP.theme === 'cave') return false; // 편향단은 바깥(성내 · 숲)에서만
   S.biasSteps = (S.biasSteps || 0) + 1;
-  if (S.biasNext === undefined) S.biasNext = (S.biasN ? 130 : 60) + (Math.random() * 80 | 0);
+  if (S.biasNext === undefined) S.biasNext = (S.biasN ? 200 : 90) + (Math.random() * 100 | 0);
   if (S.biasSteps < S.biasNext) return false;
-  S.biasSteps = 0; S.biasNext = 130 + (Math.random() * 80 | 0);
+  S.biasSteps = 0; S.biasNext = 200 + (Math.random() * 100 | 0); window._lastBigEv = Date.now();
   return biasEncounter();
 }

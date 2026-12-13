@@ -133,10 +133,79 @@
   const STATUE_ORDER = STATUE_DATA.map((d, i) => [mean(d.data), i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
 
   // =====================================================================
+  // 어려운 상자 퍼즐 (해답이 있는지 컴퓨터로 확인한 판) — 상자는 미는 방향으로만, 되돌리기 발판 있음
+  //   # 벽 · $ 상자 · . 목표 발판 · @ 들어오는 곳
+  // =====================================================================
+  const HARD = [
+    { id: 'hard_bamboo', map: 'bambooW', n: '대나무 사당 · 네 개의 공물', wall: 'T', x0: 3, y0: 1, door: [3, 7], reset: [7, 9], chest: [5, 9], rows: [
+      '########',
+      '#  ..# #',
+      '# #.$  #',
+      '#   #$ #',
+      '#  @   #',
+      '# # $$ #',
+      '# .    #',
+      '########'] },
+    { id: 'hard_mist', map: 'mistS', n: '등불지기의 창고', wall: 'T', x0: 26, y0: 0, door: [1, 7], reset: [26, 9], chest: [28, 9], rows: [
+      '#########',
+      '#.      #',
+      '##      #',
+      '#   ##$ #',
+      '#   #  .#',
+      '##$$#   #',
+      '#@  ##. #',
+      '#########'] }
+  ];
+  function placeHard(m) {
+    m.hard = []; m.noCrate = m.noCrate || new Set();
+    HARD.filter(h => h.map === m.id).forEach(h => {
+      const goals = [], crates = [];
+      h.rows.forEach((row, ly) => [...row].forEach((ch, lx) => {
+        const x = h.x0 + lx, y = h.y0 + ly; if (!m.g[y] || m.g[y][x] === undefined) return;
+        if (ch === '#') m.g[y][x] = h.wall; else { m.g[y][x] = '.'; if (ch === '$') { m.g[y][x] = 'X'; crates.push([x, y]); } if (ch === '.') goals.push([x, y]); }
+      }));
+      const [dx, dy] = [h.x0 + h.door[0], h.y0 + h.door[1]];
+      m.g[dy][dx] = '.'; m.noCrate.add(dx + ',' + dy);
+      // 문 밖에서 가까운 길까지 이어 주기
+      let cx = dx, cy = dy + 1; for (let k = 0; k < 14 && m.g[cy] && SOLID.has(m.g[cy][cx]); k++) { m.g[cy][cx] = '.'; cy++; }
+      [h.reset, h.chest].forEach(([x, y]) => { if (m.g[y] && SOLID.has(m.g[y][x])) m.g[y][x] = '.'; });
+      m.chests[h.chest[0] + ',' + h.chest[1]] = h.id + '_chest';
+      m.hard.push({ id: h.id, n: h.n, x0: h.x0, y0: h.y0, w: h.rows[0].length, h: h.rows.length, goals, crates, reset: h.reset, chest: h.chest, door: [dx, dy] });
+    });
+  }
+  Object.assign(CHESTS, {
+    hard_bamboo_chest: { gold: 160, item: 'potion', focus: 2, note: '네 공물이 모두 제자리에 놓이자 사당 문이 열렸다. 「서두르지 않은 자에게.」' },
+    hard_mist_chest: { gold: 160, item: 'potion', focus: 2, note: '등불지기의 창고 상자. 「밀기 전에 세 번 생각한 자에게.」' }
+  });
+  const hardState = id => { const st = RS(); st.hard = st.hard || {}; return st.hard; };
+  function hardSolvedCheck() {
+    const m = MAP; if (!m || !m.hard) return;
+    const hs = hardState();
+    m.hard.forEach(h => {
+      if (hs[h.id]) return;
+      if (h.goals.every(([x, y]) => m.g[y][x] === 'X')) {
+        hs[h.id] = 1; setTile(h.chest[0], h.chest[1], 'C'); AudioSys.sfx('secret'); if (typeof shake === 'function') shake(5);
+        toast(`🏆 ${h.n} 해결! 입구 옆에 상자가 나타났다.`); save();
+      }
+    });
+  }
+  function hardReset(h) {
+    const m = MAP, hs = hardState(); if (hs[h.id]) { toast('이미 풀린 퍼즐이에요.'); return; }
+    if (PLAYER.x >= h.x0 && PLAYER.y >= h.y0 && PLAYER.x < h.x0 + h.w && PLAYER.y < h.y0 + h.h) return;
+    for (let y = h.y0; y < h.y0 + h.h; y++) for (let x = h.x0; x < h.x0 + h.w; x++) if (m.g[y][x] === 'X') { const k = m.id + ':' + x + ',' + y; setTile(x, y, '.'); if (S.under) delete S.under[k]; }
+    h.crates.forEach(([x, y]) => setTile(x, y, 'X'));
+    AudioSys.sfx('secret'); toast(`🔄 ${h.n} · 상자가 처음 자리로 돌아갔어요.`); save();
+  }
+  if (typeof puzzleAfterPush === 'function') { const _pap = puzzleAfterPush; window.puzzleAfterPush = puzzleAfterPush = function () { const r = _pap.apply(this, arguments); try { hardSolvedCheck(); } catch (e) {} return r; }; }
+
+  // =====================================================================
   // 지도 잇기
   // =====================================================================
   function buildRegions() {
     MAPS.bambooW = buildBamboo(); MAPS.mistS = buildMist(); MAPS.gateN = buildCastleOut();
+    placeHard(MAPS.bambooW); placeHard(MAPS.mistS);
+    // 길목 지역은 직접 길을 이어 두었으니 「막힌 빈터 뚫기」를 하지 않는다 (퍼즐 방 벽이 뚫리지 않게)
+    MAPS.bambooW._reach = MAPS.mistS._reach = MAPS.gateN._reach = true;
     const T = MAPS.town, cx = T.cx, cy = T.cy, H = T.h;
     T.edgeWarps = (T.edgeWarps || []).map(e => e.to === 'castle' ? Object.assign({}, e, { to: 'gateN' }) : e.to === 'dunW' ? { side: e.side, y0: e.y0, y1: e.y1, to: 'bambooW' } : e.to === 'dunS' ? { side: e.side, x0: e.x0, x1: e.x1, to: 'mistS' } : e);
     T.arrive = Object.assign(T.arrive || {}, { gateN: [cx, 1, 0], bambooW: [1, cy, 2], mistS: [cx, H - 2, 3] });
@@ -174,6 +243,8 @@
   // ---- 밟을 때 (죽순 발판) ----
   function regionOnArrive() {
     const m = MAP; if (!m) return;
+    (m.hard || []).forEach(h => { if (PLAYER.x === h.reset[0] && PLAYER.y === h.reset[1]) hardReset(h); });
+    (m.hard || []).forEach(h => { const k = 'tipH_' + h.id; if (!RS()[k] && Math.abs(PLAYER.x - h.door[0]) + Math.abs(PLAYER.y - h.door[1]) <= 1) { RS()[k] = 1; toast(`🧩 ${h.n} · 모든 상자를 빛나는 발판에 올려라. 상자는 당길 수 없다. 꼬이면 입구 앞 파란 발판!`); } });
     if (m.sprout) {
       const st = RS(); if (st.sproutDone) return;
       const { x0, y0, reset } = m.sprout;
@@ -320,6 +391,14 @@
       if (!done) { const [rx, ry] = m.sprout.reset; drawResetPad(ctx, rx * TS, ry * TS, t); }
       if (!done) { const [cx, cy] = m.sprout.chest; ctx.strokeStyle = `rgba(255,216,77,${.35 + .25 * Math.sin(t / 300)})`; ctx.setLineDash([2, 2]); ctx.strokeRect(cx * TS + 2.5, cy * TS + 4.5, 11, 9); ctx.setLineDash([]); }
     }
+    (m.hard || []).forEach(h => {
+      const done = st.hard && st.hard[h.id];
+      h.goals.forEach(([x, y]) => { const on = m.g[y][x] === 'X'; const px = x * TS, py = y * TS;
+        ctx.fillStyle = '#3a2a4a'; ctx.fillRect(px + 2, py + 3, 12, 11); ctx.fillStyle = on || done ? '#ffd84a' : '#8a6ab8'; ctx.fillRect(px + 3, py + 4, 10, 9);
+        ctx.fillStyle = on || done ? '#fff6c0' : '#c8b0f0'; ctx.fillRect(px + 7, py + 5, 2, 7); ctx.fillRect(px + 4, py + 8, 8, 1);
+        if (!on && !done) { const g = ctx.createRadialGradient(px + 8, py + 9, 0, px + 8, py + 9, 11); g.addColorStop(0, `rgba(200,160,255,${.25 + .15 * Math.sin(t / 300 + x)})`); g.addColorStop(1, 'rgba(200,160,255,0)'); ctx.fillStyle = g; ctx.fillRect(px - 3, py - 2, 22, 22); } });
+      if (!done) { drawResetPad(ctx, h.reset[0] * TS, h.reset[1] * TS, t); const [cx, cy] = h.chest; ctx.strokeStyle = `rgba(255,216,77,${.35 + .25 * Math.sin(t / 300)})`; ctx.setLineDash([2, 2]); ctx.strokeRect(cx * TS + 2.5, cy * TS + 4.5, 11, 9); ctx.setLineDash([]); }
+    });
     if (m.lanterns) m.lanterns.forEach(L => drawLantern(ctx, L.x * TS, L.y * TS, st.lit && st.lit[L.i], t));
     if (m.statues && !st.statueDone) (st.seq || []).forEach(k => { const s = m.statues[k]; const g = ctx.createRadialGradient(s.x * TS + 8, s.y * TS + 6, 0, s.x * TS + 8, s.y * TS + 6, 12); g.addColorStop(0, 'rgba(255,230,140,.55)'); g.addColorStop(1, 'rgba(255,230,140,0)'); ctx.fillStyle = g; ctx.fillRect(s.x * TS - 6, s.y * TS - 8, 28, 28); });
     if (m.shrine && !st.mistDone) { const [cx, cy] = m.shrine; ctx.strokeStyle = `rgba(160,200,255,${.3 + .2 * Math.sin(t / 340)})`; ctx.setLineDash([2, 2]); ctx.strokeRect(cx * TS + 2.5, cy * TS + 4.5, 11, 9); ctx.setLineDash([]); }
@@ -375,4 +454,76 @@
     const msg = { bamboo: '🎋 바람 우는 대나무숲 · 북동쪽 공터에 죽순 발판 퍼즐이 있어요.', mist: '🏮 달그림자 안개숲 · 꺼진 등불 세 개를 켜면 안개가 걷혀요.', castle: '🏰 왕실 정원 · 석상 네 개에 얽힌 비밀 정원이 있어요.' }[m.region];
     if (msg) setTimeout(() => toast(msg), 900);
   }
+})();
+
+/* =========================================================================
+ * 메인 퀘스트 제2막 「벨레스타 순례」 — 주요 장소를 빠짐없이 걸어 보게 한다
+ *  · 메인 퀘스트에서 인장 셋을 모은 뒤(봉인문 단계) 시작. 이미 지난 세이브도 이어서 시작
+ *  · 단계마다 「가 봐야 할 곳」 목록이 있고, 그 지도에 들어가면 순례 도장이 찍힌다
+ *  · 마지막 단계(숲 · 동굴)가 자연스럽게 봉인문으로 이어진다
+ * ========================================================================= */
+(function () {
+  const PIL = [
+    { s: '왕실 정원을 지나 알현실의 국왕을 뵙는다', maps: ['gateN', 'castle'], msg: ['sigma', '폐하께서 순례 기록부를 내리셨습니다. 도장 칸이 열 개 남짓입니다. 성내 곳곳을 직접 걸어 보시라는 뜻이겠지요.'] },
+    { s: '학문의 길: 대도서관 · 추정의 탑 · 스토카 신전', maps: ['lib1', 'tower1', 'temple'], msg: ['monte', '순례 중이라며? 책으로 읽은 곳과 직접 걸어 본 곳은 표본 크기가 다르다네. 허허.'] },
+    { s: '장인의 길: 대장간 · 연금술 공방 · 여관 「신뢰구간 95%」', maps: ['smithy', 'alch1', 'inn1'], msg: ['marta', '순례 도장 받으러 왔구나! 여관 도장은 스튜 한 그릇 먹어야 찍어 준다. 농담이야.'] },
+    { s: '서쪽 바람 우는 대나무숲을 걷는다', maps: ['bambooW'], msg: ['silva', '대나무숲에 왔구나. 바람이 불 때 귀를 기울여 봐. 숲이 발소리를 세고 있어.'] },
+    { s: '남쪽 달그림자 안개숲을 걷는다', maps: ['mistS'], msg: ['hans', '안개숲에 들어갔다고? 등불을 찾아. 길을 잃으면 등불 쪽이 북쪽이야.'] },
+    { s: '속삭이는 숲을 지나 이상치 동굴로', maps: ['forest', 'cave'], msg: ['bruno', '순례 마지막 칸이 동굴이라고? …봉인문 앞까지 가면 연락해라. 혼자 열지 말고.'] }
+  ];
+  QUESTS.main2 = { t: '제2막 · 벨레스타 순례', type: '메인', giver: '국왕 스토카스 3세', steps: PIL.map(p => p.s).concat(['순례를 마치고 봉인문으로 향한다']) };
+  const visits = () => { S.visit = S.visit || {}; return S.visit; };
+  const total = () => PIL.reduce((n, p) => n + p.maps.length, 0);
+  const stamped = () => PIL.reduce((n, p) => n + p.maps.filter(m => visits()[m]).length, 0);
+  function startIfReady() {
+    if (!S || S.quests.main2) return;
+    const m = S.quests.main; if (!m || !(m.done || m.step >= 2)) return;
+    const f = setQ('main2', 0); if (f) toast('🗺 메인 퀘스트 제2막 「벨레스타 순례」가 시작됐다!');
+    try { window.MSGR && MSGR.push('stokas', '그대가 인장 셋을 모았다고 들었다. 봉인문을 열기 전에, 이 나라를 한 바퀴 걸어 보아라. 숫자가 아니라 발로 재는 것도 측정이니라. (메인 퀘스트 제2막)', 'meet'); } catch (e) {}
+    advance();
+  }
+  function advance() {
+    const q = S.quests.main2; if (!q || q.done) return;
+    let moved = false;
+    while (q.step < PIL.length && PIL[q.step].maps.every(m => visits()[m])) {
+      const done = PIL[q.step]; q.step < PIL.length - 1 ? setQ('main2', q.step + 1) : (q.step = PIL.length);
+      moved = true;
+      if (done.msg) setTimeout(() => { try { window.MSGR && MSGR.push(done.msg[0], done.msg[1], 'chat'); } catch (e) {} }, 2500);
+    }
+    if (q.step >= PIL.length && !q.done) {
+      const fx = applyFx({ gold: 120, focus: 2, item: 'potion' });
+      doneQ('main2'); toast('🏅 벨레스타 순례 완주! ' + fx.join(' '));
+      setTimeout(() => { try { window.MSGR && MSGR.push('stokas', '순례를 마쳤구나. 이제 그대의 발이 이 나라의 표본이다. 봉인문 앞에서 기다리겠다.', 'chat'); } catch (e) {} }, 3000);
+    }
+    if (moved) save();
+  }
+  function onVisit() {
+    if (!S || !MAP) return;
+    const v = visits(), first = !v[MAP.id]; v[MAP.id] = 1;
+    startIfReady();
+    const q = S.quests.main2;
+    if (first && q && !q.done && PIL.some(p => p.maps.includes(MAP.id))) toast(`📜 순례 도장 · ${MAP.name || MAP.id} (${stamped()}/${total()})`);
+    advance();
+  }
+  const _lm = loadMap; window.loadMap = loadMap = function () { const r = _lm.apply(this, arguments); setTimeout(() => { try { onVisit(); } catch (e) {} }, 400); return r; };
+  setInterval(() => { try { if (S && MAP) startIfReady(); } catch (e) {} }, 5000);
+
+  // 길 안내: 지금 단계에서 아직 안 간 곳 중 가장 가까운 곳
+  const _qg = questGoal;
+  window.questGoal = questGoal = function (qid) {
+    if (qid !== 'main2') return _qg.apply(this, arguments);
+    const q = S.quests.main2; if (!q || q.done || q.step >= PIL.length) return null;
+    const left = PIL[q.step].maps.filter(m => !visits()[m] && MAPS[m]); if (!left.length) return null;
+    let best = left[0], bl = 1e9; left.forEach(id => { const r = mapRoute(MAP.id, id); if (r && r.length < bl) { bl = r.length; best = id; } });
+    const m = MAPS[best], p = (m.start || Object.values(m.arrive || {})[0] || [m.cx || (m.w >> 1), m.cy || (m.h >> 1)]);
+    return { map: best, x: p[0], y: p[1], label: `${m.name || best} (순례 ${stamped()}/${total()})`, hint: `메인 퀘스트 제2막 · 「${PIL[q.step].s}」 — ${m.name || best}에 들어가면 순례 도장이 찍힌다.` };
+  };
+  // 자동 안내: 메인이 봉인문 단계인 동안엔 순례를 먼저
+  const _cg = currentGoal;
+  window.currentGoal = currentGoal = function () {
+    const tr = S && S.guide || 'auto';
+    if (tr === 'auto' && S.quests.main2 && !S.quests.main2.done && S.quests.main && (S.quests.main.step === 2 || S.quests.main.done)) { const g = questGoal('main2'); if (g) return g; }
+    if (tr === 'main2') { const g = questGoal('main2'); if (g) return g; }
+    return _cg.apply(this, arguments);
+  };
 })();

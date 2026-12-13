@@ -362,14 +362,15 @@ function conceptBoxHTML(q) {
   let n = 0;
   HUB_CONCEPTS.forEach((c, i) => {
     const def = mask(c);
-    if (def.length < 25 || !def.includes('［ ? ］') && def.length < 40) return;
+    if (def.length < 25) return;
+    const blank = def.includes('［ ? ］'); // 빈칸이 실제로 있을 때만 「빈칸에 들어갈」 문제, 없으면 「설명에 해당하는」 문제
     const pool = byCh(c.ch).filter(o => o !== c).map(o => o.t);
     const w = [];
     if (near[c.t] && pool.includes(near[c.t])) w.push(near[c.t]);
     // 이름이 서로 겹치지 않는 오답 고르기 (하루 단위로 섞이도록 i 기반)
     for (let k = 0; w.length < 2 && k < pool.length; k++) { const o = pool[(i * 7 + k * 3) % pool.length]; if (!w.includes(o)) w.push(o); }
     const id = 'cq_' + i;
-    QUIZ.push({ id, ch: c.ch, concept: c.t, q: `다음 설명의 ［ ? ］ 자리에 들어갈 개념은?\n「${def}」\n(※ ［ ? ］는 정답 개념 이름을 가린 빈칸이에요)`, a: c.t, w: w.slice(0, 2), ex: `${c.t} — ${c.d}` });
+    QUIZ.push({ id, ch: c.ch, concept: c.t, q: blank ? `다음 설명의 ［ ? ］ 자리에 들어갈 개념은?\n「${def}」\n(※ ［ ? ］는 정답 개념 이름을 가린 빈칸이에요)` : `다음 설명에 해당하는 개념은?\n「${def}」`, a: c.t, w: w.slice(0, 2), ex: `${c.t} — ${c.d}` });
     QUIZ_HELP[id] = { f: `개념: ${c.t}`, s: [c.d].concat(c.e ? ['예) ' + c.e] : []) };
     n++;
   });

@@ -95,7 +95,7 @@ function puzzleResetCrate(P, quiet) {
   const [cx, cy] = st.cur, [hx, hy] = P.home;
   if (cx === hx && cy === hy && MAP.g[hy][hx] === 'X') { if (!quiet) toast('상자는 이미 처음 자리에 있어요.'); return false; }
   if (ACTORS.some(a => a.x === hx && a.y === hy) || (PLAYER.x === hx && PLAYER.y === hy) || (MAP.g[hy][hx] !== baseFloor() && MAP.g[hy][hx] !== 'X')) { toast('처음 자리가 막혀 있어서 되돌릴 수 없어요.'); return false; }
-  if (MAP.g[cy] && MAP.g[cy][cx] === 'X') { S.under = S.under || {}; const k = MAP.id + ':' + cx + ',' + cy; setTile(cx, cy, S.under[k] || baseFloor()); delete S.under[k]; }
+  if (MAP.g[cy] && MAP.g[cy][cx] === 'X') { S.under = S.under || {}; const k = MAP.id + ':' + cx + ',' + cy; setTile(cx, cy, S.under[k] || floorGuess(cx, cy)); delete S.under[k]; }
   setTile(hx, hy, 'X'); st.cur = [hx, hy]; AudioSys.sfx('secret'); if (typeof floatText === 'function') floatText('휘익—', '#bfe4ff');
   toast('🔄 상자가 처음 자리로 돌아갔어요.'); save(); return true;
 }

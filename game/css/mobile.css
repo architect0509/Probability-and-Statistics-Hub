@@ -389,3 +389,30 @@ body.cut-on #panel, body.cut-on #toast { display: none !important; }
 #panel-body .dy-dates .dy-dstep:disabled { opacity: .35; cursor: default; }
 #panel-body .dy-dhead-static { cursor: default !important; }
 #panel-body .dy-dhead-static .dy-chev { display: none !important; }
+
+/* ===== 루트: 기호가 안쪽 식 전체 높이를 감싼다 (분수가 들어 있어도 분모까지) ===== */
+.mf-rad { display: inline-flex !important; align-items: stretch !important; vertical-align: middle; white-space: nowrap; padding-top: .08em; }
+.mf-rad > .mf-rs { display: inline-block !important; position: relative; width: .62em; min-height: 1.05em; flex: 0 0 auto; transform: none !important; padding: 0 !important; margin-right: -1px; }
+.mf-rad > .mf-rs > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mf-rad > .mf-rb { display: inline-flex !important; align-items: center; border-top: 1.6px solid currentColor !important; padding: .1em .18em 0 .14em !important; margin-left: 0 !important; }
+
+/* ===== 표지판: 읽기 쉬운 카드 ===== */
+#dlg-desc .lesson-keys, .dy-content .lesson-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; line-height: 1.4; }
+.lesson-keys > span { font-size: 11px; font-weight: 800; color: #8a6a3a; margin-right: 2px; }
+.lesson-keys > i { font-style: normal; font-size: 11.5px; font-weight: 800; color: #5a3a8a; background: #f1e8ff; box-shadow: inset 0 0 0 1.5px #c9b0ee; border-radius: 4px; padding: 2px 7px; }
+.lesson .l-def { display: grid; grid-template-columns: max-content 1fr; gap: 8px; align-items: baseline; margin: 3px 0; line-height: 1.75; }
+.lesson .l-term { display: inline-block; font-size: .92em; color: #fff; background: #7a5a3a; border-radius: 4px; padding: 0 7px; line-height: 1.7; white-space: nowrap; }
+.lesson .l-mean { font-weight: 700; }
+.lesson .l-ex { display: block; margin: 6px 0 2px; padding: 5px 9px; background: #eef7ff; border-left: 3px solid #5a9ad8; border-radius: 3px; font-size: .92em; line-height: 1.7; color: #24405a; }
+.lesson .l-ex > b { display: inline-block; font-size: .82em; color: #fff; background: #5a9ad8; border-radius: 3px; padding: 0 5px; margin-right: 7px; line-height: 1.6; }
+.lesson .l-tip.l-big { background: #fff3dc; border-radius: 4px; padding: 3px 8px !important; }
+@media (max-width: 560px) { .lesson .l-def { grid-template-columns: 1fr; gap: 2px; } }
+#dlg-desc .lesson-easy { display: grid; gap: 8px; margin-top: 6px; }
+#dlg-desc .lesson-easy .le-card { background: #fffaf0; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #e3c48a; padding: 9px 12px; line-height: 1.75; color: #2a1e30; }
+#dlg-desc .lesson-easy .le-t { font-weight: 900; color: #5a3a8a; margin-bottom: 3px; }
+#dlg-desc .lesson-easy .le-d, #dlg-desc .lesson-easy .le-e { font-size: .95em; font-weight: 600; }
+#dlg-desc .lesson-easy b { font-size: .82em; color: #fff; background: #b0612a; border-radius: 3px; padding: 0 5px; margin-right: 6px; }
+#dlg-desc .lesson-easy .le-e b { background: #5a9ad8; }
+#dlg-desc .lesson-easy p { margin: 0; color: #2a1e30; }
+#dlg:is(.skin-night, .skin-dungeon) #dlg-desc :is(.lesson-easy .le-card, .lesson .l-ex) { color: #2a1e30 !important; }
+#dlg:is(.skin-night, .skin-dungeon) #dlg-desc .lesson-keys > span { color: #ffd88a; }

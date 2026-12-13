@@ -351,11 +351,13 @@
     return pool[pool.length - 1][0];
   }
   window.maybeRandomEvent = maybeRandomEvent = function () {
+    if (window.inPuzzleZone && window.inPuzzleZone()) return false; // 퍼즐 구간에서는 돌발 이벤트 없음
     if (!S || dlgOpen || panelOpen || cutOpen || EVT || transitioning || window._tutOpen || window._elseOn) return false;
     if (S.evOn === false) return false;
     S.evSteps = (S.evSteps || 0) + 1;
-    if (S.evNext === undefined) S.evNext = 55 + (Math.random() * 45 | 0);
+    if (S.evNext === undefined) S.evNext = 95 + (Math.random() * 60 | 0);
     if (S.evSteps < S.evNext) return false;
+    if (window._lastBigEv && Date.now() - window._lastBigEv < 45000) return false; // 회상 · 편향단 직후엔 쉬어 가기
     // 한 번 고른 이벤트가 이 자리에서 시작을 못 하면(길이 막힘 등) 다른 걸로 몇 번 더 시도
     for (let tries = 0; tries < 4; tries++) {
       const ev = pickEvent(); if (!ev) break;
@@ -364,7 +366,7 @@
       if (started) {
         const h = hist(); h.push(k); if (h.length > 30) h.splice(0, h.length - 30);
         if (ev.comp && ev.compKey) { S.compCD = S.compCD || {}; S.compCD[ev.compKey] = S.steps + (ev.compGap || 350); }
-        S.evSteps = 0; S.evNext = 60 + (Math.random() * 70 | 0);
+        S.evSteps = 0; S.evNext = 120 + (Math.random() * 90 | 0); window._lastBigEv = Date.now();
         return true;
       }
     }
@@ -375,6 +377,7 @@
   // 편향단: 바깥(성내 거리 · 광장 · 숲)에서만
   const baseMaybeBias = typeof maybeBias === 'function' ? maybeBias : null;
   if (baseMaybeBias) window.maybeBias = maybeBias = function () {
+    if (window.inPuzzleZone && window.inPuzzleZone()) return false;
     if (!MAP || !OUTDOOR.includes(locOf(MAP))) return false;
     if (window._elseOn) return false;
     // 좁은 길목(성문 · 다리 · 골목)에서는 편향단이 설 자리가 없어 안 보인다 → 넓은 곳에 나올 때까지 미룬다
@@ -951,27 +954,39 @@
   })();
   const EW = { on: false, sc: null, lines: null, i: 0, raf: 0, emote: null, emoteT: 0 };
   function ewCast(i) { const c = EW.sc.cast[i]; return { id: c[0], name: c[1] || nm(c[0]) }; }
+  const SEPIA = new WeakMap();
+  function sepiaOf(c) {
+    let o = SEPIA.get(c); if (o) return o;
+    o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.hd = c.hd;
+    const g = o.getContext('2d'); g.drawImage(c, 0, 0);
+    try { const d = g.getImageData(0, 0, o.width, o.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const r = a[i], gg = a[i + 1], b = a[i + 2]; const sr = .393 * r + .769 * gg + .189 * b, sg = .349 * r + .686 * gg + .168 * b, sb = .272 * r + .534 * gg + .131 * b; a[i] = Math.min(255, r * .25 + sr * .75); a[i + 1] = Math.min(255, gg * .25 + sg * .75); a[i + 2] = Math.min(255, b * .25 + sb * .75); } g.putImageData(d, 0, 0); } catch (e) { return c; }
+    SEPIA.set(c, o); return o;
+  }
   function ewDraw(t) {
     if (!EW.on) return;
     const el = document.getElementById('elsewhere'), cv = el.querySelector('canvas'), x = cv.getContext('2d', { willReadFrequently: true });
     x.imageSmoothingEnabled = false;
-    drawBackdrop(x, EW.sc.place, EW.sc.past, t);
+    try { drawBackdrop(x, EW.sc.place, EW.sc.past, t); } catch (e) { x.fillStyle = '#2a1e2a'; x.fillRect(0, 0, 192, 96); }
     const n = EW.sc.cast.length, spk = EW.lines[EW.i] ? EW.lines[EW.i][0] : -1;
     for (let i = 0; i < n; i++) {
-      const { id } = ewCast(i), spr = SPR[id]; if (!spr) continue;
+      try {
+      const { id } = ewCast(i);
+      // 스프라이트가 아직 없으면 그 자리에서 만든다 (회상에서 인물이 안 보이는 문제)
+      if (!SPR[id] && NPCS[id] && NPCS[id].look && typeof buildSprite === 'function') { try { SPR[id] = buildSprite(NPCS[id].look); } catch (e) {} }
+      const spr = SPR[id]; if (!spr) continue;
       const dir = n === 1 ? 0 : i < n / 2 ? 2 : 1;
       const fr = (spk === i && Math.floor(t / 220) % 2) ? 1 : 0;
-      const c = spr[dir] && spr[dir][fr] || spr[0][0], hd = c.hd || 1;
+      let c = spr[dir] && spr[dir][fr] || spr[0][0]; if (!c || !c.width) c = spr[0][0]; if (!c || !c.width) continue; const hd = c.hd || 1;
       const k = Math.max(1, Math.round(44 / (c.height / hd))) / hd;
       const w = c.width * k, h = c.height * k;
       const cx = n === 1 ? 96 : 46 + i * (100 / Math.max(1, n - 1)), by = 86 - (spk === i ? Math.round(Math.abs(Math.sin(t / 160))) : 0);
       x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(cx, 87, w * .32, 2.5, 0, 0, 7); x.fill();
-      if (EW.sc.past) { x.save(); x.filter = 'sepia(.8) saturate(.7)'; }
-      x.drawImage(c, Math.round(cx - w / 2), Math.round(by - h), Math.round(w), Math.round(h));
-      if (EW.sc.past) x.restore();
+      // 회상은 빛바랜 색 — ctx.filter는 일부 브라우저에서 그림이 통째로 사라져서 직접 물들인다
+      x.drawImage(EW.sc.past ? sepiaOf(c) : c, Math.round(cx - w / 2), Math.round(by - h), Math.round(w), Math.round(h));
       if (spk === i) { x.fillStyle = '#fff'; x.fillRect(Math.round(cx - 1), Math.round(by - h - 7), 3, 3); x.fillStyle = '#2a1d2b'; x.fillRect(Math.round(cx), Math.round(by - h - 4), 1, 2); }
       const em = EW.lines[EW.i] && EW.lines[EW.i][2];
       if (spk === i && em && t - EW.emoteT < 1400) { x.font = 'bold 10px sans-serif'; x.fillStyle = '#fff'; x.fillRect(Math.round(cx + w / 4), Math.round(by - h - 14), 12, 11); x.fillStyle = '#2a1d2b'; x.fillText(em, Math.round(cx + w / 4 + 3), Math.round(by - h - 5)); }
+      } catch (e) { /* 한 사람 그리다 실패해도 나머지는 그린다 */ }
     }
     EW.raf = requestAnimationFrame(ewDraw);
   }
@@ -1045,11 +1060,12 @@
     return rnd(pool.filter(s => (seen[s.id] || 0) === m && s.id !== S.elseLast));
   }
   function maybeElsewhere(bonus) {
+    if (window.inPuzzleZone && window.inPuzzleZone()) return false;
     if (!S || S.evOn === false || S.elseOn === false) return false;
     if (dlgOpen || panelOpen || cutOpen || EVT || transitioning || window._tutOpen || window._raidOn || EW.on) return false;
     if (!flag('met_bruno')) return false; // 튜토리얼 끝난 뒤부터
     S.elseSteps = (S.elseSteps || 0) + 1 + (bonus || 0);
-    if (S.elseNext === undefined) S.elseNext = 70 + (Math.random() * 50 | 0);
+    if (S.elseNext === undefined) S.elseNext = 110 + (Math.random() * 60 | 0);
     if (S.elseSteps < S.elseNext) {
       // 아직 못 본 회상이 일어난 곳 근처라면, 걸음마다 조금씩 확률로 먼저 재생
       if (S.elseSteps < 35 || Math.random() > .025 || typeof window.sceneHere !== 'function') return false;
@@ -1057,7 +1073,7 @@
       if (!ELSE.some(s => (s.past || s.maps) && !seen0[s.id] && window.sceneHere(s) && s.cast.every(c => NPCS[c[0]] && SPR[c[0]]))) return false;
     }
     const sc = pickScene(); if (!sc) return false;
-    S.elseSteps = 0; S.elseNext = 90 + (Math.random() * 80 | 0); S.elseLast = sc.id;
+    S.elseSteps = 0; S.elseNext = 160 + (Math.random() * 100 | 0); S.elseLast = sc.id; window._lastBigEv = Date.now();
     clearHeld(); window._evtLock = Date.now() + 1200;
     setTimeout(() => { if (!dlgOpen && !cutOpen && !transitioning && !EVT) playElsewhere(sc); }, 500);
     return true;
@@ -1248,7 +1264,7 @@
   setInterval(() => {
     if (!S || !MAP || typeof ACTORS === 'undefined') return;
     // 이벤트가 끝났는데 남아 있는 임시 인물 정리
-    for (let i = ACTORS.length - 1; i >= 0; i--) { const a = ACTORS[i]; if (a.temp && (!EVT || EVT.a !== a) && !dlgOpen) ACTORS.splice(i, 1); }
+    for (let i = ACTORS.length - 1; i >= 0; i--) { const a = ACTORS[i]; if (a.temp && !a.cineTemp && (!EVT || EVT.a !== a) && !dlgOpen && !cutOpen && !transitioning && !(typeof CINE !== 'undefined' && CINE && CINE.on) && !window._raidOn && (!a._born || Date.now() - a._born > 4000)) ACTORS.splice(i, 1); else if (a.temp && !a._born) a._born = Date.now(); }
     // 이벤트가 20초 넘게 멈춰 있으면 풀어 준다 (주인공이 못 움직이는 상태 방지)
     if (EVT && EVT.phase !== 'talk') { EVT._t = EVT._t || Date.now(); if (Date.now() - EVT._t > 20000) { const a = EVT.a, i = ACTORS.indexOf(a); if (i >= 0) ACTORS.splice(i, 1); EVT = null; window._evtLock = 0; } }
   }, 1000);
@@ -1742,6 +1758,7 @@
   //   · P 키 또는 📱 버튼으로 열고, Esc · 바깥 클릭으로 닫는다
   // ======================================================================
   const APPS = [
+    { id: 'msg', n: '메신저', c: '#ffd23a', badgeFn: () => (window.MSGR && window.MSGR.unread()) || '' },
     { id: 'map', n: '지도', c: '#4a9ad8' }, { id: 'quest', n: '퀘스트', c: '#d8904a', badge: 'hud-qn' }, { id: 'diary', n: '일기', c: '#8a6ad8', badge: 'hud-dyn' },
     { id: 'bag', n: '가방', c: '#c8783a' }, { id: 'info', n: '내 정보', c: '#4aa878' }, { id: 'event', n: '이벤트', c: '#e85a7a', badge: 'hud-ev' },
     { id: '_album', n: '회상 앨범', c: '#a87a4a', ic: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>' },
@@ -1851,6 +1868,7 @@
   })();
   // ---- 앱 아이콘 도트 그림 (24×24, 외곽선 자동)
   const APP_GLYPH = {
+    msg(p) { p.E(12, 11, 9, 7, '#5a3a1a').E(12, 11, 8, 6, '#3a2a14').R(7, 16, 4, 4, '#3a2a14').R(6, 19, 2, 1, '#3a2a14').C(8, 11, 1.2, '#ffe14a').C(12, 11, 1.2, '#ffe14a').C(16, 11, 1.2, '#ffe14a'); },
     map(p) { p.S(5, [[3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8]], '#f6efe0').R(9, 4, 6, 14, '#e8dcc0').R(15, 5, 6, 14, '#f6efe0').L(4, 15, 8, 10, '#5aa84a').L(8, 10, 13, 13, '#5aa84a').L(13, 13, 19, 8, '#5aa84a').C(16, 7, 3.2, '#e84a4a').S(10, [[15, 17], [16, 16], [16, 16]], '#e84a4a').D(16, 6, '#fff'); },
     quest(p) { p.R(5, 4, 14, 16, '#f2e2b8').E(5, 12, 2, 8, '#d8c08a').E(19, 12, 2, 8, '#d8c08a').R(11, 6, 2, 8, '#c83a3a').R(11, 16, 2, 2, '#c83a3a'); },
     diary(p) { p.R(4, 3, 14, 18, '#8a4ac8').R(4, 3, 3, 18, '#6a2aa8').R(8, 6, 8, 2, '#f0e0ff').R(8, 10, 6, 1, '#d8c0f0').L(13, 20, 21, 9, '#ffd84a').L(14, 20, 22, 9, '#e8a83a').R(20, 7, 2, 2, '#ff8a9a').D(13, 21, '#2a1d2b'); },
@@ -1862,7 +1880,7 @@
     settings(p) { p.C(12, 12, 8, '#b8bcc8'); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; p.R(Math.round(12 + Math.cos(a) * 8.5) - 1.5, Math.round(12 + Math.sin(a) * 8.5) - 1.5, 3, 3, '#b8bcc8'); } p.C(12, 12, 4, '#6a6e7a').C(12, 12, 2, 'X').R(7, 8, 2, 2, '#e8ecf4'); }
   };
   // 프루티거 에어로 · Y2K: 물방울처럼 맑은 아쿠아 · 라임 · 오렌지 · 핑크
-  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
+  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], msg: ['#fff6a0', '#f0b400'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
   // 배경화면 (도트): 하늘 · 뭉게구름 · 초록 언덕 · 물방울
   let WALL = null;
   function wallURL() {
@@ -1889,11 +1907,11 @@
   function glyphURL(id) { if (GLYPH_URL[id]) return GLYPH_URL[id]; const f = APP_GLYPH[id]; if (!f) return ''; const p = painter(24, 24); f(p); p.O(); return (GLYPH_URL[id] = p.c.toDataURL()); }
   function appIcon(a) { const g = APP_BG[a.id] || [a.c, shadeC(a.c, -0.3)]; return `<span class="ico" style="--g1:${g[0]};--g2:${g[1]}"><img alt="" src="${glyphURL(a.id)}"></span>`; }
   const btnSvg = id => { const b = document.querySelector(`#hud .icons [data-panel="${id}"] svg`); return b ? b.outerHTML : ''; };
-  function badgeOf(a) { if (!a.badge) return ''; const el = document.getElementById(a.badge); if (!el || el.style.display === 'none') return ''; const t = (el.textContent || '').trim(); return t && t !== '0' ? t : ''; }
+  function badgeOf(a) { if (a.badgeFn) { const v = a.badgeFn(); return v ? String(v) : ''; } if (!a.badge) return ''; const el = document.getElementById(a.badge); if (!el || el.style.display === 'none') return ''; const t = (el.textContent || '').trim(); return t && t !== '0' ? t : ''; }
   function showHome() {
     const ph = document.getElementById('phone');
     ph.querySelector('.ph-sub').classList.remove('on'); const home = ph.querySelector('.ph-home'); home.style.display = '';
-    const DOCK = ['map', 'quest', 'bag', 'diary'];
+    const DOCK = ['msg', 'map', 'quest', 'bag', 'diary'];
     const tile = (a, dock) => { const bd = badgeOf(a); return `<button class="app" type="button" data-app="${a.id}">${appIcon(a)}<span class="lbl">${esc(a.n)}</span>${bd ? `<span class="bdg">${esc(bd)}</span>` : ''}</button>`; };
     home.innerHTML = `<div class="ph-grid">${APPS.filter(a => !DOCK.includes(a.id)).map(a => tile(a)).join('')}</div><div class="ph-dock">${DOCK.map(id => tile(APPS.find(a => a.id === id), true)).join('')}</div>`;
     home.querySelectorAll('.app').forEach(b => b.addEventListener('click', () => launch(b.dataset.app)));
@@ -1902,11 +1920,12 @@
     const ph = document.getElementById('phone');
     ph.querySelector('.ph-home').style.display = 'none';
     const sub = ph.querySelector('.ph-sub'); sub.classList.add('on'); sub.querySelector('.ph-title').textContent = title;
-    const list = sub.querySelector('.ph-list'); list.innerHTML = items.map((it, i) => `<button class="ph-item ${it.lock ? 'lock' : ''}" type="button" data-i="${i}">${it.html}</button>`).join('') || '<div style="padding:10px">아직 아무것도 없다.</div>';
+    const list = sub.querySelector('.ph-list'); list.classList.remove('mg-host', 'mg-chathost'); list.innerHTML = items.map((it, i) => `<button class="ph-item ${it.lock ? 'lock' : ''}" type="button" data-i="${i}">${it.html}</button>`).join('') || '<div style="padding:10px">아직 아무것도 없다.</div>';
     list.querySelectorAll('.ph-item').forEach(b => b.addEventListener('click', () => { const it = items[+b.dataset.i]; if (it && !it.lock && it.run) it.run(); }));
   }
   function launch(id) {
     try { AudioSys.sfx('app'); } catch (e) {}
+    if (window.PHONE_EXT && window.PHONE_EXT[id]) return window.PHONE_EXT[id]();
     if (id === '_album') {
       const seen = S.elseSeen || {};
       return subPage(`🎞 회상 앨범 · ${Object.keys(seen).length}/${ELSE.length}`, ELSE.map(sc => { const m = META[sc.id] || ['', '', sc.cap]; const ok = !!seen[sc.id]; return { lock: !ok, html: ok ? `${sc.past ? '🕰' : '📍'} 「${esc(m[2] || sc.cap)}」<small>${esc(m[0])} · ${esc(m[1])}</small>` : `🔒 아직 보지 못한 장면<small>${sc.past ? '과거의 기억' : '어딘가의 이야기'}</small>`, run: () => { closePhone(); setTimeout(() => playElsewhere(sc), 150); } }; }));
@@ -1953,6 +1972,7 @@
   }
   function closePhone() { const ph = document.getElementById('phone'); if (!ph.classList.contains('on')) return; ph.classList.remove('on'); window._phoneOn = false; try { AudioSys.sfx('phone_off'); } catch (e) {} }
   window.openPhone = openPhone; window.closePhone = closePhone;
+  window.PHONE_API = { showHome, launch, appsRefresh: () => { try { if (window._phoneOn && document.querySelector('#phone .ph-home').style.display !== 'none') showHome(); } catch (e) {} } };
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) || ''; if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     if (window._phoneOn) { if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopImmediatePropagation(); closePhone(); } else if (!/^F\d/.test(e.key)) { e.stopImmediatePropagation(); } return; }
@@ -2246,7 +2266,7 @@
     const parse = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
     const lum = c => { const f = x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
     const ratio = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(A, B) + .05) / (Math.min(A, B) + .05); };
-    function bgOf(el) { for (let e = el; e && e !== document.body; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a >= .6) return c; } return null; }
+    function bgOf(el) { for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage && cs.backgroundImage !== 'none') return null; /* 그라데이션 · 그림 바탕은 판단 불가 → 건드리지 않음 */ const c = parse(cs.backgroundColor); if (c && c.a >= .6) return c; } return null; }
     const DARK = { r: 42, g: 30, b: 48 }, LIGHT = { r: 244, g: 240, b: 255 };
     function scan(root) {
       if (!root || root.offsetParent === null && getComputedStyle(root).position !== 'fixed') return;

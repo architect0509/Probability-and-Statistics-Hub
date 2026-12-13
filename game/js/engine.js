@@ -415,7 +415,9 @@ function quizTurn(o) {
   // 보기 값이 겹치면 하나만 (정답을 먼저 남긴다)
   const qn = v => String(v).replace(/\s+/g, '').replace(/^약/, '');
   const optSeen = new Set();
-  const opts = shuffle([{ t: q.a, ok: true }, { t: q.w[0], ok: false }, { t: q.w[1], ok: false }].filter(op => { const k = qn(op.t); if (optSeen.has(k)) return false; optSeen.add(k); return true; }));
+  // 보기 중 정답과 「값이 같은」 것(0.05 · 0.050 · 1/20 · 5% 등, 정답의 자릿수로 반올림해 같으면)은 정답이 둘로 보이므로 빼고, 다른 오답으로 바꾼다
+  const wrongs = cleanWrongs(q.a, (q.w || []).slice(0, 2));
+  const opts = shuffle([{ t: q.a, ok: true }].concat(wrongs.map(t => ({ t, ok: false }))).filter(op => { const k = qn(op.t); if (optSeen.has(k)) return false; optSeen.add(k); return true; }));
   const head = o.head || '';
   const done = (ok, picked) => {
     if (ok) { S.solvedQ[q.id] = true; AudioSys.sfx('ok'); if (o.peeked) HALF_REWARD = true; } else AudioSys.sfx('fail');
@@ -791,15 +793,62 @@ function drawSignMarks(ctx, t, vx0, vy0, vx1, vy1) {
   }
 }
 // 표지판 본문: 「↳ 어원」·「💡 암기팁」 줄은 들여 쓰고 색을 달리한다
+// ---- 보기 값 비교: 숫자로 읽을 수 있으면 숫자로 ----
+function optNum(v) {
+  const t = String(v).replace(/\s+/g, '').replace(/^(약|≈|=)/, '').replace(/,/g, '').replace(/−/g, '-');
+  let m = /^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(t); if (m) return { v: +m[1] / +m[2], dec: 3, pre: '', suf: '' };
+  m = /^(.{0,6}?)(-?\d+(?:\.\d+)?)(%|%p)?(.{0,8})$/.exec(t); if (!m || /\d/.test(m[1]) || /\d/.test(m[4])) return null;
+  if (/[-+×÷*\/^=<>αβγμσχλπΣ√()]/.test(m[1] + m[4])) return null; // 식(1 − β 등)은 숫자로 보지 않는다
+  const dec = (m[2].split('.')[1] || '').length, pct = !!m[3];
+  return { v: pct ? +m[2] / 100 : +m[2], dec: pct ? dec + 2 : dec, pre: m[1], suf: (m[3] || '') + m[4], pct, raw: m[2] };
+}
+function optSame(a, b) {
+  const A = optNum(a), B = optNum(b); if (!A || !B) return false;
+  if (A.pre !== B.pre && A.pre && B.pre) return false;
+  const ua = A.suf.replace(/%p?/, ''), ub = B.suf.replace(/%p?/, ''); if (ua && ub && ua !== ub) return false;
+  const tol = .5 * Math.pow(10, -Math.max(0, Math.min(A.dec, 6))) + 1e-12;
+  return Math.abs(A.v - B.v) <= tol;
+}
+function cleanWrongs(ans, ws) {
+  const out = [];
+  ws.forEach(w => { if (w == null) return; if (optSame(ans, w) || out.some(o => optSame(o, w))) return; out.push(w); });
+  // 빠진 만큼 그럴듯한 오답을 만든다 (정답과 같은 꼴 · 같은 자릿수)
+  const A = optNum(ans);
+  if (A && out.length < 2) {
+    const fmt = x => A.pct ? (x * 100).toFixed(Math.max(0, A.dec - 2)) + A.suf : A.pre + x.toFixed(A.dec) + A.suf;
+    const step = Math.pow(10, -A.dec) || 1;
+    const cands = [A.v * 1.5, A.v * .5, A.v + 10 * step, A.v - 10 * step, A.v * 2, A.v + 3 * step, A.v - 3 * step].filter(x => isFinite(x) && (A.v < 0 || x >= 0) && !((A.pct || (A.v >= 0 && A.v <= 1 && A.dec > 0)) && x > 1));
+    for (const x of cands) { if (out.length >= 2) break; const t = fmt(x); if (!optSame(ans, t) && !out.some(o => optSame(o, t) || String(o) === t)) out.push(t); }
+  }
+  return out;
+}
 function lessonHTML(x) {
+  // 표지판 글 → 읽기 쉬운 카드: 「용어: 뜻」은 용어 칩 + 뜻, 「예:」는 예시 상자, 💡는 요점, 들여쓴 줄은 덧붙임
   return String(x).split('\n').map(line => {
     const t = line.trim();
+    if (!t) return '';
     if (/^↳/.test(t) && /^\s/.test(line)) return `<span class="l-sub">${esc(t)}</span>`;
     if (/^💡/.test(t) && /^\s/.test(line)) return `<span class="l-tip">${esc(t)}</span>`;
     if (/^💡/.test(t)) return `<span class="l-tip l-big">${esc(t)}</span>`;
     if (/^\s{3,}/.test(line)) return `<span class="l-tip l-cont">${esc(t)}</span>`;
+    const ex = /^(예|예시|보기)\s*[:)：]\s*(.+)$/.exec(t);
+    if (ex) return `<span class="l-ex"><b>예시</b>${esc(ex[2])}</span>`;
+    const df = /^([^:：=]{1,16}?)\s*[:：]\s*(.+)$/.exec(t);
+    if (df && !/[0-9]\s*$/.test(df[1]) && df[1].split(/\s+/).length <= 4) return `<span class="l-def"><b class="l-term">${esc(df[1])}</b><span class="l-mean">${esc(df[2])}</span></span>`;
     return esc(line) + '<br>';
   }).join('').replace(/(<br>)+$/, '');
+}
+// 표지판에 나온 핵심어 (용어 풀이 사전에서 찾음)
+function lessonTerms(L) {
+  if (typeof GLOSS === 'undefined') return [];
+  const txt = (L.t || '') + '\n' + (L.x || ''), got = [];
+  GLOSS.forEach(g => { if (got.length < 5 && g.k.some(k => txt.includes(k))) got.push(g); });
+  return got;
+}
+function easyLessonHTML(L) {
+  const terms = lessonTerms(L);
+  if (!terms.length) return '<div class="lesson-easy"><p>이 표지판은 이야기에 가까워요. 숫자보다 <b>무슨 일이 있었는지</b>에 집중해서 읽어 보세요.</p></div>';
+  return '<div class="lesson-easy">' + terms.map(g => `<div class="le-card"><div class="le-t">${esc(g.t)}</div><div class="le-d"><b>쉽게 말하면</b> ${esc(g.d)}</div>${g.e ? `<div class="le-e"><b>예를 들면</b> ${esc(g.e)}</div>` : ''}</div>`).join('') + '</div>';
 }
 function lessonTurn(id, slot) {
   const L = LESSONS[id]; if (!L) return null;
@@ -810,11 +859,12 @@ function lessonTurn(id, slot) {
   if (first) { fx.push(`📖 도감 기록 ${cnt}/${total}`); if (cnt === 1) fx.push(setQ('s_signs', 0)); if (cnt >= 15 && qStep('s_signs') === 0) { fx.push(setQ('s_signs', 1)); fx.push(...applyFx({ gold: 30, item: 'potion' })); } if (cnt === total) { fx.push(doneQ('s_signs')); fx.push(...applyFx({ item: 'coin', focus: 3 })); } }
   const build = pre => ({
     title: place && place !== id ? L.t.replace(/^.*? · /, '') : L.t, sub: (place && place !== id ? LESSONS[place].t.split(' · ')[0] + ' · ' : '') + (L.ch ? `${L.ch}장` : '벨레스타'), obj: 'sign',
-    desc: (pre ? pre + '\n\n' : '') + `<div class="lesson">${lessonHTML(L.x)}</div>` + (place && SIGN_EXTRA[place] ? `<div class="hint">${esc(SIGN_EXTRA[place])}</div>` : ''),
+    desc: (pre ? pre + '\n\n' : '') + (() => { const tm = lessonTerms(L); return tm.length ? `<div class="lesson-keys"><span>📌 핵심어</span>${tm.map(g => `<i>${esc(g.t.replace(/\s*\(.*\)$/, ''))}</i>`).join('')}</div>` : ''; })() + `<div class="lesson">${lessonHTML(L.x)}</div>` + (place && SIGN_EXTRA[place] ? `<div class="hint">${esc(SIGN_EXTRA[place])}</div>` : ''),
     choices: [
+      { t: '쉬운 말로 풀어서 읽는다', tag: '📘 용어 풀이 · 예시', run: () => { const t = build(''); t.desc = `<b>${esc(L.t)}</b>\n쉬운 말로 다시 읽어 보자.\n` + easyLessonHTML(L); t.choices = [t.choices[1], t.choices[2], { t: '원래 표지판으로', kind: 'normal', run: () => build('') }]; return t; } },
       { t: '내용을 소리 내어 외워 본다', tag: '지능 11 · 성공 시 집중력+1', run: () => { const r = check('지능', 11); const f = applyFx(r.ok ? { focus: 1 } : { status: { 혼란: 1 } }); const t = build(r.ok ? '세 번 읽자 머릿속에 딱 붙는다.' : '읽을수록 글자가 춤을 춘다.'); t.roll = r.line; t.fx = f; t.choices = t.choices.slice(1).concat([{ t: '떠난다', run: () => null }]); return t; } },
       { t: '아래 적힌 확인 문제를 푼다', tag: `📝 ${L.ch ? L.ch + '장' : '문제'} · 정답 시 🪙+5`, run: () => quizTurn({ title: L.t, sub: '확인 문제', obj: 'sign', ch: [7, 8, 9].includes(L.ch) ? L.ch : 0, head: '표지판 아래 작은 글씨로 문제가 새겨져 있다.', after: (ok, q) => { const t = build((ok ? '⭕ 정답! 받침대 틈에서 동전이 굴러 나온다.' : '❌ 틀렸다. 표지판을 다시 읽어 보자.') + `\n<span class="ex">해설: ${esc(q.ex)}</span>`); t.fx = applyFx(ok ? { gold: 5 } : {}); return t; } }) },
-      { t: '떠난다', run: () => null }],
+      { t: '떠난다', kind: 'ignore', run: () => null }],
     rebuild: p => build(p)
   });
   const t = build(''); t.fx = fx.filter(Boolean);
@@ -979,6 +1029,20 @@ function tutorialToast() {
 // 맵 로딩 / 이동 / 워프
 // =========================================================================
 let renderMapDirty = false;
+const TILE_DIRTY = [];
+function patchMapLayer() {
+  if (!LAYER || !TILE_DIRTY.length) return false;
+  const cells = TILE_DIRTY.splice(0);
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  cells.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  if ((x1 - x0) * (y1 - y0) > 64) return false; // 멀리 떨어진 여러 칸 → 통째로
+  const clip = [x0 - 2, y0 - 2, x1 + 2, y1 + 2];
+  let part;
+  try { MAP._clip = clip; part = renderMapLayer(MAP); } finally { delete MAP._clip; }
+  const cx = Math.max(0, x0 - 1) * TS, cy = Math.max(0, y0 - 1) * TS, cw = (Math.min(MAP.w - 1, x1 + 1) + 1) * TS - cx, ch = (Math.min(MAP.h - 1, y1 + 1) + 1) * TS - cy;
+  const g = LAYER.getContext('2d'); g.clearRect(cx, cy, cw, ch); g.drawImage(part, cx, cy, cw, ch, cx, cy, cw, ch);
+  return true;
+}
 function applyMapMods(m) {
   const mods = S.mods && S.mods[m.id]; if (mods) for (const k in mods) { const [x, y] = k.split(',').map(Number); if (m.g[y]) m.g[y][x] = mods[k]; }
   if (m.id === 'cave' && flag('gate_open')) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.g[y][x] === 'g') m.g[y][x] = 'v';
@@ -1031,7 +1095,7 @@ function fixReach(m) {
 }
 function loadMap(id) {
   MAP = MAPS[id]; applyMapMods(MAP); fixReach(MAP);
-  LAYER = renderMapLayer(MAP);
+  LAYER = renderMapLayer(MAP); TILE_DIRTY.length = 0; renderMapDirty = false;
   MAP.anim = []; MAP.lights = [];
   for (let y = 0; y < MAP.h; y++) for (let x = 0; x < MAP.w; x++) { const c = MAP.g[y][x]; if (ANIMCH.has(c)) MAP.anim.push([x, y, c]); if ('Lq!yzO'.includes(c)) MAP.lights.push([x, y, c]); }
   if (MAP.decor) MAP.decor.forEach(d => { if (d.kind === 'fountain') MAP.lights.push([d.x + 1, d.y + 1, 'F']); });
@@ -1278,7 +1342,7 @@ function update(dt) {
   spawnParticles(dt);
   for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; if (p.kind === 'leaf') p.vx = Math.sin(p.life / 300 + p.seed) * 0.35 + 0.2; if (p.life <= 0) particles.splice(i, 1); }
   floats.forEach(f => { f.life -= dt; f.y -= dt / 40; }); for (let i = floats.length - 1; i >= 0; i--) if (floats[i].life <= 0) floats.splice(i, 1);
-  if (renderMapDirty) { LAYER = renderMapLayer(MAP); renderMapDirty = false; }
+  if (renderMapDirty) { if (!(renderMapDirty === 'patch' && patchMapLayer())) LAYER = renderMapLayer(MAP); TILE_DIRTY.length = 0; renderMapDirty = false; }
   saveTimer += dt; if (saveTimer > 30000) { saveTimer = 0; save(); }
 }
 // ---------- 입력 → 8방향 ----------
@@ -2057,8 +2121,16 @@ Object.assign(ITEMS, {
 function setTile(x, y, ch) {
   MAP.g[y][x] = ch;
   S.mods = S.mods || {}; S.mods[MAP.id] = S.mods[MAP.id] || {}; S.mods[MAP.id][x + ',' + y] = ch;
-  renderMapDirty = true;
+  // 한 칸만 바뀌면 그 둘레만 다시 그린다 (큰 마을 전체를 다시 그리면 화면이 잠깐 멈춘다)
+  if (renderMapDirty !== true) { TILE_DIRTY.push([x, y]); if (TILE_DIRTY.length > 12) renderMapDirty = true; else renderMapDirty = 'patch'; }
   if (MAP.anim) { MAP.anim = MAP.anim.filter(a => !(a[0] === x && a[1] === y)); MAP.lights = MAP.lights.filter(a => !(a[0] === x && a[1] === y)); }
+}
+// 물체가 떠난 자리의 바닥: 둘레 바닥 중 가장 많은 것 (카펫 · 돌길 · 대리석 위에서도 자연스럽게)
+function floorGuess(x, y) {
+  const F = '.,=ps_Mr', cnt = {};
+  [[0, 1, 3], [0, -1, 2], [1, 0, 2], [-1, 0, 2]].forEach(([dx, dy, w]) => { const c = MAP.g[y + dy] && MAP.g[y + dy][x + dx]; if (c && F.includes(c)) cnt[c] = (cnt[c] || 0) + w; });
+  let best = null, bw = 0; for (const c in cnt) if (cnt[c] > bw) { bw = cnt[c]; best = c; }
+  return best && bw >= 3 ? (best === ',' ? '.' : best) : baseFloor();
 }
 function baseFloor() { return MAP.theme === 'town' || MAP.theme === 'forest' ? '.' : '_'; }
 // 상자·통 밀기
@@ -2066,16 +2138,17 @@ function tryPush(nx, ny, d) {
   const c = MAP.g[ny] && MAP.g[ny][nx];
   if (c !== 'X' && c !== 'H') return false;
   const bx = nx + d[0], by = ny + d[1], b = MAP.g[by] && MAP.g[by][bx];
-  if (!b || SOLID.has(b) || 'DE^v~l'.includes(b) || ACTORS.some(a => a.x === bx && a.y === by)) {
+  if (!b || SOLID.has(b) || 'DE^v~l'.includes(b) || ACTORS.some(a => a.x === bx && a.y === by) || (MAP.noCrate && MAP.noCrate.has(bx + ',' + by))) {
     // 밀 수 없으면: 계속 밀고 있을 때 상자와 자리를 바꿔 지나간다 (좁은 길이 막혀 갇히지 않게)
     const now = performance.now(), ck = MAP.id + ':' + nx + ',' + ny;
     if (PLAYER._crateK !== ck || now - PLAYER._crateT > 260) { PLAYER._crateK = ck; PLAYER._crateS = now; }
     PLAYER._crateT = now;
     const px = PLAYER.x, py = PLAYER.y, pc = MAP.g[py] && MAP.g[py][px];
-    if (now - PLAYER._crateS > 480 && pc && !SOLID.has(pc) && !'DE^v~lXH'.includes(pc) && !edgeAt(px, py)) {
+    const inHard = (MAP.hard || []).some(h => nx >= h.x0 && ny >= h.y0 && nx < h.x0 + h.w && ny < h.y0 + h.h);
+    if (!inHard && now - PLAYER._crateS > 480 && pc && !(MAP.noCrate && MAP.noCrate.has(px + ',' + py)) && !SOLID.has(pc) && !'DE^v~lXH'.includes(pc) && !edgeAt(px, py)) {
       PLAYER._crateK = null;
       S.under = S.under || {}; const key = MAP.id + ':';
-      const restore = S.under[key + nx + ',' + ny] || baseFloor();
+      const restore = S.under[key + nx + ',' + ny] || floorGuess(nx, ny);
       S.under[key + px + ',' + py] = pc; delete S.under[key + nx + ',' + ny];
       if (typeof pushAnimBegin === 'function') pushAnimBegin(nx, ny, px, py);
       setTile(nx, ny, restore); setTile(px, py, c);
@@ -2090,7 +2163,7 @@ function tryPush(nx, ny, d) {
     return true;
   }
   S.under = S.under || {}; const key = MAP.id + ':';
-  const restore = S.under[key + nx + ',' + ny] || baseFloor();
+  const restore = S.under[key + nx + ',' + ny] || floorGuess(nx, ny);
   S.under[key + bx + ',' + by] = b;
   delete S.under[key + nx + ',' + ny];
   if (typeof pushAnimBegin === 'function') pushAnimBegin(nx, ny, bx, by);
@@ -2151,8 +2224,26 @@ function minorTurn(ch, x, y) {
 // ---------------- 컷씬 ----------------
 let cutOpen = false, cutQ = null, cutI = 0, cutTimer = null;
 function castOf(who) { if (!who) return null; if (NPCS[who]) return { id: who, n: NPCS[who].n, look: NPCS[who].look }; if (CUT_CAST[who]) return { id: who, n: CUT_CAST[who].n, look: CUT_CAST[who].look }; return null; }
+// 퍼즐 구간: 상자 퍼즐 · 어려운 퍼즐 방 · 죽순 발판 · 등불 · 석상 둘레. 이 안에서는 돌발 이벤트 · 회상 · 편향단 · 컷씬 · 메시지 팝업을 미룬다
+function puzzleZones(m) {
+  m = m || MAP; if (!m) return [];
+  if (m._pz) return m._pz;
+  const Z = [], box = (pts, pad) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); Z.push([Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad]); };
+  (m.puzzles || []).forEach(P => box([P.home, P.plate, P.chest, P.reset].filter(Boolean).concat(P.bars || []), 2));
+  (m.hard || []).forEach(h => box([[h.x0, h.y0], [h.x0 + h.w - 1, h.y0 + h.h - 1], h.reset, h.chest], 2));
+  if (m.sprout) box([[m.sprout.x0, m.sprout.y0], [m.sprout.x0 + 2, m.sprout.y0 + 2], m.sprout.reset, m.sprout.chest], 2);
+  (m.lanterns || []).forEach(L => box([[L.x, L.y]], 2));
+  if (m.statues) box(m.statues.map(s => [s.x, s.y]).concat(m.gardenGate ? [m.gardenGate] : []), 1);
+  return (m._pz = Z);
+}
+function inPuzzleZone() {
+  if (!MAP || !PLAYER) return false;
+  return puzzleZones().some(([a, b, c, d]) => PLAYER.x >= a && PLAYER.x <= c && PLAYER.y >= b && PLAYER.y <= d);
+}
+window.inPuzzleZone = inPuzzleZone;
 function checkCuts(kind) {
   if (!MAP || cutOpen || dlgOpen || titleMode) return false;
+  if (kind !== 'enter' && inPuzzleZone()) return false;
   for (const c of CUTS) {
     if (c.map !== MAP.id || flag('cut_' + c.id)) continue;
     if (c.cond && !c.cond()) continue;
