@@ -527,3 +527,69 @@
     return _cg.apply(this, arguments);
   };
 })();
+
+/* =========================================================================
+ * 밤에는 바깥 사람 절반쯤이 집에 들어간다
+ *  · 밤(20시~6시)에 마을(town)에 사는 인물 중 약 절반은 마을에서 사라지고,
+ *    가장 가까운 민가 안에 나타난다 (그 집에 들어가면 만날 수 있다)
+ *  · 지금 퀘스트 안내가 가리키는 인물 · 경비 · 게시판 서기 등은 밤에도 밖에 있다
+ * ========================================================================= */
+(function () {
+  const KEEP = new Set(['owen', 'bruno', 'pigeon', 'troll', 'nobody']);
+  const isNight = () => { if (!S) return false; const h = gameClock().hh; return h >= 20 || h < 6; };
+  const hash = s => { let h = 9; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; };
+  const goalNpc = () => { try { const g = currentGoal(); return g && g.npc; } catch (e) { return null; } };
+  function goesHome(id) {
+    const n = NPCS[id]; if (!n || n.map !== 'town' || n.guard || n.monster || (n.look && n.look.kind)) return false;
+    if (KEEP.has(id) || id === goalNpc() || /^(bia|skew|pinyang|g_)/.test(id)) return false;
+    // 밖에 사는 사람 중 정확히 절반 (이름 해시 순)
+    if (!goesHome._half) { const el = Object.keys(NPCS).filter(k => { const q = NPCS[k]; return q && q.map === 'town' && !q.guard && !q.monster && !(q.look && q.look.kind) && !KEEP.has(k) && !/^(bia|skew|pinyang|g_)/.test(k); }).sort((a, b) => hash(a) - hash(b)); goesHome._half = new Set(el.slice(0, Math.ceil(el.length / 2))); }
+    return goesHome._half.has(id);
+  }
+  const homeCache = {};
+  function homeOf(id) {
+    if (homeCache[id] !== undefined) return homeCache[id];
+    let p = null; try { p = npcHome(id); } catch (e) {}
+    const homes = Object.keys(MAPS).filter(k => /^home_/.test(k) && MAPS[k].homeDoor && !MAPS[k].school);
+    if (!homes.length) return (homeCache[id] = null);
+    const [x, y] = p || [MAPS.town.cx, MAPS.town.cy];
+    homes.sort((a, b) => { const A = MAPS[a].homeDoor, B = MAPS[b].homeDoor; return (Math.abs(A[0] - x) + Math.abs(A[1] - y)) - (Math.abs(B[0] - x) + Math.abs(B[1] - y)); });
+    return (homeCache[id] = homes[0]);
+  }
+  function freeIn(m) {
+    const ok = (x, y) => m.g[y] && m.g[y][x] && !SOLID.has(m.g[y][x]) && !'D^v'.includes(m.g[y][x]) && !ACTORS.some(a => a.x === x && a.y === y) && !(PLAYER.x === x && PLAYER.y === y);
+    const cs = []; for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) if (ok(x, y)) cs.push([x, y]);
+    cs.sort((a, b) => hash(a + '') - hash(b + '')); return cs[0] || null;
+  }
+  function applyNight() {
+    if (!S || !MAP || typeof ACTORS === 'undefined') return;
+    const night = isNight();
+    if (MAP.id === 'town') {
+      if (night) { for (let i = ACTORS.length - 1; i >= 0; i--) { const a = ACTORS[i]; if (!a.temp && goesHome(a.id) && !a._seen) ACTORS.splice(i, 1); } }
+      MAP._nightState = night;
+    } else if (/^home_/.test(MAP.id)) {
+      if (night) for (const id in NPCS) {
+        if (!goesHome(id) || homeOf(id) !== MAP.id || ACTORS.some(a => a.id === id)) continue;
+        if (!SPR[id]) { try { SPR[id] = buildSprite(NPCS[id].look); } catch (e) { continue; } }
+        const p = freeIn(MAP); if (!p) break;
+        ACTORS.push({ id, x: p[0], y: p[1], px: p[0] * TS, py: p[1] * TS, dir: 0, moving: 0, fr: 0, wander: 1, home: p, t: Math.random() * 3000, spr: SPR[id], big: false, nightHome: true });
+      } else for (let i = ACTORS.length - 1; i >= 0; i--) if (ACTORS[i].nightHome) ACTORS.splice(i, 1);
+      MAP._nightState = night;
+    }
+  }
+  const _sa = spawnActors;
+  window.spawnActors = spawnActors = function () { const r = _sa.apply(this, arguments); try { applyNight(); } catch (e) {} return r; };
+  // 마을에 있는 동안 밤이 되면: 화면 밖에 있는 사람부터 집으로 (눈앞에서 갑자기 사라지지 않게)
+  setInterval(() => {
+    try {
+      if (!S || !MAP || MAP.id !== 'town' || dlgOpen || cutOpen) return;
+      const night = isNight();
+      if (night) {
+        const vw = canvas.width / (dpr || 1) / (cam.zoom || 3) / TS, vh = canvas.height / (dpr || 1) / (cam.zoom || 3) / TS;
+        for (let i = ACTORS.length - 1; i >= 0; i--) { const a = ACTORS[i]; if (a.temp || !goesHome(a.id)) continue; if (Math.abs(a.x - PLAYER.x) > vw / 2 + 2 || Math.abs(a.y - PLAYER.y) > vh / 2 + 2) ACTORS.splice(i, 1); }
+      } else if (MAP._nightState) { MAP._nightState = false; for (const id in NPCS) { if (!goesHome(id) || ACTORS.some(a => a.id === id)) continue; let p = null; try { p = npcHome(id); } catch (e) {} if (!p) continue; if (!SPR[id]) continue; if (Math.abs(p[0] - PLAYER.x) < 12 && Math.abs(p[1] - PLAYER.y) < 9) continue; ACTORS.push({ id, x: p[0], y: p[1], px: p[0] * TS, py: p[1] * TS, dir: 0, moving: 0, fr: 0, wander: NPCS[id].wander || 0, home: p, t: Math.random() * 3000, spr: SPR[id], big: !!NPCS[id].big }); } }
+      if (night) MAP._nightState = true;
+    } catch (e) {}
+  }, 4000);
+  window.nightHomeOf = id => (goesHome(id) && isNight()) ? homeOf(id) : null;
+})();

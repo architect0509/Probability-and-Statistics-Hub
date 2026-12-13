@@ -416,3 +416,32 @@ body.cut-on #panel, body.cut-on #toast { display: none !important; }
 #dlg-desc .lesson-easy p { margin: 0; color: #2a1e30; }
 #dlg:is(.skin-night, .skin-dungeon) #dlg-desc :is(.lesson-easy .le-card, .lesson .l-ex) { color: #2a1e30 !important; }
 #dlg:is(.skin-night, .skin-dungeon) #dlg-desc .lesson-keys > span { color: #ffd88a; }
+
+/* ===== 로딩 화면: 도트 RPG 스타일 ===== */
+#loading { background: #0b0718 !important; }
+#loading #ld-sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; z-index: 0; }
+#loading .ld-stars, #loading .ld-moon, #loading .ld-dice, #loading .ld-coin { display: none !important; }
+#loading .ld-card { z-index: 2; gap: 12px !important; width: min(440px, 88vw); padding: 22px 24px 18px !important; border: 0 !important; border-radius: 0 !important;
+  background: linear-gradient(180deg, rgba(26,16,44,.94), rgba(14,8,26,.96)) !important; backdrop-filter: none !important;
+  box-shadow: 0 0 0 3px #0a0612, 0 0 0 6px #c9a55c, 0 0 0 9px #0a0612, 0 0 0 12px rgba(201,165,92,.25), 0 18px 40px rgba(0,0,0,.55) !important;
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)); overflow: visible; }
+#loading .ld-card::before { content: ''; position: absolute; inset: 6px; pointer-events: none; box-shadow: inset 0 0 0 2px rgba(201,165,92,.35); background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+#loading .logo .k { font-family: 'Galmuri11', sans-serif !important; font-weight: 900 !important; font-size: clamp(26px, 5.4vw, 38px) !important; letter-spacing: .02em; color: #ffe27a !important; -webkit-text-fill-color: #ffe27a !important; background: none !important;
+  text-shadow: 2px 0 #a8501a, 0 2px #a8501a, 2px 2px #a8501a, 4px 4px #3a1a10, 0 -2px #fff6c8 !important; image-rendering: pixelated; }
+#loading .logo .s { font-family: 'Galmuri11', sans-serif; font-size: 11px !important; letter-spacing: 4px !important; color: #c8b8ff !important; margin-top: 6px; text-shadow: 1px 1px #1a0f34; }
+#loading .ld-curve svg path.ld-line { stroke-dasharray: 3 2 !important; stroke-width: 2.4 !important; }
+#loading .ld-curve svg { shape-rendering: crispEdges; }
+#loading .ld-row { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-family: 'Galmuri11', sans-serif; }
+#loading #load-msg { font-size: 12px !important; color: #e8dcff !important; font-weight: 700; }
+#loading #load-msg::before { content: '▶ '; color: #ffd84a; animation: ldBlink .8s steps(2) infinite; }
+#loading #load-pct { font: 900 15px 'Galmuri11', sans-serif !important; color: #ffe27a !important; text-shadow: 1px 1px #6a3a10; }
+#loading .barbox { position: relative; width: 100%; height: 18px !important; padding: 3px !important; border: 0 !important; border-radius: 0 !important; background: #0a0612 !important;
+  box-shadow: 0 0 0 2px #c9a55c, 0 0 0 4px #0a0612 !important; overflow: hidden; }
+#loading .barbox::after { content: ''; position: absolute; inset: 3px; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #0a0612 calc(5% - 2px) 5%); }
+#loading #load-bar { height: 100% !important; border-radius: 0 !important; transition: width .25s steps(4) !important;
+  background: linear-gradient(180deg, #fff2a0 0 30%, #ffc83a 30% 70%, #e8902a 70% 100%) !important; box-shadow: none !important; }
+#loading .ld-tipbox { position: relative; display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 9px 10px; background: #f2e6c8; color: #3a2a1a; box-shadow: 0 0 0 2px #0a0612, inset 0 -3px 0 rgba(120,80,40,.25); }
+#loading .ld-tipbox > b { flex: none; font: 900 10px/16px 'Galmuri11', sans-serif; color: #fff; background: #8a4ac8; padding: 0 6px; box-shadow: 1px 1px 0 #3a1a5a; }
+#loading .ld-tipbox #load-tip { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: #3a2a1a !important; font: 700 11.5px/1.6 'Galmuri11', sans-serif !important; text-align: left !important; min-height: 2.2em; }
+@keyframes ldBlink { 50% { opacity: 0; } }
+@media (max-height: 480px) { #loading .ld-card { gap: 7px !important; padding: 14px 18px 12px !important; } #loading .ld-curve { max-height: 26vh; } }

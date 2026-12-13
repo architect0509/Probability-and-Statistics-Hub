@@ -219,7 +219,8 @@
   // ======================================================================
   // 🐾 새 수인 인물들 (지도에 상주하지 않고 돌발 이벤트로만 나타난다)
   // ======================================================================
-  const BEAST_BASE = { chibi: true, skin: '#fde4d2', type: 'tunic', cloth2: '#1c1c26' };
+  // 수인도 기존 인물과 같은 그림체(주인공 그림 바탕 · buildHeroArt)로 그린다 — 예전엔 거친 chibi 도트로 따로 그려 어색했다
+  const BEAST_BASE = { skin: '#fde4d2', type: 'tunic', cloth2: '#1c1c26' };
   const BEASTS = {
     bf_tora: { n: '토라', title: '호랑이 수인 · 짐꾼', bg: '#ffe2b8', look: { gender: 'm', beast: 'cat', fur: '#f08a2a', tailTip: '#2a1a1a', hair: '#f08a2a', hairStyle: 'spiky', eyeShape: 'big', eye: '#c8902a', mouthShape: 'fang', cloth: '#6a4a2a', accent: '#e1b13d' } },
     bf_nuri: { n: '누리', title: '너구리 수인 · 떠돌이 저울상', bg: '#e8e0d0', look: { gender: 'm', beast: 'fox', fur: '#7a6a5a', tailTip: '#2a2a2a', hair: '#5a4a3a', hairStyle: 'messy', eyeShape: 'sleepy', eye: '#3a2a1a', mouthShape: 'smile', cloth: '#4a5a3a', type: 'robe', accent: '#c8a83a', hat: 'cap', hatColor: '#3a3a2a' } },
@@ -235,8 +236,8 @@
   }
   // 사람 캐릭터 (돌발 이벤트 전용): 중2병 · 밈 말투
   const HUMANS = {
-    ch_kage: { n: '카게로우', title: '자칭 흑염의 계승자 (본명 박민수)', bg: '#2a1a30', look: { gender: 'm', hair: '#1a1a22', hairStyle: 'spiky', eyeShape: 'sharp', eye: '#d02a3a', mouthShape: 'smirk', cloth: '#1e1a24', type: 'robe', cloth2: '#a82a3a', accent: '#a82a3a', skin: '#f2d6c2', scar: true } },
-    ch_jei: { n: '제이', title: '밈 중독 청년 · 폼 미쳤다', bg: '#dff0ff', look: { gender: 'm', hair: '#f0dc7a', hairStyle: 'messy', eyeShape: 'big', eye: '#3a2a1a', mouthShape: 'grin', cloth: '#4a8ae8', cloth2: '#f6f6f6', accent: '#ffe066', hat: 'cap', hatColor: '#1a1a1a', skin: '#f6d6be' } }
+    ch_kage: { n: '카게로우', title: '자칭 흑염의 계승자 (본명 박민수)', bg: '#2a1a30', look: { gender: 'm', beast: 'cat', fur: '#1a1a22', hair: '#1a1a22', hairStyle: 'spiky', eyeShape: 'sharp', eye: '#d02a3a', mouthShape: 'smirk', cloth: '#22264a', cloth2: '#a82a3a', accent: '#a82a3a', skin: '#f2d6c2' } },
+    ch_jei: { n: '제이', title: '밈 중독 청년 · 폼 미쳤다', bg: '#dff0ff', look: { gender: 'm', beast: 'cat', fur: '#f0dc7a', hair: '#f0dc7a', hairStyle: 'messy', eyeShape: 'big', eye: '#6a4a1a', mouthShape: 'grin', cloth: '#4a8ae8', cloth2: '#f6f6f6', accent: '#ffe066', skin: '#f6d6be' } }
   };
   for (const id in HUMANS) { const b = HUMANS[id]; BEASTS[id] = b; NPCS[id] = { n: b.n, title: b.title, map: '_ev', mood: 'happy', aff: 0, look: Object.assign({}, b.look), intro: '', again: [b.n + '이(가) 고개를 까딱한다.'], acts: [{ t: '인사하고 지나간다', run: () => null }] }; }
   // ----------------------------------------------------------------------
@@ -244,7 +245,7 @@
   //   제공된 일러스트만 쓴다 → assets/portraits/<id>.webp (게임이 자동으로 찾아 씀) 또는
   //   portraits_cut 아틀라스(PORTRAIT_IDS). 일러스트가 없는 인물은 「이름만 있는 빈 액자」로 보인다.
   //
-  //   📌 아래 새 인물들은 아직 제공된 초상화가 없다. 파일을 넣으면 바로 그 그림이 쓰인다:
+  //   📌 아래 인물들의 초상화는 2026-12-13 제공받은 일러스트에서 잘라 넣었다 (발드리 포함, 배경 지운 판은 portraits/cut/):
   //      assets/portraits/bf_tora.webp   — 토라 (호랑이 수인 · 짐꾼)
   //      assets/portraits/bf_nuri.webp   — 누리 (너구리 수인 · 떠돌이 저울상)
   //      assets/portraits/bf_kong.webp   — 콩이 (강아지 수인 · 우편배달부)
@@ -270,12 +271,18 @@
   }
   window.portraitHTML = portraitHTML = function (id, look, mood) {
     if (hasProvidedPortrait(id)) return basePortraitHTML.apply(this, arguments);
+    // 몬스터(사람이 아님)는 몬스터 도트를 크게 보여 준다
+    if (NPCS[id] && (NPCS[id].monster || (NPCS[id].look && NPCS[id].look.kind && /^(slime|ghost|golem|mimic|rock)$/.test(NPCS[id].look.kind)))) {
+      try { if (!SPR[id]) SPR[id] = buildSprite(NPCS[id].look); const c = SPR[id][0][0]; return `<div class="pf-mon"><img alt="" src="${c.toDataURL()}"></div>`; } catch (e) {}
+    }
     return emptyFrame(id); // 그림을 그려 넣지 않는다
   };
   (function pfCss() { const st = document.createElement('style'); st.textContent = `
     .pf-empty { width: 100%; height: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
       background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px), linear-gradient(180deg, #2e2638, #1a1422); box-shadow: inset 0 0 0 1px rgba(201,165,92,.35); }
     .pf-empty span { font: 900 clamp(11px, 2.2vmin, 15px) 'Galmuri11', sans-serif; color: #f2e6c8; letter-spacing: .04em; }
+    .pf-mon { width: 100%; height: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 60%, #3a3050, #16101e); }
+    .pf-mon img { width: 72%; height: 72%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
     .pf-empty small { font: 700 9.5px 'Galmuri11', sans-serif; color: rgba(242,230,200,.45); }`; document.head.appendChild(st); })();
 
   // ======================================================================
@@ -285,7 +292,7 @@
     m = m || MAP; if (!m) return 'street';
     const id = m.id;
     if (id === 'town') { const d = PLAYER ? Math.hypot(PLAYER.x - m.cx, PLAYER.y - m.cy) : 99; return d < 10 ? 'plaza' : 'street'; }
-    if (id === 'forest') return 'forest';
+    if (id === 'forest' || m.theme === 'forest') return 'forest';
     if (m.theme === 'cave') return 'cave';
     if (m.theme === 'dungeon') return 'dungeon';
     if (/^home_|^onsen$|^house$|^haunt$/.test(id) || m.homeDoor) return 'home';
@@ -343,6 +350,8 @@
       if (ago <= 4) continue;            // 바로 얼마 전에 본 건 안 나온다
       if (ago <= 16) w *= .18;           // 조금 전에 본 건 드물게
       if (e.place) w *= 1.25;            // 새 이벤트(장소 맞춤)는 살짝 더 자주
+      // 밤 · 광장 바깥: 몬스터는 더 자주, 사람(NPC) 이벤트는 덜 자주
+      if (night() && ['street', 'forest'].includes(locOf(m))) { if (e.monster) w *= 2.2; else w *= .45; }
       pool.push([e, w]);
     }
     if (!pool.length) return null;
@@ -430,6 +439,46 @@
       { t: '무거운 걸 아래로 다시 쌓자고 한다', tag: '지능 11', run: roll('지능', 11, () => fin('bf_tora', '무게중심이 내려가자 더미가 거짓말처럼 안정된다.\n「우와… 무거운 게 아래면 안 넘어지는구나. 평균 높이가 내려가서 그런 거죠?」\n토라가 고맙다며 상자 하나에서 말린 고기를 꺼내 준다.', { item: 'bread', aff: 2, focus: 1 }), () => fin('bf_tora', '설명하는 사이 맨 위 모루가 미끄러졌다. 둘이 동시에 받았다. 손이 얼얼하다.\n「…그래도 형님 덕에 하나도 안 깨졌어요!」', { hp: -1, aff: 1 })) },
       { t: '반을 대신 들어 준다', tag: '힘 12', run: roll('힘', 12, () => fin('bf_tora', '여섯 개를 번쩍 들었다. 토라의 꼬리가 감탄으로 부풀어 오른다.\n「형님 힘 좋으시다! 저희 짐꾼 조합 들어오실래요? 월급은 생선으로 줘요!」', { gold: 7, aff: 2 }), () => fin('bf_tora', '두 개 들었는데 허리에서 소리가 났다. 토라가 조심스럽게 다시 가져간다.\n「…형님은 머리 쓰는 일 하세요.」', { status: { 피로: 2 }, aff: 1 })) },
       { t: '구경한다', run: () => fin('bf_tora', '토라는 결국 상자 열두 개를 하나도 안 떨어뜨리고 골목을 돌아 사라졌다.\n몇 초 뒤, 쾅. 「괜찮아요오—!」', { status: { 고양: 1 } }) }]), '토라가 상자 더미를 들고 휘청이며 다가온다.') });
+
+  // ======================================================================
+  // 🌙 밤의 몬스터 돌발 이벤트 — 광장 바깥(골목 · 숲)에서, 밤에만. 밤에는 사람 이벤트보다 자주
+  //   (몬스터는 「인물」이 아니라 기존 몬스터 도트(slime · ghost · golem · mimic)로 그린다)
+  // ======================================================================
+  const MONS = {
+    mon_shade: { n: '그림자 슬라임', title: '밤의 몬스터', look: { kind: 'slime', cloth: '#5a3a8a' } },
+    mon_wisp: { n: '떠도는 이상치', title: '밤의 몬스터 · 유령', look: { kind: 'ghost' } },
+    mon_moss: { n: '이끼 골렘', title: '밤의 몬스터 · 숲', look: { kind: 'golem' } },
+    mon_box: { n: '골목 미믹', title: '밤의 몬스터 · 상자', look: { kind: 'mimic' } },
+    mon_fire: { n: '도깨비불', title: '밤의 몬스터 · 홀림불', look: { kind: 'ghost', cloth: '#6ab0ff' } }
+  };
+  for (const id in MONS) NPCS[id] = Object.assign({ map: '_ev', mood: 'angry', aff: 0, intro: '', again: ['…'], acts: [{ t: '물러선다', run: () => null }], monster: true }, MONS[id]);
+  const MON = (o) => ADD(Object.assign({ monster: true, night: true, w: 4 }, o));
+  const mq = (id, head, ok, ng) => () => quizTurn({ ch: 0, who: id, head, after: good => good ? ok() : ng() });
+  MON({ key: 'mon_shade', place: ['street', 'forest'], run: () => come('mon_shade', ['(뽀글뽀글…)', '(끈적—)'], () => T('mon_shade',
+    '가로등 불빛이 닿지 않는 골목에서 보랏빛 슬라임 떼가 스멀스멀 기어 나온다. 하나, 둘… 그림자에 가려 몇 마리인지 셀 수가 없다.', [
+      { t: '가장 큰 놈을 후려친다', tag: '힘 12', run: roll('힘', 12, () => fin('결과', '퍽! 대장 슬라임이 터지자 나머지가 흩어진다. 바닥에 동전이 반짝인다.', { gold: 12 }, null, 'coin'), () => fin('결과', '슬라임이 팔에 철썩 달라붙었다. 떼어 내느라 진땀을 뺐다.', { hp: -3, status: { 피로: 1 } }, null, 'sign')) },
+      { t: '한 구역만 세어서 전체 수를 추정한다', tag: '📝 문제', run: mq('mon_shade', '<b>그림자 슬라임 떼</b> — 침착하게, 머리를 굴려 보자.\n', () => fin('결과', '「표본 한 구역에 4마리, 구역이 6개면 약 24마리!」 정확히 세는 소리에 슬라임들이 겁먹고 하수구로 줄행랑친다. 끈적한 젤리 병을 하나 떨어뜨렸다.', { item: 'potion', focus: 1 }, null, 'potion'), () => fin('결과', '계산이 꼬이는 사이 슬라임들이 발목을 휘감았다.', { hp: -2 }, null, 'sign')) },
+      { t: '불빛 쪽으로 뛴다', tag: '민첩 11', run: roll('민첩', 11, () => fin('결과', '가로등 아래로 뛰어들었다. 빛을 싫어하는 슬라임들이 멈칫하더니 물러난다.', { status: { 고양: 1 } }, null, 'sign'), () => fin('결과', '미끄러져 넘어졌다. 슬라임 위로. 철푸덕.', { hp: -2, status: { 피로: 1 } }, null, 'sign')) }], 'angry'), '그림자 슬라임 떼가 길을 막는다') });
+  MON({ key: 'mon_wisp', place: ['street', 'forest'], run: () => come('mon_wisp', ['(으스스…)', '「…3.4σ…」'], () => T('mon_wisp',
+    '차가운 바람과 함께 반투명한 유령이 떠오른다.\n「나는… 평균에서 너무 멀다고… 표본에서 지워진 값… 너도… 나를 빼고 계산할 거냐…」', [
+      { t: '「이상치도 자료야. 빼지 않아」', tag: '설득 12', run: roll('설득', 12, () => fin('결과', '유령의 얼굴이 조금 풀린다. 「…빼지 않는다고…」 유령은 달빛 속으로 흩어지고, 그 자리에 따뜻한 기운이 남았다.', { focus: 1, heal: 3 }, null, 'sign'), () => fin('결과', '「거짓말… 다들 그렇게 말했어…」 유령의 한기가 스친다.', { hp: -2, status: { 혼란: 1 } }, null, 'sign')) },
+      { t: '유령이 얼마나 떨어져 있는지 계산해 준다', tag: '📝 문제', run: mq('mon_wisp', '<b>떠도는 이상치</b> — 「계산해 봐… 내가 얼마나 먼지…」\n', () => fin('결과', '「…그렇구나. 멀긴 해도, 나도 분포 안에 있었구나.」 유령이 고개를 숙이고 사라진다. 차가운 은화 몇 닢이 바닥에 떨어진다.', { gold: 15, focus: 1 }, null, 'coin'), () => fin('결과', '「틀렸어… 너도 나를 잘못 쟀어…」 유령이 비명을 지르며 사라진다. 귀가 먹먹하다.', { hp: -2 }, null, 'sign')) },
+      { t: '소금을 뿌리고 뛴다', tag: '운 12', run: roll('운', 12, () => fin('결과', '마침 주머니에 소금이 있었다! 유령이 펄쩍 뛰며 물러난다.', { status: { 축복: 1 } }, null, 'sign'), () => fin('결과', '주머니에서 나온 건 설탕이었다. 유령이 오히려 좋아하며 따라온다…', { status: { 저주: 1 } }, null, 'sign')) }], 'sad'), '떠도는 이상치가 나타났다') });
+  MON({ key: 'mon_moss', place: ['forest'], run: () => come('mon_moss', ['(쿵… 쿵…)', '(우르릉)'], () => T('mon_moss',
+    '숲길 한가운데 이끼 덮인 바위가 일어선다. 이끼 골렘이다. 가슴팍 돌에 숫자가 빼곡히 새겨져 있다.\n「길을… 지나려면… 내 돌의 평균 무게를… 대라…」', [
+      { t: '골렘의 물음에 답한다', tag: '📝 문제', run: mq('mon_moss', '<b>이끼 골렘</b> — 「틀리면… 돌을 하나 더 얹는다…」\n', () => fin('결과', '골렘이 천천히 고개를 끄덕이고 길가에 주저앉아 다시 바위가 된다. 이끼 사이에서 반짝이는 광석이 굴러 나왔다.', { gold: 18, item: 'potion' }, null, 'coin'), () => fin('결과', '골렘이 돌 하나를 툭 떨어뜨린다. 발등에.', { hp: -3 }, null, 'sign')) },
+      { t: '온 힘으로 밀어낸다', tag: '힘 14', run: roll('힘', 14, () => fin('결과', '끄응—! 골렘이 길가로 밀려나 굴러간다. 팔이 저리지만 뿌듯하다.', { gold: 8, status: { 고양: 1 } }, null, 'sign'), () => fin('결과', '꿈쩍도 안 한다. 오히려 골렘이 하품을 했다.', { hp: -1, status: { 피로: 2 } }, null, 'sign')) },
+      { t: '숲길을 돌아간다', run: () => fin('결과', '한참을 돌아갔다. 다리가 뻐근하다. 뒤에서 골렘이 섭섭하다는 듯 쿵 하고 앉는 소리가 들렸다.', { status: { 피로: 1 } }, null, 'sign') }], 'angry'), '이끼 골렘이 길을 막는다') });
+  MON({ key: 'mon_box', place: ['street'], run: () => come('mon_box', ['(덜컥)', '(…킥킥)'], () => T('mon_box',
+    '어두운 골목 끝에 보물 상자 하나가 덩그러니 놓여 있다. 이런 데 상자가 있을 리가… 뚜껑 틈으로 혀 같은 게 날름거린 것 같다.', [
+      { t: '조심스럽게 연다', tag: '운 12', run: roll('운', 12, () => fin('결과', '진짜 상자였다! 안에는 누가 숨겨 둔 비상금이.', { gold: 20 }, null, 'box'), () => fin('결과', '미믹이었다! 손가락을 콱. 고드릭 아저씨 말이 맞았다.', { hp: -3 }, null, 'box')) },
+      { t: '먼저 발로 찬다', tag: '힘 11', run: roll('힘', 11, () => fin('결과', '「캥!」 미믹이 뒤집혀 버둥거리더니 입에 물고 있던 동전을 뱉고 도망친다.', { gold: 10 }, null, 'coin'), () => fin('결과', '발가락만 아프다. 상자가 킥킥 웃으며 굴러간다.', { hp: -1 }, null, 'box')) },
+      { t: '「미믹일 확률이 너무 높다」며 지나친다', run: () => fin('결과', '현명했다. 지나가는데 뒤에서 「쳇」 하는 소리가 들렸다.', { focus: 1 }, null, 'sign') }], 'angry'), '수상한 상자가 놓여 있다') });
+  MON({ key: 'mon_fire', place: ['forest', 'street'], run: () => come('mon_fire', ['(화르륵…)', '(이리 와…)'], () => T('mon_fire',
+    '푸른 도깨비불 셋이 춤추듯 떠다니며 숲 안쪽으로 손짓한다. 따라가면 보물이 있다는 소문도, 길을 잃는다는 소문도 있다.', [
+      { t: '정신을 다잡고 흘리지 않는다', tag: '정신 13', run: roll('정신', 13, () => fin('결과', '눈을 감고 숫자를 센다. 하나, 둘… 도깨비불이 시시해하며 사그라든다. 머리가 맑아졌다.', { focus: 2 }, null, 'sign'), () => fin('결과', '정신을 차려 보니 엉뚱한 곳에 서 있다. 한참 헤맸다.', { status: { 혼란: 2, 피로: 1 } }, null, 'sign')) },
+      { t: '따라간다', tag: '운 13', run: roll('운', 13, () => fin('결과', '도깨비불이 멈춘 곳, 나무 뿌리 아래 작은 항아리가 묻혀 있다!', { gold: 25, item: 'potion' }, null, 'box'), () => fin('결과', '도깨비불이 웃으며 사라졌다. 남은 건 진흙 웅덩이와 젖은 신발.', { hp: -2, status: { 피로: 1 } }, null, 'sign')) },
+      { t: '등불을 켜서 쫓는다', run: () => fin('결과', '밝은 빛에 도깨비불이 놀라 흩어진다. 아무 일도 없었다. 그게 제일 좋은 일일지도.', {}, null, 'sign') }], 'happy'), '도깨비불이 손짓한다') });
 
   // 2) 토라: 꼬리가 문틈에 꼈다 (실내 공공장소)
   ADD({ key: 'bf_tora_tail', w: 1.5, place: ['tavern', 'shop', 'library', 'temple'], run: () => come('bf_tora', ['「아야야야…!」'], () => T('bf_tora',
@@ -1758,7 +1807,8 @@
   //   · P 키 또는 📱 버튼으로 열고, Esc · 바깥 클릭으로 닫는다
   // ======================================================================
   const APPS = [
-    { id: 'msg', n: '메신저', c: '#ffd23a', badgeFn: () => (window.MSGR && window.MSGR.unread()) || '' },
+    { id: 'msg', n: '벨스타그램', c: '#d62976', badgeFn: () => (window.MSGR && window.MSGR.unread()) || '' },
+    { id: '_star', n: '기말 별', c: '#f0b43a', badgeFn: () => (window.FINALS && window.FINALS.left()) || '' },
     { id: 'map', n: '지도', c: '#4a9ad8' }, { id: 'quest', n: '퀘스트', c: '#d8904a', badge: 'hud-qn' }, { id: 'diary', n: '일기', c: '#8a6ad8', badge: 'hud-dyn' },
     { id: 'bag', n: '가방', c: '#c8783a' }, { id: 'info', n: '내 정보', c: '#4aa878' }, { id: 'event', n: '이벤트', c: '#e85a7a', badge: 'hud-ev' },
     { id: '_album', n: '회상 앨범', c: '#a87a4a', ic: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>' },
@@ -1806,6 +1856,15 @@
     #phone .ph-item small { display: block; color: #8a7a6a; font-size: 10.5px; }
     #phone .ph-item.lock { opacity: .5; cursor: default; background: #e0ecf4; }
     #phone .ph-close { position: absolute; top: 6px; right: 8px; z-index: 2; }
+    #phone .ph-screen { position: relative; }
+    #phone .ph-closebtn { position: absolute; top: 30px; right: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; border: 0; cursor: pointer; padding: 4px 10px 4px 7px; border-radius: 14px;
+      background: rgba(255,255,255,.88); color: #0a3a6a; font: 900 11px 'Galmuri11', sans-serif; box-shadow: 0 0 0 1.5px rgba(10,58,106,.35), 0 2px 6px rgba(0,0,0,.18); }
+    #phone .ph-closebtn span { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; border-radius: 50%; background: #ff5a4a; color: #fff; font-size: 10px; }
+    #phone .ph-closebtn:hover { background: #fff; }
+    #phone .ph-sub.on ~ .ph-closebtn, #phone .ph-sub.on + .ph-closebtn { top: 34px; }
+    #phone .ph-homebar { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); z-index: 6; width: 34%; max-width: 160px; height: 16px; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    #phone .ph-homebar i { display: block; width: 100%; height: 5px; border-radius: 3px; background: rgba(10,40,80,.45); }
+    #phone .ph-homebar:hover i { background: rgba(10,40,80,.7); }
     @media (max-height: 420px) { #phone .ph-bar { padding: 3px 10px; font-size: 10.5px; } }
     #phone .ph-dock .app .lbl { font-size: clamp(9px, 1.5vmin, 11px); }
     /* ---- 폰에서 연 앱 창 ---- */
@@ -1860,6 +1919,12 @@
     ph.innerHTML = '<div class="ph-body"><div class="ph-screen"><div class="ph-bar"><span>📶 <b>BELLA</b>-net</span><span class="ph-clock"></span><span class="ph-bat">🔋</span></div><div class="ph-home"></div><div class="ph-sub"><header><button type="button" class="ph-back">← 홈</button><span class="ph-title"></span></header><div class="ph-list"></div></div></div></div>';
     document.body.appendChild(ph);
     ph.addEventListener('click', e => { if (e.target === ph) closePhone(); });
+    // 닫기: 화면 오른쪽 위 ✕ + 아래 홈 바 (모바일은 폰이 화면을 꽉 채워서 바깥을 누를 수 없다)
+    { const scr = ph.querySelector('.ph-screen');
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'ph-closebtn'; x.setAttribute('aria-label', '벨폰 닫기'); x.innerHTML = '<span>✕</span><b>닫기</b>';
+      x.addEventListener('click', e => { e.stopPropagation(); closePhone(); }); scr.appendChild(x);
+      const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'ph-homebar'; hb.setAttribute('aria-label', '벨폰 닫기'); hb.innerHTML = '<i></i>';
+      hb.addEventListener('click', e => { e.stopPropagation(); closePhone(); }); scr.appendChild(hb); }
     ph.querySelector('.ph-back').addEventListener('click', () => { try { AudioSys.sfx('back'); } catch (e) {} showHome(); });
     // 폰 · 폰 안 앱 창의 버튼은 누를 때마다 「톡」
     const tapFx = e => { const b = e.target.closest('button, .ph-item, [data-tab], [data-sel], a'); if (!b || b.closest('.app') || b.classList.contains('ph-back') || b.classList.contains('ph-homebtn')) return; try { AudioSys.sfx('tap'); } catch (er) {} };
@@ -1868,7 +1933,8 @@
   })();
   // ---- 앱 아이콘 도트 그림 (24×24, 외곽선 자동)
   const APP_GLYPH = {
-    msg(p) { p.E(12, 11, 9, 7, '#5a3a1a').E(12, 11, 8, 6, '#3a2a14').R(7, 16, 4, 4, '#3a2a14').R(6, 19, 2, 1, '#3a2a14').C(8, 11, 1.2, '#ffe14a').C(12, 11, 1.2, '#ffe14a').C(16, 11, 1.2, '#ffe14a'); },
+    _star(p) { const pts = [[12, 2], [14.6, 8.6], [21.6, 9], [16.2, 13.4], [18, 20.4], [12, 16.6], [6, 20.4], [7.8, 13.4], [2.4, 9], [9.4, 8.6]]; const inside = (x, y) => { let c = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } return c; }; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (inside(x + .5, y + .5)) p.R(x, y, 1, 1, y < 11 ? '#fff8c0' : '#ffe14a'); p.R(10, 8, 2, 2, '#ffffff'); },
+    msg(p) { p.R(5, 3, 14, 2, '#fff').R(5, 19, 14, 2, '#fff').R(3, 5, 2, 14, '#fff').R(19, 5, 2, 14, '#fff').R(4, 4, 2, 2, '#fff').R(18, 4, 2, 2, '#fff').R(4, 18, 2, 2, '#fff').R(18, 18, 2, 2, '#fff').C(12, 12, 4.6, '#fff').C(12, 12, 2.8, 'X').R(15, 6, 2, 2, '#fff'); },
     map(p) { p.S(5, [[3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8], [3, 8]], '#f6efe0').R(9, 4, 6, 14, '#e8dcc0').R(15, 5, 6, 14, '#f6efe0').L(4, 15, 8, 10, '#5aa84a').L(8, 10, 13, 13, '#5aa84a').L(13, 13, 19, 8, '#5aa84a').C(16, 7, 3.2, '#e84a4a').S(10, [[15, 17], [16, 16], [16, 16]], '#e84a4a').D(16, 6, '#fff'); },
     quest(p) { p.R(5, 4, 14, 16, '#f2e2b8').E(5, 12, 2, 8, '#d8c08a').E(19, 12, 2, 8, '#d8c08a').R(11, 6, 2, 8, '#c83a3a').R(11, 16, 2, 2, '#c83a3a'); },
     diary(p) { p.R(4, 3, 14, 18, '#8a4ac8').R(4, 3, 3, 18, '#6a2aa8').R(8, 6, 8, 2, '#f0e0ff').R(8, 10, 6, 1, '#d8c0f0').L(13, 20, 21, 9, '#ffd84a').L(14, 20, 22, 9, '#e8a83a').R(20, 7, 2, 2, '#ff8a9a').D(13, 21, '#2a1d2b'); },
@@ -1880,7 +1946,7 @@
     settings(p) { p.C(12, 12, 8, '#b8bcc8'); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; p.R(Math.round(12 + Math.cos(a) * 8.5) - 1.5, Math.round(12 + Math.sin(a) * 8.5) - 1.5, 3, 3, '#b8bcc8'); } p.C(12, 12, 4, '#6a6e7a').C(12, 12, 2, 'X').R(7, 8, 2, 2, '#e8ecf4'); }
   };
   // 프루티거 에어로 · Y2K: 물방울처럼 맑은 아쿠아 · 라임 · 오렌지 · 핑크
-  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], msg: ['#fff6a0', '#f0b400'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
+  const APP_BG = { map: ['#8ff0ff', '#0a8ae8'], quest: ['#fff09a', '#ff9a1a'], diary: ['#e8c8ff', '#9a4af0'], bag: ['#ffd8a0', '#e87a2a'], info: ['#c8ff8a', '#2ab84a'], event: ['#ffc8e0', '#ff3a8a'], _album: ['#fff0c0', '#d8902a'], msg: ['#ffc46a', '#c8308a'], _star: ['#3a3a8a', '#0a0a30'], _lm: ['#d8f4ff', '#4a8ac8'], settings: ['#f0f4fa', '#8a98b0'] };
   // 배경화면 (도트): 하늘 · 뭉게구름 · 초록 언덕 · 물방울
   let WALL = null;
   function wallURL() {
@@ -1972,7 +2038,7 @@
   }
   function closePhone() { const ph = document.getElementById('phone'); if (!ph.classList.contains('on')) return; ph.classList.remove('on'); window._phoneOn = false; try { AudioSys.sfx('phone_off'); } catch (e) {} }
   window.openPhone = openPhone; window.closePhone = closePhone;
-  window.PHONE_API = { showHome, launch, appsRefresh: () => { try { if (window._phoneOn && document.querySelector('#phone .ph-home').style.display !== 'none') showHome(); } catch (e) {} } };
+  window.PHONE_API = { showHome, launch, subPage, appsRefresh: () => { try { if (window._phoneOn && document.querySelector('#phone .ph-home').style.display !== 'none') showHome(); } catch (e) {} } };
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) || ''; if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     if (window._phoneOn) { if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopImmediatePropagation(); closePhone(); } else if (!/^F\d/.test(e.key)) { e.stopImmediatePropagation(); } return; }
@@ -2003,6 +2069,7 @@
     .mapv .mk.me { width: 14px; height: 14px; background: #ffd84d; border-radius: 50%; box-shadow: 0 0 0 2px #2a1d2b, 0 0 0 4px rgba(255,216,77,.45); animation: mvPulse 1.2s ease-in-out infinite; z-index: 3; }
     @keyframes mvPulse { 50% { box-shadow: 0 0 0 2px #2a1d2b, 0 0 0 9px rgba(255,216,77,0); } }
     .mapv .mk.npc { width: 7px; height: 7px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #2a1d2b; opacity: .9; }
+    .mapv .mk.lbl.school { background: rgba(40,70,150,.88); box-shadow: 0 0 0 1.5px #ffe14a; z-index: 2; }
     .mapv .mk.lbl { transform: translate(-50%, -130%) scale(var(--inv, 1)); font: 800 11px 'Galmuri11', sans-serif; color: #fff; padding: 2px 6px; border-radius: 4px; background: rgba(20,14,28,.72); box-shadow: 0 0 0 1px rgba(255,236,170,.35); }
     .mapv .mk.lm { font: 800 10px 'Galmuri11', sans-serif; color: #ffe9a8; background: rgba(40,30,60,.78); padding: 1px 5px; border-radius: 99px; box-shadow: 0 0 0 1px #c9a55c; }
     .mapv .mk.pad { font: 800 10px 'Galmuri11', sans-serif; color: #fff; background: rgba(232,96,74,.85); padding: 1px 5px; border-radius: 99px; box-shadow: 0 0 0 1px #fff; }
@@ -2028,7 +2095,7 @@
       <div class="mv-name">📍 ${esc(m.name)}</div><div class="mv-comp">N</div>
       <div class="mv-ui"><button type="button" data-z="in" aria-label="확대">+</button><button type="button" data-z="out" aria-label="축소">−</button><button type="button" data-z="me" aria-label="내 위치">◎</button></div>
       <div class="mv-hint">드래그로 이동 · 휠로 확대</div></div>
-      <div class="mv-leg"><span>🟡 나</span><span>⚪ 사람들</span>${m.landmarks && m.landmarks.length ? '<span>🗿 조형물</span>' : ''}${m.jumpPads ? '<span>🦘 점핑 트랩</span>' : ''}${exits ? `<span>${exits}</span>` : ''}</div>`;
+      <div class="mv-leg"><span>🟡 나</span><span>⚪ 사람들</span>${m.landmarks && m.landmarks.length ? '<span>🗿 조형물</span>' : ''}${m.jumpPads ? '<span>🦘 점핑 트랩</span>' : ''}${m.id === 'town' && window.SCHOOL_ID ? '<span>🏫 학당</span>' : ''}${exits ? `<span>${exits}</span>` : ''}</div>`;
     const view = body.querySelector('.mapv'), inner = view.querySelector('.mv-in'), cv = view.querySelector('.mv-cv'), ov = view.querySelector('.mv-ov');
     cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(LAYER, 0, 0);
     inner.style.width = W + 'px'; inner.style.height = H + 'px';
@@ -2036,6 +2103,8 @@
     const mk = (cls, x, y, html) => { const d = document.createElement('div'); d.className = 'mk ' + cls; d.style.left = x + 'px'; d.style.top = y + 'px'; if (html) d.innerHTML = html; ov.appendChild(d); };
     ACTORS.forEach(a => mk('npc', a.x * TS + 8, a.y * TS + 8));
     if (m.id === 'town' && typeof BUILDINGS !== 'undefined') BUILDINGS.forEach(b => { if (b.id === 'house' || !b.door || !b.name) return; mk('lbl', b.door[0] * TS + 8, b.door[1] * TS, esc(b.name)); });
+    // 🏫 학당 (민가 하나가 학당이 된 것 · school.js)
+    if (m.id === 'town' && window.SCHOOL_ID && MAPS[window.SCHOOL_ID] && MAPS[window.SCHOOL_ID].homeDoor) { const d = MAPS[window.SCHOOL_ID].homeDoor; mk('lbl school', d[0] * TS + 8, d[1] * TS, '🏫 벨레스타 학당'); }
     (m.landmarks || []).forEach(l => { const lm = LANDMARKS.find(q => q.id === l.id); if (!lm) return; const seen = S.lmSeen && S.lmSeen[l.id]; mk('lm', (l.x + l.fw / 2) * TS, (l.y + l.fh) * TS + 4, seen ? '🗿 ' + esc(lm.n) : '🗿 ???'); });
     (m.jumpPads || []).forEach(p => mk('pad', p.x * TS + 8, p.y * TS + 8, '🦘'));
     mk('me', PLAYER.x * TS + 8, PLAYER.y * TS + 8);

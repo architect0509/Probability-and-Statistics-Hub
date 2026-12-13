@@ -78,3 +78,7 @@ game/                 벨레스타 연대기 (index.html · css/ · js/ · asset
 - 모든 인물 그림은 `game/assets/portraits/` 의 일러스트를 쓴다. 새 인물은 `pic` 으로 기존 일러스트를 빌린다.
 - 카카오톡 공유 미리보기: `assets/og-image.jpg`, `game/assets/og-image.jpg` (주소는 `https://architect0509.github.io/Probability-and-Statistics-Hub/` 기준).
 
+
+
+## ⭐ 기말 대비 문제
+개념공부 → 문제풀이의 「⭐ 기말 대비」 칩(2학기)에서 기말 시험 대비 문제 16개만 모아 볼 수 있어요. (7장 객관식 1·3·8·12·15, 8장 객관식 5·7·11·13·14, 9장 객관식 6·8·10·13·14, 10장 주관식 5-(1)) 게임 「벨레스타 연대기」에서는 같은 문제가 「⭐ 기말 별」이고, 별을 모두 모으는 것이 게임의 목표예요.

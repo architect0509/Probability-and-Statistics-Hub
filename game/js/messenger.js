@@ -1,5 +1,5 @@
 /* =========================================================================
- * 벨레스타 연대기 — 벨폰 메신저 (messenger.js)
+ * 벨레스타 연대기 — 벨폰 벨스타그램 (messenger.js · 인스타그램 모양 SNS)
  *  · 한 번 말을 건 인물은 메신저 친구 목록에 저장된다
  *  · 시간 · 진행도 · 장소에 따라 친구가 성격대로 메시지를 보낸다
  *      📘 확통 개념 팁 · 💬 잡담 · 😂 농담 · 📍 약속(그 장소에 가면 작은 보상)
@@ -113,6 +113,7 @@
   function push(from, text, kind, extra) {
     const m = M(); m.th[from] = m.th[from] || [];
     const msg = Object.assign({ who: 'npc', text, kind, at: Date.now(), ...stamp(), read: false }, extra || {});
+    try { migrate(); seedComments(from, msg); } catch (e) {}
     m.th[from].push(msg); if (m.th[from].length > 60) m.th[from].splice(0, m.th[from].length - 60);
     return msg;
   }
@@ -176,21 +177,63 @@
     return `<span class="mg-av" style="--av:${size || 36}px">${inner}</span>`;
   }
   const KIND = { tip: '📘', chat: '💬', joke: '😂', meet: '📍' };
-  function popup(id, text, kind) { if (S && S.msgrMute) { try { AudioSys.sfx('blip'); } catch (e) {} return; } Q.push([id, text, kind]); if (!popOn) nextPop(); }
+  function popup(id, text, kind, tg) { if (S && S.msgrMute) { try { AudioSys.sfx('blip'); } catch (e) {} return; } Q.push([id, text, kind, tg]); if (!popOn) nextPop(); }
   function nextPop() {
     if (!Q.length) { popOn = false; return; }
     if (cutOpen || window._elseOn || (window.inPuzzleZone && window.inPuzzleZone())) { popOn = true; setTimeout(nextPop, 1500); return; }
-    popOn = true; const [id, text, kind] = Q.shift();
-    pop.innerHTML = `<button class="mp-card" type="button">${avatar(id, 38)}<span class="mp-body"><span class="mp-top"><b>${esc(nm(id))}</b><i>${KIND[kind] || ''} 지금</i></span><span class="mp-text">${esc(text)}</span></span></button>`;
+    popOn = true; const [id, text, kind, tg] = Q.shift();
+    // 벨스타그램을 보고 있으면 팝업 대신 화면만 새로 고친다
+    if (document.querySelector('#phone.on .ph-list.mg-host')) { try { AudioSys.sfx('blip'); } catch (e) {} if (!tg && document.querySelector('#phone .ig-feed')) openList(); setTimeout(nextPop, 300); return; }
+    pop.innerHTML = `<button class="mp-card" type="button">${avatar(id, 38)}<span class="mp-body"><span class="mp-top"><b>${esc(nm(id))}</b><i>${kind === 'reply' ? '💬 답글' : (KIND[kind] || '') + ' 새 게시물'}</i></span><span class="mp-text">${esc(text)}</span></span></button>`;
     pop.classList.remove('out'); void pop.offsetWidth; pop.classList.add('on');
     try { AudioSys.sfx('msg'); } catch (e) {}
-    pop.querySelector('.mp-card').onclick = () => { hidePop(true); openChat(id); };
+    pop.querySelector('.mp-card').onclick = () => { hidePop(true); if (tg) openPost(tg[0], tg[1]); else openChat(id); };
     clearTimeout(pop._t); pop._t = setTimeout(() => hidePop(), 4200);
   }
   function hidePop(fast) { clearTimeout(pop._t); pop.classList.add('out'); setTimeout(() => { pop.classList.remove('on', 'out'); nextPop(); }, fast ? 120 : 380); }
 
-  // ---------------------------------------------------------------- 메신저 앱
-  function unread() { if (!S || !S.msgr) return 0; let n = 0; for (const k in S.msgr.th) n += S.msgr.th[k].filter(x => x.who === 'npc' && !x.read).length; return n; }
+  // ---------------------------------------------------------------- 📸 벨스타그램 (인스타그램 모양)
+  //  · 친구가 보낸 메시지는 「게시물」이 된다. 다른 친구들이 댓글을 달고, 나도 댓글을 남기면
+  //    글쓴이가 내 댓글 아래에 대댓글(답글)로 답해 준다. 친구 댓글에 답글을 달 수도 있다.
+  //  ※ 프로필 사진은 제공된 인물 일러스트(portraitHTML)만 쓴다. 초상화가 없는 인물은 이름 첫 글자.
+  //  ※ 게시물 사진 칸에는 인물을 그리지 않고, 기존 도트 사물(pixHTML)만 쓴다.
+  const KIND_PIC = { tip: 'books', chat: 'lantern', joke: 'star', meet: 'flag' };
+  const KIND_LBL = { tip: '📘 오늘의 개념', chat: '💬 일상', joke: '😂 유머', meet: '📍 약속' };
+  const KIND_BG = { tip: ['#8fd3ff', '#3a6ad8'], chat: ['#ffe39a', '#f08a3a'], joke: ['#ffb8e0', '#c84aa8'], meet: ['#b8f0a0', '#2a9a6a'] };
+  const COMMENTS = { tip: ['오 이거 시험에 나옴 ㄷㄷ', '저장해 둠 📌', '설명 진짜 쉽다', '이제야 이해했어요!', '표지판보다 이게 더 쉬움'],
+    chat: ['ㅋㅋㅋ 공감', '오늘도 고생 많았어요', '👍', '나도 거기 있었는데!', '오 진짜요?'],
+    joke: ['ㅋㅋㅋㅋㅋ', '아 썰렁해… 🥶', '웃음 참다 실패함', '🤣🤣', '이건 좀…ㅋㅋ'],
+    meet: ['나도 가도 돼요?', '부럽다…', '좋겠다!', '거기 어디예요?'] };
+  const REPLIES = { tip: ['고마워요! 📘 저장했어요', '아직 좀 어려워요…', '오 이거 표지판에서 봤어요!'], chat: ['ㅎㅎ 그렇군요', '오늘도 수고했어요!', '저도요!'],
+    joke: ['ㅋㅋㅋㅋ', '…썰렁해요 🥶', '다음 편 주세요'], meet: ['곧 갈게요!', '조금 늦을지도요', '무조건 갑니다 🏃'] };
+  const BACK = { tip: ['좋아. 표지판에서 또 보자.', '천천히 해. 한 번에 다 알 필요 없어.', '역시! 눈썰미 좋네.'], chat: ['ㅎㅎ', '너도 고생했어!', '통했다!'],
+    joke: ['헤헤 반응 좋다', '…다음엔 더 웃긴 걸로 올게.', '벌써 준비 중이야 ㅋㅋ'], meet: ['기다릴게!', '괜찮아, 천천히 와.', '뛰다 넘어지지 마!'] };
+  const TO_FRIEND = ['ㅋㅋ 그러니까요', '완전 동의!', '오 같이 해요', '😆'];
+  const FRIEND_BACK = ['ㅎㅎ 그쵸?', '맞아요!', '😆', '다음에 같이 봐요!', '오 반가워요!'];
+  const pick = (a, s) => a[hash(s) % a.length];
+  const mapName = k => (MAPS[k] && MAPS[k].name) || '';
+  const isPost = x => x && x.who === 'npc' && !x.isRe;
+  // 예전 말풍선 기록 → 게시물 + 댓글로 한 번만 옮긴다
+  function migrate() {
+    const m = M(); if (m.ig) return; m.ig = 1;
+    for (const id in m.th) {
+      const th = m.th[id], out = []; let lastPost = null;
+      for (let i = 0; i < th.length; i++) {
+        const x = th[i];
+        if (x.who === 'me' && lastPost) { const nx = th[i + 1]; const c = { who: 'me', text: x.text, hm: x.hm, day: x.day, rep: [] }; if (nx && nx.who === 'npc' && nx.replied && nx.kind === 'chat') { c.rep.push({ who: id, text: '@' + PN() + ' ' + nx.text, hm: nx.hm, day: nx.day }); i++; } (lastPost.cm = lastPost.cm || []).push(c); lastPost.mine = true; continue; }
+        if (x.who === 'npc') { x.cm = x.cm || []; out.push(x); lastPost = x; }
+      }
+      m.th[id] = out;
+    }
+  }
+  function seedComments(from, post) {
+    const others = contacts().filter(k => k !== from); post.cm = post.cm || [];
+    const n = others.length ? (hash(post.at + from) % 3) : 0;
+    for (let i = 0; i < n; i++) { const who = others[hash(post.at + '_' + i) % others.length]; if (post.cm.some(c => c.who === who)) continue; post.cm.push({ who, text: pick(COMMENTS[post.kind] || COMMENTS.chat, post.at + who), hm: post.hm, day: post.day, rep: [] }); }
+    post.likes = 3 + hash(from + post.at) % 38;
+  }
+  function allPosts() { const m = M(), out = []; for (const id of Object.keys(m.th)) { if (!NPCS[id]) continue; m.th[id].forEach((p, i) => { if (isPost(p)) out.push({ id, i, p }); }); } return out.sort((a, b) => (b.p.at || 0) - (a.p.at || 0)); }
+  function unread() { if (!S || !S.msgr) return 0; let n = 0; for (const k in S.msgr.th) S.msgr.th[k].forEach(x => { if (isPost(x) && (!x.read || x.newRep)) n++; }); return n; }
   function refreshBadges() { try { window.PHONE_API && window.PHONE_API.appsRefresh(); } catch (e) {} }
   function subOpen(title) {
     const ph = document.getElementById('phone'); if (!ph) return null;
@@ -198,49 +241,168 @@
     if (!ph.classList.contains('on')) return null;
     ph.querySelector('.ph-home').style.display = 'none';
     const sub = ph.querySelector('.ph-sub'); sub.classList.add('on'); sub.querySelector('.ph-title').textContent = title;
-    const list = sub.querySelector('.ph-list'); list.classList.add('mg-host'); return list;
+    const list = sub.querySelector('.ph-list'); list.classList.add('mg-host'); list.classList.remove('mg-chathost'); return list;
   }
   function cleanupHost() { const l = document.querySelector('#phone .ph-list'); if (l) l.classList.remove('mg-host', 'mg-chathost'); }
+  const when = p => p.day !== undefined ? `${p.day}일째 ${p.hm || ''}` : '';
+  const ring = (id, size, on) => `<span class="ig-ring ${on ? 'on' : ''}">${avatar(id, size)}</span>`;
+  function shell(tab, inner, head) {
+    return `<div class="ig"><div class="ig-head">${head || '<b class="ig-logo">Belstagram</b>'}<button type="button" class="ig-mute" title="알림">${S.msgrMute ? '🔕' : '🔔'}</button></div><div class="ig-scroll">${inner}</div>
+      <nav class="ig-nav"><button type="button" data-tab="home" class="${tab === 'home' ? 'on' : ''}">🏠<small>홈</small></button><button type="button" data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">👥<small>친구</small></button><button type="button" data-tab="act" class="${tab === 'act' ? 'on' : ''}">❤<small>활동</small></button></nav></div>`;
+  }
+  function wire(list) {
+    list.querySelector('.ig-mute').onclick = () => { S.msgrMute = !S.msgrMute; try { AudioSys.sfx('tap'); } catch (e) {} save(); toast(S.msgrMute ? '🔕 새 게시물 알림을 껐다' : '🔔 새 게시물 알림을 켰다'); list.querySelector('.ig-mute').textContent = S.msgrMute ? '🔕' : '🔔'; };
+    list.querySelectorAll('.ig-nav button').forEach(b => b.onclick = () => { try { AudioSys.sfx('tap'); } catch (e) {} ({ home: openList, friends: openFriends, act: openActivity })[b.dataset.tab](); });
+    list.querySelectorAll('[data-prof]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); try { AudioSys.sfx('tap'); } catch (er) {} openProfile(b.dataset.prof); }));
+    list.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => { try { AudioSys.sfx('tap'); } catch (er) {} const [id, i] = b.dataset.post.split('|'); openPost(id, +i); }));
+    list.querySelectorAll('.ig-like').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, i] = b.dataset.lk.split('|'); const p = M().th[id][+i]; p.liked = !p.liked; try { AudioSys.sfx(p.liked ? 'coin' : 'tap'); } catch (er) {} b.classList.toggle('on', p.liked); b.textContent = p.liked ? '♥' : '♡'; const c = b.closest('.ig-post').querySelector('.ig-likes'); if (c) c.textContent = `좋아요 ${(p.likes || 0) + (p.liked ? 1 : 0)}개`; if (p.liked && S.aff && !p.likedOnce) { p.likedOnce = true; S.aff[id] = (S.aff[id] !== undefined ? S.aff[id] : (NPCS[id].aff || 0)) + 1; } try { save(); } catch (er) {} });
+  }
+  function picBox(p) {
+    const k = p.kind || 'chat', g = KIND_BG[k] || KIND_BG.chat; let place = '';
+    if (p.meet) { const mt = M().meets[p.meet]; if (mt) place = `<span class="ig-place">📍 ${esc(mapName(mt.map))}${mt.done === true ? ' · 완료' : mt.done === 'missed' ? ' · 지남' : ''}</span>`; }
+    const pic = typeof window.pixHTML === 'function' ? window.pixHTML(KIND_PIC[k] || 'letter', KIND_LBL[k]) : '';
+    return `<div class="ig-pic" style="--g1:${g[0]};--g2:${g[1]}"><div class="ig-obj">${pic}</div><span class="ig-tag">${KIND_LBL[k] || ''}</span>${place}</div>`;
+  }
+  function postCard(id, i, p, full) {
+    const cm = p.cm || [], ncm = cm.reduce((a, c) => a + 1 + (c.rep ? c.rep.length : 0), 0);
+    const prev = full ? '' : cm.slice(-2).map(c => `<p class="ig-cprev"><b>${esc(c.who === 'me' ? PN() : nm(c.who))}</b> ${esc(c.text)}</p>`).join('');
+    return `<article class="ig-post${p.newRep ? ' newrep' : ''}">
+      <header><button type="button" class="ig-who" data-prof="${id}">${ring(id, 30, !p.read)}<span><b>${esc(nm(id))}</b><small>${esc(NPCS[id].title || '')}</small></span></button><i>${when(p)}</i></header>
+      <div ${full ? '' : `data-post="${id}|${i}"`} class="ig-tap">${picBox(p)}</div>
+      <div class="ig-acts"><button type="button" class="ig-like ${p.liked ? 'on' : ''}" data-lk="${id}|${i}" aria-label="좋아요">${p.liked ? '♥' : '♡'}</button><button type="button" class="ig-cmb" ${full ? '' : `data-post="${id}|${i}"`} aria-label="댓글">💬</button>${p.newRep ? '<em class="ig-new">새 답글</em>' : ''}</div>
+      <div class="ig-likes">좋아요 ${(p.likes || 0) + (p.liked ? 1 : 0)}개</div>
+      <p class="ig-cap"><b>${esc(nm(id))}</b> ${esc(p.text).replace(/\n/g, '<br>')}</p>
+      ${full ? '' : `${ncm ? `<button type="button" class="ig-more" data-post="${id}|${i}">댓글 ${ncm}개 모두 보기</button>` : `<button type="button" class="ig-more" data-post="${id}|${i}">첫 댓글을 남겨 보세요</button>`}${prev}`}
+    </article>`;
+  }
   function openList() {
-    const list = subOpen('💬 메신저'); if (!list) return;
-    list.classList.remove('mg-chathost');
-    const m = M(), cs = contacts();
-    const rows = cs.map(id => { const th = m.th[id] || []; const last = th[th.length - 1]; return { id, last, un: th.filter(x => x.who === 'npc' && !x.read).length, at: last ? last.at : 0 }; })
-      .sort((a, b) => (b.un - a.un) || (b.at - a.at) || nm(a.id).localeCompare(nm(b.id)));
-    list.innerHTML = `<div class="mg-opts"><span>친구 ${rows.length}명 · 안 읽음 ${unread()}</span><button type="button" class="mg-mute">${S.msgrMute ? '🔕 알림 꺼짐' : '🔔 알림 켜짐'}</button></div><div class="mg-list">${rows.length ? '' : '<div class="mg-empty">아직 친구가 없어요.<br>마을 사람들에게 말을 걸어 보세요!</div>'}${rows.map(r => `<button class="mg-row" type="button" data-id="${r.id}">${avatar(r.id, 40)}<span class="mg-mid"><b>${esc(nm(r.id))}</b><span>${r.last ? esc(r.last.text.split('\n')[0]) : `<i>${esc((NPCS[r.id].title || '').slice(0, 24))}</i>`}</span></span><span class="mg-side">${r.last ? `<small>${r.last.day}일째 ${r.last.hm}</small>` : ''}${r.un ? `<em>${r.un}</em>` : ''}</span></button>`).join('')}</div>`;
-    list.querySelector('.mg-mute').onclick = () => { S.msgrMute = !S.msgrMute; try { AudioSys.sfx('tap'); } catch (e) {} save(); openList(); };
-    list.querySelectorAll('.mg-row').forEach(b => b.addEventListener('click', () => { try { AudioSys.sfx('tap'); } catch (e) {} openChat(b.dataset.id); }));
+    migrate();
+    const list = subOpen('📸 벨스타그램'); if (!list) return;
+    const posts = allPosts(), cs = contacts();
+    const fresh = new Set(posts.filter(x => !x.p.read).map(x => x.id));
+    const stories = cs.slice().sort((a, b) => (fresh.has(b) - fresh.has(a)) || nm(a).localeCompare(nm(b))).slice(0, 24)
+      .map(id => `<button type="button" class="ig-story" data-prof="${id}">${ring(id, 46, fresh.has(id))}<small>${esc(nm(id))}</small></button>`).join('');
+    const feed = posts.slice(0, 40).map(x => postCard(x.id, x.i, x.p)).join('');
+    list.innerHTML = shell('home', `<div class="ig-stories">${stories || '<span class="ig-none">말을 건 사람이 친구로 추가된다.</span>'}</div>
+      <div class="ig-feed">${feed || '<div class="ig-empty">아직 게시물이 없어요.<br>마을 사람들과 이야기하면 친구가 되고, 친구들이 가끔 글을 올려요.</div>'}</div>`);
+    wire(list);
+    posts.forEach(x => x.p.read = true);
+    try { save(); } catch (e) {} refreshBadges();
   }
-  const REPLIES = { tip: ['고마워요! 📘', '아직 어려워요…'], chat: ['ㅎㅎ 그렇군요', '오늘도 수고했어요'], joke: ['ㅋㅋㅋㅋ', '…썰렁해요'], meet: ['곧 갈게요!', '조금 늦을지도요'] };
-  const BACK = { tip: ['좋아. 표지판에서 또 보자.', '천천히 해. 한 번에 다 알 필요 없어.'], chat: ['ㅎㅎ', '너도!'], joke: ['헤헤', '…다음엔 더 웃긴 걸로 올게.'], meet: ['기다릴게!', '괜찮아, 천천히 와.'] };
-  function openChat(id) {
-    const list = subOpen(`💬 ${nm(id)}`); if (!list) return;
-    list.classList.add('mg-chathost');
-    const m = M(), th = (m.th[id] = m.th[id] || []);
-    th.forEach(x => x.read = true);
-    const lastNpc = [...th].reverse().find(x => x.who === 'npc');
-    const can = lastNpc && !lastNpc.replied;
-    let lastDay = null;
-    const bubbles = th.map(x => { const day = x.day !== lastDay ? `<div class="mg-day">${x.day}일째</div>` : ''; lastDay = x.day;
-      return day + (x.who === 'me' ? `<div class="mg-b me"><small>${x.hm}</small><p>${esc(x.text)}</p></div>` : `<div class="mg-b npc">${avatar(id, 32)}<div><b>${esc(nm(id))}</b><div class="mg-line"><p>${esc(x.text).replace(/\n/g, '<br>')}</p><small>${x.hm}</small></div></div></div>`); }).join('');
-    list.innerHTML = `<div class="mg-chat"><div class="mg-top"><button type="button" class="mg-back">‹ 목록</button><span>${esc(NPCS[id].title || '')}</span></div><div class="mg-scroll">${bubbles || '<div class="mg-empty">아직 주고받은 메시지가 없어요.</div>'}</div><div class="mg-input">${can ? (REPLIES[lastNpc.kind] || REPLIES.chat).map((r, i) => `<button type="button" class="mg-q" data-i="${i}">${esc(r)}</button>`).join('') : '<span class="mg-hint">새 메시지가 오면 답장할 수 있어요</span>'}</div></div>`;
-    const sc = list.querySelector('.mg-scroll'); sc.scrollTop = sc.scrollHeight;
-    list.querySelector('.mg-back').onclick = () => { try { AudioSys.sfx('back'); } catch (e) {} openList(); };
-    list.querySelectorAll('.mg-q').forEach(b => b.onclick = () => {
-      const i = +b.dataset.i, kind = lastNpc.kind || 'chat'; lastNpc.replied = true;
-      th.push({ who: 'me', text: (REPLIES[kind] || REPLIES.chat)[i], at: Date.now(), ...stamp(), read: true });
-      try { AudioSys.sfx('tap'); } catch (e) {}
-      openChat(id);
-      setTimeout(() => { th.push({ who: 'npc', text: (BACK[kind] || BACK.chat)[i], kind: 'chat', at: Date.now(), ...stamp(), read: true, replied: true }); try { AudioSys.sfx('msg'); } catch (e) {} if (document.querySelector('#phone .ph-list.mg-chathost')) openChat(id); try { save(); } catch (e) {} }, 1100);
-      if (S.aff) S.aff[id] = (S.aff[id] !== undefined ? S.aff[id] : (NPCS[id].aff || 0)) + (i === 0 ? 1 : 0);
+  function openFriends() {
+    migrate(); const list = subOpen('📸 벨스타그램 · 친구'); if (!list) return;
+    const m = M(), cs = contacts().sort((a, b) => nm(a).localeCompare(nm(b)));
+    list.innerHTML = shell('friends', `<div class="ig-sec">친구 ${cs.length}명</div><div class="ig-flist">${cs.map(id => { const n = (m.th[id] || []).filter(isPost).length; return `<button type="button" class="ig-frow" data-prof="${id}">${ring(id, 40, false)}<span><b>${esc(nm(id))}</b><small>${esc(NPCS[id].title || '')}</small></span><i>게시물 ${n}</i></button>`; }).join('') || '<div class="ig-empty">아직 친구가 없어요.</div>'}</div>`);
+    wire(list);
+  }
+  function openActivity() {
+    migrate(); const list = subOpen('📸 벨스타그램 · 활동'); if (!list) return;
+    const rows = [];
+    allPosts().forEach(({ id, i, p }) => (p.cm || []).forEach(c => (c.rep || []).forEach(r => { if (r.who !== 'me') rows.push({ id, i, p, r, c }); })));
+    list.innerHTML = shell('act', `<div class="ig-sec">내 댓글에 달린 답글</div><div class="ig-flist">${rows.slice(0, 40).map(({ id, i, p, r }) => `<button type="button" class="ig-frow" data-post="${id}|${i}">${ring(r.who, 36, p.newRep)}<span><b>${esc(nm(r.who))}</b><small>${esc(r.text)}</small></span><i>${when(r)}</i></button>`).join('') || '<div class="ig-empty">게시물에 댓글을 남기면<br>글쓴이가 답글을 달아 줘요.</div>'}</div>`);
+    wire(list);
+  }
+  function openProfile(id) {
+    migrate(); if (!NPCS[id]) return openList();
+    const list = subOpen('📸 ' + nm(id)); if (!list) return;
+    const th = M().th[id] || [], posts = th.map((p, i) => ({ p, i })).filter(x => isPost(x.p)).reverse();
+    const fol = 12 + hash(id) % 180, ing = 5 + hash(id + 'f') % 60;
+    list.innerHTML = shell('friends', `<div class="ig-prof">${ring(id, 64, posts.some(x => !x.p.read))}<div class="ig-pnums"><span><b>${posts.length}</b>게시물</span><span><b>${fol}</b>팔로워</span><span><b>${ing}</b>팔로잉</span></div></div>
+      <div class="ig-pbio"><b>${esc(nm(id))}</b><small>${esc(NPCS[id].title || '')}</small></div>
+      <div class="ig-grid">${posts.map(({ p, i }) => `<button type="button" class="ig-cell" data-post="${id}|${i}" style="--g1:${(KIND_BG[p.kind] || KIND_BG.chat)[0]};--g2:${(KIND_BG[p.kind] || KIND_BG.chat)[1]}">${typeof window.pixHTML === 'function' ? window.pixHTML(KIND_PIC[p.kind] || 'letter', '') : ''}${(p.cm || []).length ? `<i>💬${p.cm.length}</i>` : ''}</button>`).join('') || '<div class="ig-empty">아직 올린 게시물이 없어요.</div>'}</div>`,
+      `<button type="button" class="ig-back">‹</button><b class="ig-hname">${esc(nm(id))}</b>`);
+    wire(list); list.querySelector('.ig-back').onclick = () => { try { AudioSys.sfx('back'); } catch (e) {} openList(); };
+  }
+  let target = null; // 답글 대상 (댓글 번호) · null이면 게시물에 새 댓글
+  function openPost(id, i, keepTarget) {
+    migrate(); const m = M(), p = m.th[id] && m.th[id][i]; if (!p) return openList();
+    if (!keepTarget) target = null; cur = [id, i];
+    const list = subOpen('📸 게시물'); if (!list) return;
+    p.read = true; p.newRep = false; p.cm = p.cm || [];
+    const cmHTML = p.cm.map((c, ci) => {
+      const reps = (c.rep || []).map(r => `<div class="ig-c rep${r.fresh ? ' fresh' : ''}">${r.who === 'me' ? `<span class="ig-meav">${esc(PN().slice(0, 1))}</span>` : avatar(r.who, 24)}<div><p><b>${esc(r.who === 'me' ? PN() : nm(r.who))}</b> ${esc(r.text)}</p><small>${when(r)}</small></div></div>`).join('');
+      const canRe = c.who !== 'me' && !(c.rep || []).some(r => r.who === 'me');
+      return `<div class="ig-c">${c.who === 'me' ? `<span class="ig-meav">${esc(PN().slice(0, 1))}</span>` : avatar(c.who, 28)}<div><p><b>${esc(c.who === 'me' ? PN() : nm(c.who))}</b> ${esc(c.text)}</p><small>${when(c)}${canRe ? ` · <button type="button" class="ig-re" data-ci="${ci}">답글 달기</button>` : ''}</small></div></div>${reps ? `<div class="ig-reps">${reps}</div>` : ''}`;
+    }).join('');
+    p.cm.forEach(c => (c.rep || []).forEach(r => { delete r.fresh; }));
+    const kind = p.kind || 'chat', mine = p.cm.some(c => c.who === 'me');
+    let input;
+    if (target !== null && p.cm[target]) input = `<div class="ig-to">@${esc(nm(p.cm[target].who))}님에게 답글 <button type="button" class="ig-cancel">✕</button></div><div class="ig-chips">${TO_FRIEND.map((t, k) => `<button type="button" class="ig-chip" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+    else if (!mine) input = `<div class="ig-chips">${(REPLIES[kind] || REPLIES.chat).map((t, k) => `<button type="button" class="ig-chip" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+    else input = `<div class="ig-hint">${p.cm.some(c => c.who === 'me' && !(c.rep || []).length) ? (typingNow(id, i) ? '✍ ' + esc(nm(id)) + '님이 답글을 쓰는 중…' : '💬 댓글을 남겼어요 · ' + esc(nm(id)) + '님이 보면 답글을 달아 줄 거예요') : '댓글을 남겼어요 · 친구 댓글엔 「답글 달기」로 대화할 수 있어요'}</div>`;
+    list.innerHTML = shell('home', `${postCard(id, i, p, true)}<div class="ig-cms">${cmHTML || '<div class="ig-empty sm">아직 댓글이 없어요.</div>'}</div>`,
+      `<button type="button" class="ig-back">‹</button><b class="ig-hname">게시물</b>`) ;
+    list.querySelector('.ig').insertAdjacentHTML('beforeend', `<div class="ig-input">${avatarMe()}<div class="ig-inbox">${input}</div></div>`);
+    // 입력칸은 아래 메뉴 바로 위
+    const nav = list.querySelector('.ig-nav'); nav.parentNode.insertBefore(list.querySelector('.ig-input'), nav);
+    wire(list);
+    list.querySelector('.ig-back').onclick = () => { try { AudioSys.sfx('back'); } catch (e) {} openList(); };
+    list.querySelectorAll('.ig-re').forEach(b => b.onclick = () => { target = +b.dataset.ci; try { AudioSys.sfx('tap'); } catch (e) {} openPost(id, i, true); });
+    const cc = list.querySelector('.ig-cancel'); if (cc) cc.onclick = () => { target = null; openPost(id, i); };
+    list.querySelectorAll('.ig-chip').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; try { AudioSys.sfx('tap'); } catch (e) {}
+      if (target !== null && p.cm[target]) {
+        const target0 = target, c = p.cm[target], who = c.who; c.rep = c.rep || []; c.rep.push({ who: 'me', text: '@' + nm(who) + ' ' + TO_FRIEND[k], ...stamp() }); target = null; openPost(id, i);
+        schedule(id, i, target0, who, '@' + PN() + ' ' + pick(FRIEND_BACK, p.at + who + k));
+        if (S.aff && NPCS[who]) S.aff[who] = (S.aff[who] !== undefined ? S.aff[who] : (NPCS[who].aff || 0)) + 1;
+      } else {
+        const c = { who: 'me', text: (REPLIES[kind] || REPLIES.chat)[k], ...stamp(), rep: [] }; p.cm.push(c); openPost(id, i);
+        schedule(id, i, p.cm.length - 1, id, '@' + PN() + ' ' + (BACK[kind] || BACK.chat)[k]);
+        if (S.aff) S.aff[id] = (S.aff[id] !== undefined ? S.aff[id] : (NPCS[id].aff || 0)) + (k === 0 ? 1 : 0);
+      }
+      try { save(); } catch (e) {}
     });
-    try { save(); } catch (e) {}
-    refreshBadges();
+    const sc = list.querySelector('.ig-scroll'); if (keepTarget || mine) sc.scrollTop = sc.scrollHeight;
+    try { save(); } catch (e) {} refreshBadges();
   }
+  // ---- 사람처럼 들쭉날쭉한 답글 속도 ----
+  //  바로 답하기도(몇 초), 조금 있다가(수십 초~몇 분), 한참 뒤(10분 안팎), 가끔은 다음 날에야 답한다. 성격도 조금 반영.
+  const FAST = { minji: .6, ch_jei: .7, lyra: .5, fairy: .5, pigeon: .5, toby: .5 }, SLOW = { bruno: .6, stokas: .7, bayes: .6, estima: .5, monte: .5, nobody: .8, gamli: .5 };
+  function replyDelay(who) {
+    let r = Math.random(); if (FAST[who]) r *= 1 - FAST[who] * .6; if (SLOW[who]) r = 1 - (1 - r) * (1 - SLOW[who] * .6);
+    if (r < .3) return { ms: 2500 + Math.random() * 9000 };                 // 바로
+    if (r < .65) return { ms: 25000 + Math.random() * 120000 };             // 조금 있다가
+    if (r < .92) return { ms: 240000 + Math.random() * 600000 };            // 한참 뒤
+    return { nextDay: true, ms: 60000 };                                     // 다음 날 아침에
+  }
+  function schedule(id, i, ci, who, text) {
+    const m = M(); m.pend = m.pend || []; const d = replyDelay(who);
+    m.pend.push({ id, i, ci, who, text, due: Date.now() + d.ms, day: d.nextDay ? clk().n + 1 : null });
+    try { save(); } catch (e) {}
+  }
+  function typingNow(id, i) { const m = M(); return (m.pend || []).some(x => x.id === id && x.i === i && !x.day && x.due - Date.now() < 9000); }
+  function flushPend() {
+    if (!S || !S.msgr || !S.msgr.pend || !S.msgr.pend.length) return;
+    const m = S.msgr, now = Date.now(), keep = [];
+    for (const x of m.pend) {
+      const ready = x.day ? (clk().n >= x.day && clk().hh >= 7 && now >= x.due) : now >= x.due;
+      const p = m.th[x.id] && m.th[x.id][x.i], c = p && p.cm && p.cm[x.ci];
+      if (!c) continue;
+      if (!ready) { keep.push(x); continue; }
+      c.rep = c.rep || []; c.rep.push({ who: x.who, text: x.text, ...stamp(), fresh: true });
+      notifyRe(x.id, x.i, x.who);
+    }
+    m.pend = keep; try { save(); } catch (e) {}
+  }
+  setInterval(() => { try { flushPend(); } catch (e) {} }, 2000);
+  // 쓰는 중 표시를 위해 보고 있는 게시물은 가끔 새로 그린다
+  setInterval(() => { try { const l = document.querySelector('#phone.on .ph-list.mg-host .ig-hint'); if (l && cur && typingNow(cur[0], cur[1]) && !/쓰는 중/.test(l.textContent)) openPost(cur[0], cur[1], true); } catch (e) {} }, 2500);
+  let cur = null;
+  function avatarMe() { return `<span class="ig-meav">${esc(PN().slice(0, 1))}</span>`; }
+  function viewing(id, i) { const l = document.querySelector('#phone.on .ph-list.mg-host'); return l && l.querySelector('.ig-cms') && l.querySelector(`.ig-like[data-lk="${id}|${i}"]`); }
+  function notifyRe(id, i, who) {
+    const p = M().th[id][i];
+    try { AudioSys.sfx('msg'); } catch (e) {}
+    if (viewing(id, i)) { openPost(id, i); return; }
+    p.newRep = true; try { save(); } catch (e) {} refreshBadges();
+    popup(who, '회원님의 댓글에 답글을 남겼어요 💬', 'reply', [id, i]);
+  }
+  // 예전 이름 호환: openChat(친구) → 그 친구의 가장 최근 게시물
+  function openChat(id) { migrate(); const th = M().th[id] || []; for (let i = th.length - 1; i >= 0; i--) if (isPost(th[i])) return openPost(id, i); openProfile(id); }
   window.PHONE_EXT = Object.assign(window.PHONE_EXT || {}, { msg: () => openList() });
-  // 폰의 다른 화면으로 가면 메신저 전용 꾸밈을 뗀다
+  // 폰의 다른 화면으로 가면 전용 꾸밈을 뗀다
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#phone .ph-sub header button')) cleanupHost(); }, true);
-  window.MSGR = { unread, openChat, openList, push: (id, text, kind) => { const x = push(id, text, kind || 'chat'); popup(id, text, kind || 'chat'); refreshBadges(); return x; }, _test: { deliver: id => { const d = MSGS.find(x => x.id === id); return d && deliver(d); }, MSGS } };
+  window.MSGR = { unread, openChat, openList, openPost, openProfile, push: (id, text, kind) => { const x = push(id, text, kind || 'chat'); popup(id, text, kind || 'chat'); refreshBadges(); return x; }, _test: { deliver: id => { const d = MSGS.find(x => x.id === id); return d && deliver(d); } } };
 
   // ---------------------------------------------------------------- 스타일
   const st = document.createElement('style');
@@ -258,35 +420,79 @@
   #msgpop .mp-text { font-size: 12px; line-height: 1.45; color: #3a2e3a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
   .mg-av { flex: none; position: relative; width: var(--av); height: var(--av); border-radius: 36%; overflow: hidden; background: #e8dcc8; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12); display: inline-flex; align-items: center; justify-content: center; }
   .mg-av > * { width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; }
-  .mg-av .dlgpic { background-size: auto 100%; }
+  .mg-av .dlgpic, .tw-por .dlgpic { background-image: url(assets/portraits_cut.webp); background-size: 800% 800%; background-repeat: no-repeat; background-color: #f6ead2; }
+  .mg-av img { object-fit: cover; object-position: 50% 12%; }
   .mg-av .mg-ini { display: flex; align-items: center; justify-content: center; font: 900 calc(var(--av) * .45) 'Galmuri11', sans-serif; color: #fff; background: linear-gradient(160deg, #c8a0f0, #7a5ab8); }
-  #phone .ph-list.mg-host { display: block; padding: 0; }
-  #phone .mg-list { display: flex; flex-direction: column; }
-  #phone .mg-opts { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font: 700 10.5px 'Galmuri11', sans-serif; color: #4a5a70; background: rgba(255,255,255,.5); }
-  #phone .mg-mute { border: 0; border-radius: 10px; padding: 3px 9px; background: #fff; color: #0a4a8a; font: 800 10.5px 'Galmuri11', sans-serif; cursor: pointer; box-shadow: 0 0 0 1px rgba(10,74,138,.35); }
-  #phone .mg-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: rgba(255,255,255,.75); padding: 8px 12px; cursor: pointer; border-bottom: 1px solid rgba(20,60,110,.1); font-family: 'Galmuri11', sans-serif; color: #12345a; }
-  #phone .mg-row:hover { background: #fff; }
-  #phone .mg-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } #phone .mg-mid b { font-size: 12.5px; font-weight: 900; }
-  #phone .mg-mid span { font-size: 11px; color: #5a6a80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #phone .mg-mid i { font-style: normal; color: #9aa4b4; }
-  #phone .mg-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } #phone .mg-side small { font-size: 9.5px; color: #8a98b0; white-space: nowrap; }
-  #phone .mg-side em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4a3a; color: #fff; font: 900 10.5px/18px 'Galmuri11', sans-serif; text-align: center; }
-  #phone .mg-empty { padding: 30px 16px; text-align: center; color: #5a6a80; font: 700 12px/1.8 'Galmuri11', sans-serif; }
-  #phone .ph-list.mg-chathost { display: flex; }
-  #phone .mg-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #b8d0e8; }
-  #phone .mg-top { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(255,255,255,.55); font: 700 11px 'Galmuri11', sans-serif; color: #4a5a70; }
-  #phone .mg-back { border: 0; background: #fff; color: #0a4a8a; border-radius: 10px; padding: 3px 10px; font: 900 11.5px 'Galmuri11', sans-serif; cursor: pointer; box-shadow: 0 0 0 1px rgba(10,74,138,.4); }
-  #phone .mg-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 9px; }
-  #phone .mg-day { align-self: center; font: 700 10px 'Galmuri11', sans-serif; color: #fff; background: rgba(40,60,90,.35); padding: 2px 10px; border-radius: 10px; }
-  #phone .mg-b { display: flex; gap: 7px; max-width: 86%; font-family: 'Galmuri11', sans-serif; }
-  #phone .mg-b.npc { align-self: flex-start; } #phone .mg-b.npc > div > b { display: block; font-size: 10.5px; color: #2a3a50; margin: 0 0 3px 2px; }
-  #phone .mg-line { display: flex; align-items: flex-end; gap: 5px; }
-  #phone .mg-b p { margin: 0; padding: 7px 10px; border-radius: 4px 14px 14px 14px; background: #fff; color: #1e2430; font-size: 12px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
-  #phone .mg-b small { font-size: 9px; color: #4a5a70; white-space: nowrap; }
-  #phone .mg-b.me { align-self: flex-end; align-items: flex-end; } #phone .mg-b.me p { background: #ffe14a; border-radius: 14px 4px 14px 14px; }
-  #phone .mg-input { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; padding: 7px 10px; background: rgba(255,255,255,.85); }
-  #phone .mg-q { border: 0; border-radius: 14px; padding: 5px 12px; background: #fff7c8; color: #5a4210; font: 800 11.5px 'Galmuri11', sans-serif; cursor: pointer; box-shadow: 0 0 0 1.5px #e8c84a; }
-  #phone .mg-q:hover { background: #ffe14a; }
-  #phone .mg-hint { font: 700 10.5px 'Galmuri11', sans-serif; color: #8a98b0; }
+  #phone .ph-list.mg-host { display: flex; padding: 0; overflow: hidden; }
+  #phone .ig { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; color: #1a1a1f; font-family: 'Galmuri11', sans-serif; }
+  #phone .ig-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #ececf0; background: #fff; }
+  #phone .ig-logo { flex: 1; font: italic 900 15px 'Galmuri11', sans-serif; letter-spacing: .5px; background: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #phone .ig-hname { flex: 1; font-size: 13px; font-weight: 900; }
+  #phone .ig-back { border: 0; background: none; font: 900 20px/1 'Galmuri11', sans-serif; padding: 0 6px 2px 0; cursor: pointer; color: #1a1a1f; }
+  #phone .ig-mute { border: 0; background: none; font-size: 15px; cursor: pointer; padding: 2px 4px; }
+  #phone .ig-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #phone .ig-nav { flex: none; display: flex; border-top: 1px solid #ececf0; background: #fff; }
+  #phone .ig-nav button { flex: 1; border: 0; background: none; padding: 4px 0 3px; cursor: pointer; font-size: 15px; line-height: 1.1; color: #8a8a96; display: flex; flex-direction: column; align-items: center; gap: 1px; filter: grayscale(1); opacity: .7; }
+  #phone .ig-nav button small { font: 800 9.5px 'Galmuri11', sans-serif; }
+  #phone .ig-nav button.on { filter: none; opacity: 1; color: #1a1a1f; }
+  #phone .ig-ring { flex: none; display: inline-flex; padding: 2px; border-radius: 50%; background: #dcdce2; }
+  #phone .ig-ring.on { background: conic-gradient(from 200deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75); }
+  #phone .ig-ring .mg-av { border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+  #phone .ig-stories { display: flex; gap: 10px; overflow-x: auto; padding: 8px 10px; border-bottom: 1px solid #ececf0; scrollbar-width: none; }
+  #phone .ig-story { flex: none; width: 56px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  #phone .ig-story small { max-width: 56px; font: 700 9.5px 'Galmuri11', sans-serif; color: #2a2a30; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #phone .ig-none { font: 700 11px 'Galmuri11', sans-serif; color: #8a8a96; padding: 8px 2px; }
+  #phone .ig-feed { display: flex; flex-direction: column; align-items: center; }
+  #phone .ig-post { width: 100%; max-width: 440px; border-bottom: 1px solid #f0f0f4; padding-bottom: 8px; margin: 0 auto; }
+  #phone .ig-post.newrep { background: linear-gradient(180deg, #fff6fb, #fff 40%); }
+  #phone .ph-sub .ig-post header, #phone .ph-sub .ig-post header button { background: none; box-shadow: none; text-shadow: none; color: inherit; border-radius: 0 !important; font: inherit; }
+  #phone .ig-post header { display: flex; align-items: center; gap: 8px; padding: 7px 10px; }
+  #phone .ig-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-family: inherit; color: inherit; }
+  #phone .ig-who span { min-width: 0; display: flex; flex-direction: column; } #phone .ig-who b { font-size: 12px; font-weight: 900; }
+  #phone .ig-who small, #phone .ig-post header i { font-size: 9.5px; color: #8a8a96; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #phone .ig-tap { cursor: pointer; }
+  #phone .ig-pic { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--g1), var(--g2)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #phone .ig-obj { width: 34%; aspect-ratio: 1; border-radius: 18%; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.25), 0 0 0 3px rgba(255,255,255,.7); }
+  #phone .ig-obj img { image-rendering: pixelated; }
+  #phone .ig-tag { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.45); color: #fff; font: 800 10px 'Galmuri11', sans-serif; padding: 3px 8px; border-radius: 10px; }
+  #phone .ig-place { position: absolute; left: 8px; bottom: 8px; background: rgba(255,255,255,.88); color: #1a5a3a; font: 800 10px 'Galmuri11', sans-serif; padding: 3px 8px; border-radius: 10px; }
+  #phone .ig-acts { display: flex; align-items: center; gap: 4px; padding: 5px 8px 0; }
+  #phone .ig-acts button { border: 0; background: none; font-size: 19px; line-height: 1; cursor: pointer; padding: 2px 4px; color: #1a1a1f; }
+  #phone .ig-like.on { color: #ed2f56; animation: igPop .3s; } @keyframes igPop { 50% { transform: scale(1.35); } }
+  #phone .ig-new { margin-left: auto; font: 800 9.5px 'Galmuri11', sans-serif; font-style: normal; color: #fff; background: #ed2f56; padding: 2px 7px; border-radius: 9px; }
+  #phone .ig-likes { padding: 2px 12px; font-size: 11px; font-weight: 900; }
+  #phone .ig-cap, #phone .ig-cprev { margin: 2px 0; padding: 0 12px; font-size: 11.5px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+  #phone .ig-cap b, #phone .ig-cprev b { font-weight: 900; margin-right: 3px; }
+  #phone .ig-cprev { color: #3a3a44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #phone .ig-more { border: 0; background: none; padding: 2px 12px; font: 700 10.5px 'Galmuri11', sans-serif; color: #8a8a96; cursor: pointer; }
+  #phone .ig-cms { max-width: 440px; margin: 0 auto; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+  #phone .ig-c { display: flex; gap: 8px; align-items: flex-start; }
+  #phone .ig-c > div { min-width: 0; } #phone .ig-c p { margin: 0; font-size: 11.5px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; } #phone .ig-c p b { font-weight: 900; margin-right: 3px; }
+  #phone .ig-c small { font-size: 9.5px; color: #8a8a96; }
+  #phone .ig-re { border: 0; background: none; padding: 0; font: 800 9.5px 'Galmuri11', sans-serif; color: #5a5a66; cursor: pointer; }
+  #phone .ig-reps { margin-left: 36px; display: flex; flex-direction: column; gap: 6px; padding-left: 8px; border-left: 2px solid #f0f0f4; }
+  #phone .ig-c.rep.fresh { animation: igIn .5s ease-out; } @keyframes igIn { from { background: #ffe8f0; transform: translateX(6px); opacity: 0; } to { background: transparent; } }
+  #phone .ig-meav { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ffd84d, #f08a3a); color: #fff; font: 900 12px 'Galmuri11', sans-serif; }
+  #phone .ig-input { flex: none; display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid #ececf0; background: #fafafc; }
+  #phone .ig-inbox { flex: 1; min-width: 0; }
+  #phone .ig-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #phone .ig-chip { flex: none; border: 1px solid #dcdce2; background: #fff; border-radius: 16px; padding: 5px 11px; font: 800 11px 'Galmuri11', sans-serif; color: #1a1a1f; cursor: pointer; white-space: nowrap; }
+  #phone .ig-chip:hover { border-color: #d62976; color: #d62976; }
+  #phone .ig-to { font: 800 10px 'Galmuri11', sans-serif; color: #5a5a66; margin-bottom: 4px; } #phone .ig-cancel { border: 0; background: none; cursor: pointer; color: #8a8a96; }
+  #phone .ig-hint { font: 700 10.5px 'Galmuri11', sans-serif; color: #8a8a96; }
+  #phone .ig-sec { padding: 8px 12px 4px; font: 900 11.5px 'Galmuri11', sans-serif; }
+  #phone .ig-flist { display: flex; flex-direction: column; }
+  #phone .ig-frow { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 6px 12px; cursor: pointer; text-align: left; font-family: inherit; color: inherit; }
+  #phone .ig-frow:hover { background: #f6f6f8; }
+  #phone .ig-frow > span:not(.ig-ring) { flex: 1; min-width: 0; display: flex; flex-direction: column; } #phone .ig-frow b { font-size: 12px; font-weight: 900; }
+  #phone .ig-frow small { font-size: 10px; color: #8a8a96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #phone .ig-frow i { font-style: normal; font-size: 9.5px; color: #8a8a96; white-space: nowrap; }
+  #phone .ig-prof { display: flex; align-items: center; gap: 16px; padding: 12px 16px 6px; }
+  #phone .ig-pnums { flex: 1; display: flex; justify-content: space-around; } #phone .ig-pnums span { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #5a5a66; } #phone .ig-pnums b { font-size: 14px; color: #1a1a1f; }
+  #phone .ig-pbio { padding: 0 16px 8px; display: flex; flex-direction: column; } #phone .ig-pbio b { font-size: 12px; } #phone .ig-pbio small { font-size: 10.5px; color: #5a5a66; }
+  #phone .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-top: 1px solid #ececf0; padding-top: 2px; }
+  #phone .ig-cell { position: relative; aspect-ratio: 1; border: 0; padding: 18%; cursor: pointer; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+  #phone .ig-cell .pxobj { border-radius: 14%; } #phone .ig-cell i { position: absolute; right: 4px; bottom: 3px; font: 800 9px 'Galmuri11', sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  #phone .ig-empty { padding: 26px 16px; text-align: center; color: #8a8a96; font: 700 11.5px/1.8 'Galmuri11', sans-serif; grid-column: 1 / -1; } #phone .ig-empty.sm { padding: 10px; }
   @media (max-width: 560px), (max-height: 480px) { #msgpop { top: calc(70px + env(safe-area-inset-top)); } #msgpop .mp-card { width: min(280px, 82vw); padding: 8px 10px; } }
   @media (prefers-reduced-motion: reduce) { #msgpop.on { animation: none; transform: none; opacity: 1; } }`;
   document.head.appendChild(st);

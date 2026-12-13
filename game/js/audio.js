@@ -335,6 +335,8 @@ const AudioSys = (() => {
     fail: () => { const t = ctx.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(f, t + i * 0.08, 0.16, 'sawtooth', 0.08, sfxBus)); },
     coin: () => { const t = ctx.currentTime; tone(988, t, 0.06, 'square', 0.1, sfxBus); tone(1319, t + 0.06, 0.18, 'square', 0.1, sfxBus); },
     door: () => { const t = ctx.currentTime; noise(t, 0.3, 0.18, 400, sfxBus); tone(180, t, 0.25, 'triangle', 0.2, sfxBus); },
+    // 자로 손바닥 치는 소리 「탁!」
+    slap: () => { const t = ctx.currentTime; noise(t, 0.035, 0.5, 2500, sfxBus); tone(900, t, 0.03, 'square', 0.06, sfxBus); },
     hit: () => { const t = ctx.currentTime; noise(t, 0.15, 0.4, 200, sfxBus); tone(110, t, 0.2, 'sawtooth', 0.15, sfxBus); },
     dice: () => { const t = ctx.currentTime; for (let i = 0; i < 5; i++) noise(t + i * 0.05, 0.03, 0.15, 3000, sfxBus); },
     level: () => { const t = ctx.currentTime; [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, t + i * 0.06, 0.2, 'triangle', 0.15, sfxBus)); },
