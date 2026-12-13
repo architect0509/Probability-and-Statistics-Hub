@@ -8,6 +8,8 @@
   'use strict';
   function build() {
     const lb = document.querySelector('#hud .locbox'); if (!lb || lb.classList.contains('hx')) return !!lb;
+    // 시계 칸은 엔진이 게임 시작 뒤에야 만든다 → 없으면 여기서 미리 만들어 둔다 (엔진은 같은 id를 찾아 쓴다)
+    if (!document.getElementById('hud-clock')) { const te = document.getElementById('hud-time'); if (te) { const ck = document.createElement('span'); ck.id = 'hud-clock'; te.after(ck); } }
     const clock = document.getElementById('hud-clock'), loc = document.getElementById('loc-name'), hp = lb.querySelector('.hpbar'), tm = document.getElementById('hud-time');
     if (!clock || !loc || !hp) return false;
     const head = document.createElement('div'); head.className = 'hx-head';
@@ -32,7 +34,7 @@
     window.hudClockText = () => (clock.textContent || '').trim() + ' ' + (loc.textContent || '').trim();
     return true;
   }
-  if (!build()) { const t = setInterval(() => { if (build()) clearInterval(t); }, 300); setTimeout(() => clearInterval(t), 30000); }
+  build(); setInterval(() => { try { build(); if (!document.getElementById('hudfx-css')) document.head.appendChild(st); } catch (e) {} }, 1000); // 언제든 새 모양 유지 (시작 화면에 오래 머물러도)
 
   const st = document.createElement('style'); st.id = 'hudfx-css';
   const L = 'html body #hud .locbox.hx';

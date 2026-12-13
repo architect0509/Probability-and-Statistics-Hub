@@ -23,7 +23,7 @@
     el.style.display = ''; el.classList.toggle('collapsed', !open);
     el.classList.toggle('cc-keep', !!(q && q.star) || !!force);
     const hb = el.querySelector('.cc-hide'); if (hb) hb.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (!el._kept) { CALC.expr = ''; } el._kept = false; el._show();
+    if (!el._kept && typeof calcResetFor === 'function') calcResetFor(q); el._kept = false; el._show();
     const b = document.querySelector('#dlg-help .calc-open-btn'); if (b) b.remove();
     if (typeof fitDlg === 'function') fitDlg();
   }

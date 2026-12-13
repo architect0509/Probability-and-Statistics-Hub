@@ -1523,7 +1523,7 @@ function musicTick(dt) {
   if (window.BATTLE_BGM) { if (_musT >= 250) { _musT = 0; AudioSys.play('battle'); } return; } // 승부 중
   if (!dlgOpen && !cutOpen) window.EV_DLG = false;
   const talking = dlgOpen && !window.EV_DLG && curTurn && (curTurn.who || curTurn.isQuiz) && MAP && MAP.music !== 'boss' && !window.BIAS_BGM;
-  if (talking) { _talkUntil = Date.now() + 1500; if (_musT >= 250) { _musT = 0; AudioSys.play('talk'); } return; }
+  if (talking) { _talkUntil = 0; } // 대화 중에도 장소 배경음악을 그대로 (전용 대화 음악 없음)
   if (Date.now() < _talkUntil) return;
   if (_musT < 1000) return; _musT = 0;
 if (!MAP || titleMode || cutOpen || MAP.music === 'boss') return; if (window.BIAS_BGM) { if (dlgOpen || cutOpen || Date.now() < (window.BIAS_HOLD || 0)) return; window.BIAS_BGM = false; } AudioSys.play(mapBgm(), isNightMusic()); }

@@ -319,7 +319,9 @@
     for (let i = 0; i < n; i++) {
       const who = others[hash(post.at + '_' + i) % others.length]; if (post.cm.some(c => c.who === who)) continue;
       const pool = (VOICE[who] && hash(who + post.at) % 2 === 0) ? VOICE[who] : (COMMENTS[post.kind] || COMMENTS.chat);
-      post.cm.push({ who, text: pick(pool, post.at + who + i), hm: post.hm, day: post.day, rep: [] });
+      const text = pick(pool, post.at + who + i);
+      if (i === 0 || post._old) post.cm.push({ who, text, hm: post.hm, day: post.day, rep: [] });
+      else { const m = M(); m.pend = m.pend || []; m.pend.push({ id: from, at: post.at, ci: -1, who, text, due: Date.now() + 20000 + i * (40000 + Math.random() * 160000) }); } // 다른 친구들 댓글은 시간 차를 두고
     }
     post.likes = 3 + hash(from + post.at) % (post.kind === 'life' ? 90 : 38);
   }
@@ -463,11 +465,14 @@
       const k = +b.dataset.k, ch = CHIPS[k] || ['👍', 'pos']; try { AudioSys.sfx('tap'); } catch (e) {}
       if (target !== null && p.cm[target]) {
         const target0 = target, c = p.cm[target], who = c.who; c.rep = c.rep || []; c.rep.push({ who: 'me', text: '@' + nm(who) + ' ' + ch[0], ...stamp() }); target = null; openPost(id, i);
-        schedule(id, i, target0, who, '@' + PN() + ' ' + pick(FRIEND_BACK, p.at + who + k));
+        schedule(id, i, target0, who, '@' + PN() + ' ' + ((window.MSG_REPLY && MSG_REPLY(who, ch[0], true)) || pick(FRIEND_BACK, p.at + who + k)));
         if (S.aff && NPCS[who]) S.aff[who] = (S.aff[who] !== undefined ? S.aff[who] : (NPCS[who].aff || 0)) + 1;
       } else {
         const c = { who: 'me', text: ch[0], ...stamp(), rep: [] }; p.cm.push(c); openPost(id, i);
-        schedule(id, i, p.cm.length - 1, id, '@' + PN() + ' ' + (VOICE[id] && Math.random() < .4 ? pick(VOICE[id], p.at + k) : pick(BACKT[ch[1]] || BACKT.pos, p.at + id + ch[0])));
+        const own = window.MSG_REPLY && MSG_REPLY(id, ch[0], false);
+        schedule(id, i, p.cm.length - 1, id, '@' + PN() + ' ' + (own || (VOICE[id] && Math.random() < .4 ? pick(VOICE[id], p.at + k) : pick(BACKT[ch[1]] || BACKT.pos, p.at + id + ch[0]))));
+        // 가끔 다른 친구도 내 댓글에 한마디 거든다 (더 늦게)
+        if (window.MSG_CHIME && Math.random() < .35) { const pool = p.cm.filter(q => q.who !== 'me' && q.who !== id).map(q => q.who); const others = pool.length ? pool : contacts().filter(q => q !== id); if (others.length) { const o = others[Math.floor(Math.random() * others.length)]; schedule(id, i, p.cm.length - 1, o, '@' + PN() + ' ' + MSG_CHIME(o, ch[1])); const m2 = M(); const last = m2.pend[m2.pend.length - 1]; if (last && !last.day) last.due += 30000 + Math.random() * 120000; } }
         if (S.aff) S.aff[id] = (S.aff[id] !== undefined ? S.aff[id] : (NPCS[id].aff || 0)) + (ch[1] === 'pos' ? 1 : 0);
       }
       try { save(); } catch (e) {}
@@ -496,11 +501,18 @@
     const m = S.msgr, now = Date.now(), keep = [];
     for (const x of m.pend) {
       const ready = x.day ? (clk().n >= x.day && clk().hh >= 7 && now >= x.due) : now >= x.due;
-      const p = m.th[x.id] && m.th[x.id][x.i], c = p && p.cm && p.cm[x.ci];
+      let pi = x.i; if (x.at != null) { pi = (m.th[x.id] || []).findIndex(q => q.at === x.at); if (pi < 0) continue; }
+      if (x.ci === -1) { // 게시물에 새 댓글 (다른 친구가 늦게 단 댓글)
+        if (!ready) { keep.push(x); continue; }
+        const pp = m.th[x.id][pi]; pp.cm = pp.cm || []; if (!pp.cm.some(q => q.who === x.who)) pp.cm.push({ who: x.who, text: x.text, ...stamp(), rep: [] });
+        if (viewing(x.id, pi)) setTimeout(() => { try { openPost(x.id, pi, true); } catch (e) {} }, 0);
+        continue;
+      }
+      const p = m.th[x.id] && m.th[x.id][pi], c = p && p.cm && p.cm[x.ci];
       if (!c) continue;
       if (!ready) { keep.push(x); continue; }
       c.rep = c.rep || []; c.rep.push({ who: x.who, text: x.text, ...stamp(), fresh: true });
-      notifyRe(x.id, x.i, x.who);
+      notifyRe(x.id, pi, x.who);
     }
     m.pend = keep; try { save(); } catch (e) {}
   }

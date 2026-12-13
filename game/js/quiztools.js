@@ -55,7 +55,9 @@ function isNumAns(q) {
   const a = String(q.a).trim().replace(/^(약|≈)\s*/, '');
   return /^[−\-+]?\d[\d,]*(\.\d+)?\s*[%a-zA-Z가-힣²]{0,4}$/.test(a) || [q.a].concat(q.w || []).every(x => /^(약\s*|≈\s*)?[−\-+]?\d/.test(String(x).trim()));
 }
-const CALC = { expr: '', ans: 0, last: null };
+const CALC = { expr: '', ans: 0, last: null, _key: null };
+// 계산기 입력은 「다른 문제」가 나올 때만 비운다 (자세한 풀이 · 공식 힌트를 눌러 대화창이 다시 그려져도 그대로)
+function calcResetFor(q) { const k = q ? String(q.id || q.q || '') : ''; if (CALC._key !== k) { CALC.expr = ''; CALC._key = k; } }
 function calcEval(src) {
   const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
   let i = 0;
@@ -176,7 +178,7 @@ function quizToolsSync(turn) {
   const el = numQ ? calcMount() : document.getElementById('dlg-calc');
   d.classList.toggle('with-calc', numQ);
   d.classList.toggle('calc-open', numQ && want);
-  if (el) { el.style.display = numQ ? '' : 'none'; el.classList.toggle('collapsed', !want); const hb = el.querySelector('.cc-hide'); if (hb) hb.setAttribute('aria-expanded', want ? 'true' : 'false'); if (numQ) { CALC.expr = ''; el._show(); } }
+  if (el) { el.style.display = numQ ? '' : 'none'; el.classList.toggle('collapsed', !want); const hb = el.querySelector('.cc-hide'); if (hb) hb.setAttribute('aria-expanded', want ? 'true' : 'false'); if (numQ) { calcResetFor(q); el._show(); } }
   // 도구 줄 버튼
   const help = document.getElementById('dlg-help'); if (!help) return;
   if (q && q.concept && !help.querySelector('.cex')) { const b = document.createElement('button'); b.className = 'tool cex'; b.innerHTML = toolBtnHTML('ex', '개념 예제', '문제 · 풀이'); b.onclick = () => openConceptSheet(q.concept); help.insertBefore(b, help.firstChild); }

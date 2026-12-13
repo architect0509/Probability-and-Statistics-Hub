@@ -263,13 +263,13 @@ const AudioSys = (() => {
     return buf;
   }
   // ---------------- 녹음된 곡 파일 ----------------
-  // minstrel: 마을(낮·밤)·건물 안·타이틀·숲·엔딩 / puppet: 대화 · 컷씬 / foreboding: 동굴·지하수로·미궁·던전·보스·감옥·유령 저택
+  // minstrel: 마을(낮·밤)·건물 안·타이틀·숲·엔딩 / (대화 · 컷씬은 따로 곡을 바꾸지 않고 배경음악 그대로) / foreboding: 동굴·지하수로·미궁·던전·보스·감옥·유령 저택
   // night: 밤의 바깥(중앙 성 · 동서남북) / frosylva: 동 · 서 · 남 숲(낮) / throne: 편향단 · 전투  — PeriTune (peritune.com)
-  const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', puppet: 'assets/bgm/puppet.mp3', foreboding: 'assets/bgm/foreboding.mp3',
+  const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', foreboding: 'assets/bgm/foreboding.mp3',
     night: 'assets/bgm/night.mp3', frosylva: 'assets/bgm/frosylva.mp3', throne: 'assets/bgm/black_throne.mp3' };
   const PLACE_TRACKS = new Set(['minstrel', 'night', 'frosylva']); // 장소 음악: 다시 들어와도 이어서
   const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm', 'forest', 'ending']);
-  const FILE_ALIAS = { talk: 'puppet', cinema: 'puppet', cave: 'foreboding', dungeon: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding', night_out: 'night', frosylva: 'frosylva', bias: 'throne', battle: 'throne', boss: 'throne' };
+  const FILE_ALIAS = { cave: 'foreboding', dungeon: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding', night_out: 'night', frosylva: 'frosylva', bias: 'throne', battle: 'throne', boss: 'throne' };
   const THEME_GAIN = 0.42; // 녹음 곡은 효과음보다 한발 뒤로
   const els = {}; let fades = {}, retryOn = false;
   const themeTarget = () => (vol.on ? vol.music * THEME_GAIN : 0);
@@ -314,6 +314,7 @@ const AudioSys = (() => {
   let themeEl = null; // (호환용)
   // restart: 이미 그 곡이 나오고 있어도 처음부터 (컷씬 시작 때)
   function play(name, night, restart) {
+    if (name === 'talk' || name === 'cinema') return; // 대화 · 컷씬: 흐르던 배경음악을 그대로
     name = ALIAS[name] || name;
     const fk = fileOf(name);
     if (fk) {
