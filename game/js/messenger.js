@@ -336,7 +336,16 @@
     const list = sub.querySelector('.ph-list'); list.classList.add('mg-host'); list.classList.remove('mg-chathost'); return list;
   }
   function cleanupHost() { const l = document.querySelector('#phone .ph-list'); if (l) l.classList.remove('mg-host', 'mg-chathost'); }
-  const when = p => p.day !== undefined ? `${p.day}일째 ${p.hm || ''}` : '';
+  // 게시물 · 댓글 시각: 3일 이내는 「방금 · N분 전 · N시간 전 · N일 전」, 그보다 오래되면 「N일째 HH:MM」 (게임 속 시계 기준 · 하루는 06:00에 시작)
+  const absMin = (day, hm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); const t = m ? (+m[1] * 60 + +m[2] - 360 + 1440) % 1440 : 0; return (day - 1) * 1440 + t; };
+  const when = p => {
+    if (p.day === undefined) return '';
+    try {
+      const c = clk(), d = absMin(c.ord, c.hm) - absMin(+p.day, p.hm);
+      if (d >= 0 && d < 3 * 1440) return d < 1 ? '방금' : d < 60 ? `${d}분 전` : d < 1440 ? `${Math.floor(d / 60)}시간 전` : `${Math.floor(d / 1440)}일 전`;
+    } catch (e) {}
+    return `${p.day}일째 ${p.hm || ''}`;
+  };
   const ring = (id, size, on) => `<span class="ig-ring ${on ? 'on' : ''}">${avatar(id, size)}</span>`;
   function shell(tab, inner, head) {
     return `<div class="ig"><div class="ig-head">${head || '<b class="ig-logo">Belstagram</b>'}<button type="button" class="ig-mute" title="알림">${S.msgrMute ? '🔕' : '🔔'}</button></div><div class="ig-scroll">${inner}</div>
@@ -431,10 +440,14 @@
     p.cm.forEach(c => (c.rep || []).forEach(r => { delete r.fresh; }));
     const kind = p.kind || 'chat', mine = p.cm.some(c => c.who === 'me');
     let input;
-    const sample = (arr, seed) => { const a = arr.map((x, k) => [hash(k * 7919 + '#' + seed + '#' + k), x]).sort((u, v) => u[0] - v[0]).map(x => x[1]); return a.slice(0, 4); };
+    // 🔄 다른 댓글: 섞인 순서에서 4개씩 넘겨 본다 (누를 때마다 다른 4개, 한 바퀴 돌면 다시 섞음)
+    const mix = h => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
+    const sample = (arr, seed, shuf) => { const n = arr.length; if (!n) return []; const per = Math.min(4, n), pages = Math.max(1, Math.ceil(n / per)), round = Math.floor((shuf || 0) / pages), pg = (shuf || 0) % pages;
+      const a = arr.map((x, k) => [mix(hash(seed + '#' + round + '#' + k) ^ Math.imul(k + 1, 0x9e3779b1)), x]).sort((u, v) => u[0] - v[0]).map(x => x[1]);
+      const out = a.slice(pg * per, pg * per + per); for (let k = 0; out.length < per; k++) out.push(a[k]); return out; };
     const chipsHTML = list => `<div class="ig-chips">${list.map((t, k) => `<button type="button" class="ig-chip" data-k="${k}">${esc(t[0])}</button>`).join('')}<button type="button" class="ig-chip ig-more-chip" title="다른 댓글">🔄</button></div>`;
-    if (target !== null && p.cm[target]) { CHIPS = sample(TO_FRIEND, p.at + 'f' + (p.shuf || 0)); input = `<div class="ig-to">@${esc(nm(p.cm[target].who))}님에게 답글 <button type="button" class="ig-cancel">✕</button></div>${chipsHTML(CHIPS)}`; }
-    else if (!mine) { CHIPS = sample(MY[kind] || MY.chat, p.at + (p.shuf || 0)); input = chipsHTML(CHIPS); }
+    if (target !== null && p.cm[target]) { CHIPS = sample(TO_FRIEND, p.at + 'f', p.shuf); input = `<div class="ig-to">@${esc(nm(p.cm[target].who))}님에게 답글 <button type="button" class="ig-cancel">✕</button></div>${chipsHTML(CHIPS)}`; }
+    else if (!mine) { CHIPS = sample(MY[kind] || MY.chat, String(p.at), p.shuf); input = chipsHTML(CHIPS); }
     else input = `<div class="ig-hint">${p.cm.some(c => c.who === 'me' && !(c.rep || []).length) ? (typingNow(id, i) ? '✍ ' + esc(nm(id)) + '님이 답글을 쓰는 중…' : '💬 댓글을 남겼어요 · ' + esc(nm(id)) + '님이 보면 답글을 달아 줄 거예요') : '댓글을 남겼어요 · 친구 댓글엔 「답글 달기」로 대화할 수 있어요'}</div>`;
     list.innerHTML = shell('home', `${postCard(id, i, p, true)}<div class="ig-cms">${cmHTML || '<div class="ig-empty sm">아직 댓글이 없어요.</div>'}</div>`,
       `<button type="button" class="ig-back">‹</button><b class="ig-hname">게시물</b>`) ;

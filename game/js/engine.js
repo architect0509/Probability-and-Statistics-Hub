@@ -1118,7 +1118,7 @@ function loadMap(id) {
   for (let y = 0; y < MAP.h; y++) for (let x = 0; x < MAP.w; x++) { const c = MAP.g[y][x]; if (ANIMCH.has(c)) MAP.anim.push([x, y, c]); if ('Lq!yzO'.includes(c)) MAP.lights.push([x, y, c]); }
   if (MAP.decor) MAP.decor.forEach(d => { if (d.kind === 'fountain') MAP.lights.push([d.x + 1, d.y + 1, 'F']); });
   spawnActors();
-  AudioSys.play(MAP.music, isNightMusic());
+  AudioSys.play(mapBgm(), isNightMusic());
   $('#loc-name').textContent = MAP.name;
 }
 function walkable(x, y, ignoreActors) {
@@ -1162,7 +1162,11 @@ function warpTo(mapId, x, y, dir) {
     loadMap(mapId);
     if (x == null) { const p = arrivalFor(mapId, prev); x = p[0]; y = p[1]; dir = p[2]; }
     PLAYER.x = x; PLAYER.y = y; PLAYER.px = x * TS; PLAYER.py = y * TS; PLAYER.dir = dir != null ? dir : PLAYER.dir; PLAYER.moving = 0;
-    const tz = targetZoom(); cam.zoom = tz * (prev && MAPS[prev] && MAPS[prev].theme === 'town' && MAP.theme !== 'town' ? 1.45 : prev && MAP.theme === 'town' ? 0.7 : 1.2); cam.target = tz;
+    const tz = targetZoom(), OUT = th => th === 'town' || th === 'forest', wasIn = prev && MAPS[prev] && !OUT(MAPS[prev].theme);
+    // 밖으로 나오면: 캐릭터를 바짝 당겨 본 상태에서 천천히 줌아웃
+    if (wasIn && OUT(MAP.theme)) { cam.zoom = tz * 2.4; window._zoomSlowUntil = performance.now() + 2200; }
+    else cam.zoom = tz * (prev && MAPS[prev] && MAPS[prev].theme === 'town' && MAP.theme !== 'town' ? 1.45 : prev && MAP.theme === 'town' ? 0.7 : 1.2);
+    cam.target = tz;
     snapCam();
     ov.classList.remove('on');
     banner(MAP.name);
@@ -1352,7 +1356,7 @@ function update(dt) {
   if (!titleMode && !(typeof CINE !== 'undefined' && CINE.on)) { const want = dlgOpen ? DLG_ZOOM : 1; if (want !== _dlgZ) { _dlgZ = want; cam.target = targetZoom() * want; } }
   // 카메라
   const CS = (typeof CAM_SPEED !== 'undefined' && CAM_SPEED) || { pan: 120, zoom: 220 };
-  cam.zoom += (cam.target - cam.zoom) * Math.min(1, dt / CS.zoom);
+  cam.zoom += (cam.target - cam.zoom) * Math.min(1, dt / (window._zoomSlowUntil > performance.now() ? CS.zoom * 3.2 : CS.zoom));
   const g = camGoal();
   cam.x += (g[0] - cam.x) * Math.min(1, dt / CS.pan); cam.y += (g[1] - cam.y) * Math.min(1, dt / CS.pan);
   shakeAmt *= 0.88;
@@ -1506,6 +1510,9 @@ function bindJoystick() {
   home();
 }
 
+// 장소 음악: 밤의 바깥과 중앙 마을 건물 안은 Night, 동 · 서 · 남 숲(낮)은 Frosylva, 나머지는 지도에 적힌 곡
+const OUT_MAPS = new Set(['town', 'forest', 'bambooW', 'mistS', 'gateN']), FOREST_MAPS = new Set(['forest', 'bambooW', 'mistS']);
+function mapBgm() { if (!MAP) return 'town'; if (isNightMusic() && (OUT_MAPS.has(MAP.id) || (MAP.theme === 'interior' && MAP.id !== 'castle' && MAP.music !== 'haunt'))) return 'night_out'; /* 밤: 바깥 + 중앙 마을 건물 안(왕성 알현실 · 유령 저택 제외) */ if (FOREST_MAPS.has(MAP.id)) return 'frosylva'; return MAP.music; }
 function isNightMusic() { const p = dayPhase(); return p >= .6 && p < .93; }
 let _musT = 0;
 let _talkUntil = 0;
@@ -1513,12 +1520,13 @@ function musicTick(dt) {
   _musT += dt;
   // 대화창이 열리면 대화 음악(Puppet). 닫힌 뒤 잠깐 기다렸다가 장소 음악으로 (짧은 대화마다 곡이 출렁이지 않게)
   // 돌발 이벤트로 열린 대화는 장소 음악을 그대로 둔다 (특별 이벤트인 편향단 습격만 전용 음악)
+  if (window.BATTLE_BGM) { if (_musT >= 250) { _musT = 0; AudioSys.play('battle'); } return; } // 승부 중
   if (!dlgOpen && !cutOpen) window.EV_DLG = false;
   const talking = dlgOpen && !window.EV_DLG && curTurn && (curTurn.who || curTurn.isQuiz) && MAP && MAP.music !== 'boss' && !window.BIAS_BGM;
   if (talking) { _talkUntil = Date.now() + 1500; if (_musT >= 250) { _musT = 0; AudioSys.play('talk'); } return; }
   if (Date.now() < _talkUntil) return;
   if (_musT < 1000) return; _musT = 0;
-if (!MAP || titleMode || cutOpen || MAP.music === 'boss') return; if (window.BIAS_BGM) { if (dlgOpen || cutOpen || Date.now() < (window.BIAS_HOLD || 0)) return; window.BIAS_BGM = false; } AudioSys.play(MAP.music, isNightMusic()); }
+if (!MAP || titleMode || cutOpen || MAP.music === 'boss') return; if (window.BIAS_BGM) { if (dlgOpen || cutOpen || Date.now() < (window.BIAS_HOLD || 0)) return; window.BIAS_BGM = false; } AudioSys.play(mapBgm(), isNightMusic()); }
 // ---- 게임 속 시계 · 달력 ----
 // 하루(DAY초) = 24시간. 아침 6시에 하루가 시작한다고 보고, 첫날은 벨레스타력 3월 1일 월요일.
 const GAME_MONTH_DAYS = 30;

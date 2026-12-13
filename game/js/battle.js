@@ -34,7 +34,7 @@
 
   function battle(o, done) {
     if (BT.on) return; BT.on = true;
-    window._evtLock = Date.now() + 864e5; try { dlgOpen = true; } catch (e) {} // 승부 중에는 걷기 · 돌발 이벤트 · 다른 대화가 끼어들지 않게
+    window._evtLock = Date.now() + 864e5; try { dlgOpen = true; } catch (e) {} window.BATTLE_BGM = true; try { AudioSys.play('battle', false, true); } catch (e) {} // 승부 중에는 걷기 · 돌발 이벤트 · 다른 대화가 끼어들지 않게
     const who = o.who && NPCS[o.who] ? o.who : null;
     const name = who ? NPCS[who].n : (o.title || '야생 슬라임');
     const me = (S && S.name) || '모험가';
@@ -143,7 +143,7 @@
       close(); done(win);
     }
     function close() {
-      BT.on = false; clearInterval(rbI); window._evtLock = 0; try { if (!document.querySelector('#dlg.open')) dlgOpen = false; } catch (e) {} document.removeEventListener('keydown', key, true); ov.remove();
+      BT.on = false; clearInterval(rbI); window._evtLock = 0; window.BATTLE_BGM = false; try { if (!document.querySelector('#dlg.open')) dlgOpen = false; } catch (e) {} document.removeEventListener('keydown', key, true); ov.remove();
     }
     function key(e) {
       if (!BT.on) return;

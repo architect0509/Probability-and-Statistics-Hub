@@ -92,7 +92,7 @@ const AudioSys = (() => {
     master = c.createGain(); master.gain.value = vol.on ? 1 : 0; master.connect(c.destination);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3.5; comp.attack.value = 0.006; comp.release.value = 0.25;
     musicBus = c.createGain(); musicBus.gain.value = vol.music * MUSIC_GAIN; musicBus.connect(comp); comp.connect(master);
-    sfxBus = c.createGain(); sfxBus.gain.value = vol.sfx * 0.35; sfxBus.connect(master);
+    sfxBus = c.createGain(); sfxBus.gain.value = vol.sfx * 0.6; sfxBus.connect(master);
     dry = c.createGain(); dry.gain.value = 1; dry.connect(musicBus);
     const verb = c.createConvolver(); verb.buffer = impulse(c, 3.4, 2.8);
     verbIn = c.createGain(); verbIn.gain.value = 1;
@@ -247,7 +247,7 @@ const AudioSys = (() => {
   async function renderFoot(kinds, n, gap) {
     const live = { ctx, master, musicBus, sfxBus, delay, delayFb, dry, verbIn, noiseBuf, cur, step, nextT };
     const sec = kinds.length * (n * gap + 0.6) + 0.5, off = new OfflineAudioContext(2, Math.floor(44100 * sec), 44100);
-    noiseBuf = null; makeGraph(off); sfxBus.gain.value = 0.35;
+    noiseBuf = null; makeGraph(off); sfxBus.gain.value = 0.6;
     let t = 0.2; kinds.forEach(k => { for (let i = 0; i < n; i++) { foot(k, t); t += gap; } t += 0.6; });
     const buf = await off.startRendering();
     ({ ctx, master, musicBus, sfxBus, delay, delayFb, dry, verbIn, noiseBuf, cur, step, nextT } = live);
@@ -264,10 +264,13 @@ const AudioSys = (() => {
   }
   // ---------------- 녹음된 곡 파일 ----------------
   // minstrel: 마을(낮·밤)·건물 안·타이틀·숲·엔딩 / puppet: 대화 · 컷씬 / foreboding: 동굴·지하수로·미궁·던전·보스·감옥·유령 저택
-  const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', puppet: 'assets/bgm/puppet.mp3', foreboding: 'assets/bgm/foreboding.mp3' };
+  // night: 밤의 바깥(중앙 성 · 동서남북) / frosylva: 동 · 서 · 남 숲(낮) / throne: 편향단 · 전투  — PeriTune (peritune.com)
+  const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', puppet: 'assets/bgm/puppet.mp3', foreboding: 'assets/bgm/foreboding.mp3',
+    night: 'assets/bgm/night.mp3', frosylva: 'assets/bgm/frosylva.mp3', throne: 'assets/bgm/black_throne.mp3' };
+  const PLACE_TRACKS = new Set(['minstrel', 'night', 'frosylva']); // 장소 음악: 다시 들어와도 이어서
   const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm', 'forest', 'ending']);
-  const FILE_ALIAS = { talk: 'puppet', cinema: 'puppet', cave: 'foreboding', dungeon: 'foreboding', boss: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding' };
-  const THEME_GAIN = 0.55;
+  const FILE_ALIAS = { talk: 'puppet', cinema: 'puppet', cave: 'foreboding', dungeon: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding', night_out: 'night', frosylva: 'frosylva', bias: 'throne', battle: 'throne', boss: 'throne' };
+  const THEME_GAIN = 0.42; // 녹음 곡은 효과음보다 한발 뒤로
   const els = {}; let fades = {}, retryOn = false;
   const themeTarget = () => (vol.on ? vol.music * THEME_GAIN : 0);
   const fileOf = name => FILE_ALIAS[name] || (THEME_MAPS.has(name) ? 'minstrel' : null);
@@ -318,7 +321,7 @@ const AudioSys = (() => {
       if (cur === fk) { if (restart && els[fk] && els[fk].paused) fileStart(fk); return; }
       if (restart && !els[fk]) { /* 새로 만들면 처음부터 */ }
       // 장소 음악(minstrel)이 아닌 곡 = 대화 · 컷씬 · 던전 · 이벤트 음악은 들어올 때마다 처음부터
-      if (fk !== 'minstrel' && els[fk]) { try { els[fk].currentTime = 0; } catch (e) {} }
+      if (!PLACE_TRACKS.has(fk) && els[fk]) { try { els[fk].currentTime = 0; } catch (e) {} }
       resume();
       if (ctx) { const g = musicBus.gain, now = ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.25); }
       Object.keys(FILE_TRACKS).forEach(k => { if (k !== fk) fileStop(k); });
@@ -339,15 +342,15 @@ const AudioSys = (() => {
     step: () => foot('stone'),
     step_grass: () => foot('grass'), step_stone: () => foot('stone'), step_wood: () => foot('wood'), step_dirt: () => foot('dirt'),
     step_carpet: () => foot('carpet'), step_water: () => foot('water'), step_cave: () => foot('cave'),
-    blip: () => tone(520 + Math.random() * 120, ctx.currentTime, 0.04, 'square', 0.05, sfxBus),
+    blip: () => tone(520 + Math.random() * 120, ctx.currentTime, 0.04, 'square', 0.1, sfxBus),
     // 벨폰: 유리알 같은 톡 · 앱 열기 차임 · 뒤로 가기 · 폰 열기/닫기
     // 메신저 「뾰롱」: 위로 튀어 오르는 두 방울
-    msg: () => { const t = ctx.currentTime; tone(988, t, 0.05, 'sine', 0.07, sfxBus); tone(1480, t + 0.055, 0.07, 'sine', 0.07, sfxBus); tone(1976, t + 0.11, 0.11, 'triangle', 0.04, sfxBus); },
-    tap: () => { const t = ctx.currentTime; tone(1320, t, 0.035, 'sine', 0.06, sfxBus); tone(1980, t + 0.012, 0.03, 'sine', 0.025, sfxBus); },
-    app: () => { const t = ctx.currentTime; [784, 1046, 1568].forEach((f, i) => tone(f, t + i * 0.045, 0.09, 'sine', 0.05, sfxBus)); tone(2093, t + 0.13, 0.12, 'triangle', 0.02, sfxBus); },
-    back: () => { const t = ctx.currentTime; tone(1046, t, 0.05, 'sine', 0.05, sfxBus); tone(698, t + 0.045, 0.07, 'sine', 0.045, sfxBus); },
-    phone_on: () => { const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.05, 0.12, 'triangle', 0.04, sfxBus)); },
-    phone_off: () => { const t = ctx.currentTime; [880, 659, 523].forEach((f, i) => tone(f, t + i * 0.05, 0.08, 'triangle', 0.035, sfxBus)); },
+    msg: () => { const t = ctx.currentTime; tone(988, t, 0.05, 'sine', 0.21, sfxBus); tone(1480, t + 0.055, 0.07, 'sine', 0.21, sfxBus); tone(1976, t + 0.11, 0.11, 'triangle', 0.12, sfxBus); },
+    tap: () => { const t = ctx.currentTime; tone(1320, t, 0.035, 'sine', 0.18, sfxBus); tone(1980, t + 0.012, 0.03, 'sine', 0.075, sfxBus); },
+    app: () => { const t = ctx.currentTime; [784, 1046, 1568].forEach((f, i) => tone(f, t + i * 0.045, 0.09, 'sine', 0.15, sfxBus)); tone(2093, t + 0.13, 0.12, 'triangle', 0.06, sfxBus); },
+    back: () => { const t = ctx.currentTime; tone(1046, t, 0.05, 'sine', 0.15, sfxBus); tone(698, t + 0.045, 0.07, 'sine', 0.135, sfxBus); },
+    phone_on: () => { const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.05, 0.12, 'triangle', 0.12, sfxBus)); },
+    phone_off: () => { const t = ctx.currentTime; [880, 659, 523].forEach((f, i) => tone(f, t + i * 0.05, 0.08, 'triangle', 0.105, sfxBus)); },
     select: () => { const t = ctx.currentTime; tone(660, t, 0.06, 'square', 0.12, sfxBus); tone(990, t + 0.05, 0.08, 'square', 0.1, sfxBus); },
     open: () => { const t = ctx.currentTime; tone(440, t, 0.08, 'triangle', 0.2, sfxBus); tone(660, t + 0.06, 0.1, 'triangle', 0.2, sfxBus); },
     close: () => tone(330, ctx.currentTime, 0.08, 'triangle', 0.15, sfxBus),
@@ -397,6 +400,6 @@ const AudioSys = (() => {
   function save() { try { localStorage.setItem('belesta_audio', JSON.stringify(vol)); } catch (e) {} }
   function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; Object.keys(els).forEach(k => { clearInterval(fades[k]); els[k].volume = cur === k ? themeTarget() : 0; }); save(); }
   function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (els[cur]) { clearInterval(fades[cur]); els[cur].volume = themeTarget(); } save(); }
-  function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.35; save(); }
+  function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.6; save(); }
   return { play, sfx, resume, vol, setOn, setMusic, setSfx, eerie, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
 })();
