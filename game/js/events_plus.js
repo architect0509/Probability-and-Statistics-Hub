@@ -219,7 +219,8 @@
   // ======================================================================
   // 🐾 새 수인 인물들 (지도에 상주하지 않고 돌발 이벤트로만 나타난다)
   // ======================================================================
-  const BEAST_BASE = { chibi: true, skin: '#fde4d2', type: 'tunic', cloth2: '#1c1c26' };
+  // 수인도 기존 인물과 같은 그림체(주인공 그림 바탕 · buildHeroArt)로 그린다 — 예전엔 거친 chibi 도트로 따로 그려 어색했다
+  const BEAST_BASE = { skin: '#fde4d2', type: 'tunic', cloth2: '#1c1c26' };
   const BEASTS = {
     bf_tora: { n: '토라', title: '호랑이 수인 · 짐꾼', bg: '#ffe2b8', look: { gender: 'm', beast: 'cat', fur: '#f08a2a', tailTip: '#2a1a1a', hair: '#f08a2a', hairStyle: 'spiky', eyeShape: 'big', eye: '#c8902a', mouthShape: 'fang', cloth: '#6a4a2a', accent: '#e1b13d' } },
     bf_nuri: { n: '누리', title: '너구리 수인 · 떠돌이 저울상', bg: '#e8e0d0', look: { gender: 'm', beast: 'fox', fur: '#7a6a5a', tailTip: '#2a2a2a', hair: '#5a4a3a', hairStyle: 'messy', eyeShape: 'sleepy', eye: '#3a2a1a', mouthShape: 'smile', cloth: '#4a5a3a', type: 'robe', accent: '#c8a83a', hat: 'cap', hatColor: '#3a3a2a' } },
@@ -270,12 +271,18 @@
   }
   window.portraitHTML = portraitHTML = function (id, look, mood) {
     if (hasProvidedPortrait(id)) return basePortraitHTML.apply(this, arguments);
+    // 몬스터(사람이 아님)는 몬스터 도트를 크게 보여 준다
+    if (NPCS[id] && (NPCS[id].monster || (NPCS[id].look && NPCS[id].look.kind && /^(slime|ghost|golem|mimic|rock)$/.test(NPCS[id].look.kind)))) {
+      try { if (!SPR[id]) SPR[id] = buildSprite(NPCS[id].look); const c = SPR[id][0][0]; return `<div class="pf-mon"><img alt="" src="${c.toDataURL()}"></div>`; } catch (e) {}
+    }
     return emptyFrame(id); // 그림을 그려 넣지 않는다
   };
   (function pfCss() { const st = document.createElement('style'); st.textContent = `
     .pf-empty { width: 100%; height: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
       background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px), linear-gradient(180deg, #2e2638, #1a1422); box-shadow: inset 0 0 0 1px rgba(201,165,92,.35); }
     .pf-empty span { font: 900 clamp(11px, 2.2vmin, 15px) 'Galmuri11', sans-serif; color: #f2e6c8; letter-spacing: .04em; }
+    .pf-mon { width: 100%; height: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 60%, #3a3050, #16101e); }
+    .pf-mon img { width: 72%; height: 72%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
     .pf-empty small { font: 700 9.5px 'Galmuri11', sans-serif; color: rgba(242,230,200,.45); }`; document.head.appendChild(st); })();
 
   // ======================================================================
@@ -285,7 +292,7 @@
     m = m || MAP; if (!m) return 'street';
     const id = m.id;
     if (id === 'town') { const d = PLAYER ? Math.hypot(PLAYER.x - m.cx, PLAYER.y - m.cy) : 99; return d < 10 ? 'plaza' : 'street'; }
-    if (id === 'forest') return 'forest';
+    if (id === 'forest' || m.theme === 'forest') return 'forest';
     if (m.theme === 'cave') return 'cave';
     if (m.theme === 'dungeon') return 'dungeon';
     if (/^home_|^onsen$|^house$|^haunt$/.test(id) || m.homeDoor) return 'home';
@@ -343,6 +350,8 @@
       if (ago <= 4) continue;            // 바로 얼마 전에 본 건 안 나온다
       if (ago <= 16) w *= .18;           // 조금 전에 본 건 드물게
       if (e.place) w *= 1.25;            // 새 이벤트(장소 맞춤)는 살짝 더 자주
+      // 밤 · 광장 바깥: 몬스터는 더 자주, 사람(NPC) 이벤트는 덜 자주
+      if (night() && ['street', 'forest'].includes(locOf(m))) { if (e.monster) w *= 2.2; else w *= .45; }
       pool.push([e, w]);
     }
     if (!pool.length) return null;
@@ -430,6 +439,46 @@
       { t: '무거운 걸 아래로 다시 쌓자고 한다', tag: '지능 11', run: roll('지능', 11, () => fin('bf_tora', '무게중심이 내려가자 더미가 거짓말처럼 안정된다.\n「우와… 무거운 게 아래면 안 넘어지는구나. 평균 높이가 내려가서 그런 거죠?」\n토라가 고맙다며 상자 하나에서 말린 고기를 꺼내 준다.', { item: 'bread', aff: 2, focus: 1 }), () => fin('bf_tora', '설명하는 사이 맨 위 모루가 미끄러졌다. 둘이 동시에 받았다. 손이 얼얼하다.\n「…그래도 형님 덕에 하나도 안 깨졌어요!」', { hp: -1, aff: 1 })) },
       { t: '반을 대신 들어 준다', tag: '힘 12', run: roll('힘', 12, () => fin('bf_tora', '여섯 개를 번쩍 들었다. 토라의 꼬리가 감탄으로 부풀어 오른다.\n「형님 힘 좋으시다! 저희 짐꾼 조합 들어오실래요? 월급은 생선으로 줘요!」', { gold: 7, aff: 2 }), () => fin('bf_tora', '두 개 들었는데 허리에서 소리가 났다. 토라가 조심스럽게 다시 가져간다.\n「…형님은 머리 쓰는 일 하세요.」', { status: { 피로: 2 }, aff: 1 })) },
       { t: '구경한다', run: () => fin('bf_tora', '토라는 결국 상자 열두 개를 하나도 안 떨어뜨리고 골목을 돌아 사라졌다.\n몇 초 뒤, 쾅. 「괜찮아요오—!」', { status: { 고양: 1 } }) }]), '토라가 상자 더미를 들고 휘청이며 다가온다.') });
+
+  // ======================================================================
+  // 🌙 밤의 몬스터 돌발 이벤트 — 광장 바깥(골목 · 숲)에서, 밤에만. 밤에는 사람 이벤트보다 자주
+  //   (몬스터는 「인물」이 아니라 기존 몬스터 도트(slime · ghost · golem · mimic)로 그린다)
+  // ======================================================================
+  const MONS = {
+    mon_shade: { n: '그림자 슬라임', title: '밤의 몬스터', look: { kind: 'slime', cloth: '#5a3a8a' } },
+    mon_wisp: { n: '떠도는 이상치', title: '밤의 몬스터 · 유령', look: { kind: 'ghost' } },
+    mon_moss: { n: '이끼 골렘', title: '밤의 몬스터 · 숲', look: { kind: 'golem' } },
+    mon_box: { n: '골목 미믹', title: '밤의 몬스터 · 상자', look: { kind: 'mimic' } },
+    mon_fire: { n: '도깨비불', title: '밤의 몬스터 · 홀림불', look: { kind: 'ghost', cloth: '#6ab0ff' } }
+  };
+  for (const id in MONS) NPCS[id] = Object.assign({ map: '_ev', mood: 'angry', aff: 0, intro: '', again: ['…'], acts: [{ t: '물러선다', run: () => null }], monster: true }, MONS[id]);
+  const MON = (o) => ADD(Object.assign({ monster: true, night: true, w: 4 }, o));
+  const mq = (id, head, ok, ng) => () => quizTurn({ ch: 0, who: id, head, after: good => good ? ok() : ng() });
+  MON({ key: 'mon_shade', place: ['street', 'forest'], run: () => come('mon_shade', ['(뽀글뽀글…)', '(끈적—)'], () => T('mon_shade',
+    '가로등 불빛이 닿지 않는 골목에서 보랏빛 슬라임 떼가 스멀스멀 기어 나온다. 하나, 둘… 그림자에 가려 몇 마리인지 셀 수가 없다.', [
+      { t: '가장 큰 놈을 후려친다', tag: '힘 12', run: roll('힘', 12, () => fin('결과', '퍽! 대장 슬라임이 터지자 나머지가 흩어진다. 바닥에 동전이 반짝인다.', { gold: 12 }, null, 'coin'), () => fin('결과', '슬라임이 팔에 철썩 달라붙었다. 떼어 내느라 진땀을 뺐다.', { hp: -3, status: { 피로: 1 } }, null, 'sign')) },
+      { t: '한 구역만 세어서 전체 수를 추정한다', tag: '📝 문제', run: mq('mon_shade', '<b>그림자 슬라임 떼</b> — 침착하게, 머리를 굴려 보자.\n', () => fin('결과', '「표본 한 구역에 4마리, 구역이 6개면 약 24마리!」 정확히 세는 소리에 슬라임들이 겁먹고 하수구로 줄행랑친다. 끈적한 젤리 병을 하나 떨어뜨렸다.', { item: 'potion', focus: 1 }, null, 'potion'), () => fin('결과', '계산이 꼬이는 사이 슬라임들이 발목을 휘감았다.', { hp: -2 }, null, 'sign')) },
+      { t: '불빛 쪽으로 뛴다', tag: '민첩 11', run: roll('민첩', 11, () => fin('결과', '가로등 아래로 뛰어들었다. 빛을 싫어하는 슬라임들이 멈칫하더니 물러난다.', { status: { 고양: 1 } }, null, 'sign'), () => fin('결과', '미끄러져 넘어졌다. 슬라임 위로. 철푸덕.', { hp: -2, status: { 피로: 1 } }, null, 'sign')) }], 'angry'), '그림자 슬라임 떼가 길을 막는다') });
+  MON({ key: 'mon_wisp', place: ['street', 'forest'], run: () => come('mon_wisp', ['(으스스…)', '「…3.4σ…」'], () => T('mon_wisp',
+    '차가운 바람과 함께 반투명한 유령이 떠오른다.\n「나는… 평균에서 너무 멀다고… 표본에서 지워진 값… 너도… 나를 빼고 계산할 거냐…」', [
+      { t: '「이상치도 자료야. 빼지 않아」', tag: '설득 12', run: roll('설득', 12, () => fin('결과', '유령의 얼굴이 조금 풀린다. 「…빼지 않는다고…」 유령은 달빛 속으로 흩어지고, 그 자리에 따뜻한 기운이 남았다.', { focus: 1, heal: 3 }, null, 'sign'), () => fin('결과', '「거짓말… 다들 그렇게 말했어…」 유령의 한기가 스친다.', { hp: -2, status: { 혼란: 1 } }, null, 'sign')) },
+      { t: '유령이 얼마나 떨어져 있는지 계산해 준다', tag: '📝 문제', run: mq('mon_wisp', '<b>떠도는 이상치</b> — 「계산해 봐… 내가 얼마나 먼지…」\n', () => fin('결과', '「…그렇구나. 멀긴 해도, 나도 분포 안에 있었구나.」 유령이 고개를 숙이고 사라진다. 차가운 은화 몇 닢이 바닥에 떨어진다.', { gold: 15, focus: 1 }, null, 'coin'), () => fin('결과', '「틀렸어… 너도 나를 잘못 쟀어…」 유령이 비명을 지르며 사라진다. 귀가 먹먹하다.', { hp: -2 }, null, 'sign')) },
+      { t: '소금을 뿌리고 뛴다', tag: '운 12', run: roll('운', 12, () => fin('결과', '마침 주머니에 소금이 있었다! 유령이 펄쩍 뛰며 물러난다.', { status: { 축복: 1 } }, null, 'sign'), () => fin('결과', '주머니에서 나온 건 설탕이었다. 유령이 오히려 좋아하며 따라온다…', { status: { 저주: 1 } }, null, 'sign')) }], 'sad'), '떠도는 이상치가 나타났다') });
+  MON({ key: 'mon_moss', place: ['forest'], run: () => come('mon_moss', ['(쿵… 쿵…)', '(우르릉)'], () => T('mon_moss',
+    '숲길 한가운데 이끼 덮인 바위가 일어선다. 이끼 골렘이다. 가슴팍 돌에 숫자가 빼곡히 새겨져 있다.\n「길을… 지나려면… 내 돌의 평균 무게를… 대라…」', [
+      { t: '골렘의 물음에 답한다', tag: '📝 문제', run: mq('mon_moss', '<b>이끼 골렘</b> — 「틀리면… 돌을 하나 더 얹는다…」\n', () => fin('결과', '골렘이 천천히 고개를 끄덕이고 길가에 주저앉아 다시 바위가 된다. 이끼 사이에서 반짝이는 광석이 굴러 나왔다.', { gold: 18, item: 'potion' }, null, 'coin'), () => fin('결과', '골렘이 돌 하나를 툭 떨어뜨린다. 발등에.', { hp: -3 }, null, 'sign')) },
+      { t: '온 힘으로 밀어낸다', tag: '힘 14', run: roll('힘', 14, () => fin('결과', '끄응—! 골렘이 길가로 밀려나 굴러간다. 팔이 저리지만 뿌듯하다.', { gold: 8, status: { 고양: 1 } }, null, 'sign'), () => fin('결과', '꿈쩍도 안 한다. 오히려 골렘이 하품을 했다.', { hp: -1, status: { 피로: 2 } }, null, 'sign')) },
+      { t: '숲길을 돌아간다', run: () => fin('결과', '한참을 돌아갔다. 다리가 뻐근하다. 뒤에서 골렘이 섭섭하다는 듯 쿵 하고 앉는 소리가 들렸다.', { status: { 피로: 1 } }, null, 'sign') }], 'angry'), '이끼 골렘이 길을 막는다') });
+  MON({ key: 'mon_box', place: ['street'], run: () => come('mon_box', ['(덜컥)', '(…킥킥)'], () => T('mon_box',
+    '어두운 골목 끝에 보물 상자 하나가 덩그러니 놓여 있다. 이런 데 상자가 있을 리가… 뚜껑 틈으로 혀 같은 게 날름거린 것 같다.', [
+      { t: '조심스럽게 연다', tag: '운 12', run: roll('운', 12, () => fin('결과', '진짜 상자였다! 안에는 누가 숨겨 둔 비상금이.', { gold: 20 }, null, 'box'), () => fin('결과', '미믹이었다! 손가락을 콱. 고드릭 아저씨 말이 맞았다.', { hp: -3 }, null, 'box')) },
+      { t: '먼저 발로 찬다', tag: '힘 11', run: roll('힘', 11, () => fin('결과', '「캥!」 미믹이 뒤집혀 버둥거리더니 입에 물고 있던 동전을 뱉고 도망친다.', { gold: 10 }, null, 'coin'), () => fin('결과', '발가락만 아프다. 상자가 킥킥 웃으며 굴러간다.', { hp: -1 }, null, 'box')) },
+      { t: '「미믹일 확률이 너무 높다」며 지나친다', run: () => fin('결과', '현명했다. 지나가는데 뒤에서 「쳇」 하는 소리가 들렸다.', { focus: 1 }, null, 'sign') }], 'angry'), '수상한 상자가 놓여 있다') });
+  MON({ key: 'mon_fire', place: ['forest', 'street'], run: () => come('mon_fire', ['(화르륵…)', '(이리 와…)'], () => T('mon_fire',
+    '푸른 도깨비불 셋이 춤추듯 떠다니며 숲 안쪽으로 손짓한다. 따라가면 보물이 있다는 소문도, 길을 잃는다는 소문도 있다.', [
+      { t: '정신을 다잡고 흘리지 않는다', tag: '정신 13', run: roll('정신', 13, () => fin('결과', '눈을 감고 숫자를 센다. 하나, 둘… 도깨비불이 시시해하며 사그라든다. 머리가 맑아졌다.', { focus: 2 }, null, 'sign'), () => fin('결과', '정신을 차려 보니 엉뚱한 곳에 서 있다. 한참 헤맸다.', { status: { 혼란: 2, 피로: 1 } }, null, 'sign')) },
+      { t: '따라간다', tag: '운 13', run: roll('운', 13, () => fin('결과', '도깨비불이 멈춘 곳, 나무 뿌리 아래 작은 항아리가 묻혀 있다!', { gold: 25, item: 'potion' }, null, 'box'), () => fin('결과', '도깨비불이 웃으며 사라졌다. 남은 건 진흙 웅덩이와 젖은 신발.', { hp: -2, status: { 피로: 1 } }, null, 'sign')) },
+      { t: '등불을 켜서 쫓는다', run: () => fin('결과', '밝은 빛에 도깨비불이 놀라 흩어진다. 아무 일도 없었다. 그게 제일 좋은 일일지도.', {}, null, 'sign') }], 'happy'), '도깨비불이 손짓한다') });
 
   // 2) 토라: 꼬리가 문틈에 꼈다 (실내 공공장소)
   ADD({ key: 'bf_tora_tail', w: 1.5, place: ['tavern', 'shop', 'library', 'temple'], run: () => come('bf_tora', ['「아야야야…!」'], () => T('bf_tora',

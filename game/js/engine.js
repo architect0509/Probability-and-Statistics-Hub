@@ -822,6 +822,22 @@ function cleanWrongs(ans, ws) {
   }
   return out;
 }
+// 침대에서 자면 다음 날 아침(06:00)이 된다 — 화면이 어두워졌다가 밝아지고, HP · 피로가 회복된다
+function sleepTillMorning(mine) {
+  const before = gameClock();
+  S.time = Math.ceil((S.time + 1) / DAY) * DAY + 10;
+  S.hp = S.maxHp; ['피로', '혼란'].forEach(k => delete S.status[k]); S.focus = Math.max(S.focus || 0, 3);
+  try {
+    const f = document.createElement('div'); f.className = 'sleep-fade'; f.innerHTML = '<span>Zzz…</span>'; document.body.appendChild(f);
+    setTimeout(() => f.classList.add('out'), 1300); setTimeout(() => f.remove(), 2300);
+    if (!document.getElementById('sleepFadeCss')) { const st = document.createElement('style'); st.id = 'sleepFadeCss'; st.textContent = '.sleep-fade{position:fixed;inset:0;z-index:90;background:#07050c;display:flex;align-items:center;justify-content:center;animation:slIn .6s ease forwards;pointer-events:none}.sleep-fade span{font:900 22px Galmuri11,sans-serif;color:#c8b8ff;letter-spacing:.2em;animation:slZ 1.2s ease-in-out infinite}.sleep-fade.out{animation:slOut 1s ease forwards}@keyframes slIn{from{opacity:0}to{opacity:1}}@keyframes slOut{from{opacity:1}to{opacity:0}}@keyframes slZ{50%{transform:translateY(-6px);opacity:.6}}'; document.head.appendChild(st); }
+  } catch (e) {}
+  AudioSys.sfx('level');
+  const c = gameClock(); save();
+  const fx = ['❤ HP 전부 회복', '🎯 집중력 회복', `🌅 ${c.ord}일째 아침 ${c.hm}`];
+  if (!mine && Math.random() < .5) { S.status['의심받음'] = 2; fx.push('😳 집주인과 눈이 마주쳤다 (의심받음)'); }
+  return Object.assign(simple('아침', 'bed', mine ? `${before.part}에 누웠는데 눈을 뜨니 아침이다. 창밖에서 새가 운다. 개운하다!` : '남의 침대에서 아침까지 자 버렸다… 이불을 각 잡아 개어 두고 조용히 나가자.'), { fx });
+}
 function lessonHTML(x) {
   // 표지판 글 → 읽기 쉬운 카드: 「용어: 뜻」은 용어 칩 + 뜻, 「예:」는 예시 상자, 💡는 요점, 들여쓴 줄은 덧붙임
   return String(x).split('\n').map(line => {
@@ -926,7 +942,8 @@ function objectTurn(ch, x, y) {
     case '~': return fishTurn();
     case 'Y': {
       if (MAP.id === 'inn2') return restTurn(NPCS.marta);
-      return simple('침대', 'bed', '남의 침대다. 눕고 싶다. 하지만 남의 침대다.', [{ t: '잠깐만 눕는다', tag: '운 14', run: () => { const r = check('운', 14); return Object.assign(simple('침대', 'bed', r.ok ? '아무도 모르게 10분 잤다. 개운하다.' : '집주인과 눈이 마주쳤다. 어색하다.'), { roll: r.line, fx: applyFx(r.ok ? { heal: 6 } : { status: { 의심받음: 2 } }) }); } }, { t: '이불을 정리해 준다', run: () => simple('침대', 'bed', '각 잡힌 이불. 군대식이다. 집주인이 보면 놀랄 것이다.') }]);
+      const mine = /^home_|^house$/.test(MAP.id) || MAP.homeDoor || MAP.id === 'inn1';
+      return simple('침대', 'bed', mine ? '푹신한 침대. 눕기만 하면 잠들 것 같다.' : '남의 침대다. 눕고 싶다. 하지만 남의 침대다.', [{ t: '푹 자고 아침에 일어난다', tag: '🌅 아침까지 · HP 회복', run: () => sleepTillMorning(mine) }, { t: '잠깐만 눕는다', tag: '운 14', run: () => { const r = check('운', 14); return Object.assign(simple('침대', 'bed', r.ok ? '아무도 모르게 10분 잤다. 개운하다.' : '집주인과 눈이 마주쳤다. 어색하다.'), { roll: r.line, fx: applyFx(r.ok ? { heal: 6 } : { status: { 의심받음: 2 } }) }); } }, { t: '이불을 정리해 준다', run: () => simple('침대', 'bed', '각 잡힌 이불. 군대식이다. 집주인이 보면 놀랄 것이다.') }]);
     }
     case 'Z': return simple('모루', 'anvil', '쇠 냄새. 망치가 걸려 있다.', [{ t: '망치로 모루를 두드려 본다', tag: '힘 12', run: () => { const r = check('힘', 12); return Object.assign(simple('모루', 'anvil', r.ok ? '땅! 맑은 소리가 울린다. 볼칸이 고개를 돌린다. 「…박자는 좋네.」' : '망치가 손에서 미끄러져 발등으로. 볼칸이 웃는다.'), { roll: r.line, fx: applyFx(r.ok ? { affs: { volkan: 1 } } : { hp: -2 }) }); } }, { t: '모루에 새겨진 글씨를 읽는다', run: () => simple('모루', 'anvil', '「n₁ + n₂ − 2」. 볼칸의 할아버지가 새긴 것 같다.') }]);
     case 'O': return simple('솥', 'cauldron', '초록 액체가 부글거린다. 냄새가 시큼하다. 거품이 터질 때마다 작은 숫자가 떠오른다. 25… 50… 25…', [{ t: '국자로 한 모금 맛본다', tag: '정신 13', run: () => { const r = check('정신', 13); return Object.assign(simple('솥', 'cauldron', r.ok ? '혀가 얼얼하지만 머리가 맑아진다.' : '세상이 기대도수만큼 흔들린다.'), { roll: r.line, fx: applyFx(r.ok ? { focus: 2 } : { status: { 혼란: 3 }, hp: -2 }) }); } }, { t: '거품의 숫자를 받아 적는다', run: () => simple('솥', 'cauldron', '25, 50, 25. 1 : 2 : 1. 누군가의 적합도 검정 기대도수 같다.') }]);
@@ -1927,8 +1944,8 @@ const TIPS = ['95% 신뢰구간에서 움직이는 건 μ가 아니라 구간이
 async function boot() {
   canvas = $('#game'); ctx = canvas.getContext('2d'); lightCv = document.createElement('canvas'); lightCtx = lightCv.getContext('2d');
   const bar = $('#load-bar'), msg = $('#load-msg'), tip = $('#load-tip');
-  let ti = Math.floor(Math.random() * TIPS.length); tip.textContent = '💡 ' + TIPS[ti];
-  const tipTimer = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.textContent = '💡 ' + TIPS[ti]; }, 2600);
+  let ti = Math.floor(Math.random() * TIPS.length); tip.textContent = TIPS[ti];
+  const tipTimer = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.textContent = TIPS[ti]; }, 2600);
   const clip = document.getElementById('ld-clip'), walker = document.getElementById('ld-walker'), pct = document.getElementById('load-pct');
   // 진행도: 막대 + 정규분포 곡선이 왼쪽부터 차오르고, 꼬마가 곡선을 따라 걷는다
   const bellY = x => { const z = (x - 160) / 42; return 100 - 92 * Math.exp(-z * z / 2); };
