@@ -144,7 +144,7 @@
     return out;
   }
   const SKIP = 'SCRIPT,STYLE,TEXTAREA,INPUT,OPTION,CANVAS,svg';
-  function okNode(n) { const p = n.parentElement; if (!p) return false; if (SKIP.includes(p.tagName)) return false; if (p.closest('.dcard,#title,#loading,.tst-more,.hz-keep,#hud .locbox,.fs-goal,.choice.quest,[data-kind="quest"]')) return false;
+  function okNode(n) { const p = n.parentElement; if (!p) return false; if (SKIP.includes(p.tagName)) return false; if (p.closest('.dcard,#title,#loading,.tst-more,.hz-keep,#phone,.ph-pop,.noti-pop,#hud .icons,#hud .locbox,.fs-goal,.choice.quest,[data-kind="quest"]')) return false;
     if (/^\s*[📜📍🗺✅🎯]/u.test((p.closest('.tst') || p).textContent || '')) return false; return !!n.data.trim(); }
   function gNode(n) {
     if (!okNode(n)) return;
@@ -294,6 +294,8 @@
   @keyframes hzNoise { 0% { background-position: 0 0; } 33% { background-position: 37px 19px; } 66% { background-position: -23px 41px; } 100% { background-position: 11px -17px; } }
   @keyframes hzJit { 0% { transform: translate(0,0); } 50% { transform: translate(1px,-1px); clip-path: inset(10% 0 30% 0); } 100% { transform: translate(-1px,1px); } }
   body.halluc #toast .tst, body.halluc #dlg .dlg-box, body.halluc #dlg-desc { text-shadow: 1px 0 rgba(255,0,0,.6), -1px 0 rgba(0,255,255,.35); }
+  /* 벨폰(테블릿)은 환각의 날에도 멀쩡히 읽힌다 */
+  body.halluc #phone .mg-av > *, body.halluc #phone .ig-sf-in > * { filter: none !important; } body.halluc #phone .mg-av::after, body.halluc #phone .ig-sf-in::after { display: none !important; }
   @media (prefers-reduced-motion: reduce) { body.halluc *, .dcard, .dcard * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }`;
   document.head.appendChild(st);
 })();

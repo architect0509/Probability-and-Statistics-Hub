@@ -428,3 +428,4 @@ const AudioSys = (() => {
   function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.6; save(); }
   return { play, sfx, resume, vol, setOn, setMusic, setSfx, eerie, rain, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
 })();
+window.AudioSys = AudioSys; // 다른 스크립트의 window.AudioSys 검사가 통과하도록 (환각의 날 음악 · 노이즈가 안 켜지던 원인)

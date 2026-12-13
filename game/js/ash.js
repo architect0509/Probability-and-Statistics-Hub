@@ -1,6 +1,8 @@
 /* ash.js — 👁 환각의 날: 꽃 · 나비 · 새 · 굴뚝 연기 같은 생동감 대신 잿가루가 흩날린다
  *  · 바깥(마을 · 숲): 잿빛 가루가 천천히 떨어지며 흔들리고, 가끔 꺼져 가는 불씨가 섞인다. 꽃밭은 잿더미로 덮인다
  *  · 건물 안도 공기 중에 잿가루가 조금 떠다닌다
+ *  · 환각의 날 = 312년 대분산 전쟁으로 마을 사람 모두가 몰살당한 미래의 잔상. 그날 사람들의 마지막 목소리가
+ *    가끔 화면에 떠오른다(「지키지 못해서 미안해…」). 이 글자는 깨지지 않는다(hz-keep)
  */
 (function () {
   'use strict';
@@ -31,6 +33,36 @@
     return { x: X0 + Math.random() * (X1 - X0), y: any ? Y0 + Math.random() * (Y1 - Y0) : Y0 - 6 - Math.random() * 30, vy: .006 + Math.random() * .01, vx: -.004 + Math.random() * .006,
       sw: 500 + Math.random() * 900, ph: Math.random() * 9, life: 0, max: 6000 + Math.random() * 7000, s: Math.random() < .55 ? 2 : 1, c: 130 + (Math.random() * 100 | 0), ember: Math.random() < .07 };
   }
+  // ---- 속삭임
+  const WH = ['지키지 못해서 미안해…', '미안해… 정말 미안해', '약속했잖아. 꼭 돌아온다고', '여기 있었어. 우리 다, 여기에', '그날도 하늘이 이렇게 붉었어', '네 이름을 불렀는데… 들렸어?', '도망쳐. 이번엔 늦지 마',
+    '불이… 분수까지 왔어', '괜찮아. 아직 아무도 몰라', '기억해 줘. 우리가 있었다는 걸', '312년. 잊지 마', '손을 놓지 말았어야 했는데', '종소리가… 멈췄어', '다음엔 지켜 줄게. 꼭',
+    // 전쟁으로 마을 사람 모두가 쓰러진 미래(312년 대분산 전쟁)의 메아리
+    '종을 쳐! 전쟁이야!', '애들부터 성 안으로…! 서둘러!', '성문이… 성문이 뚫렸어요!', '할미가 막아 주마. 어서 가거라', '광장에 아무도 없어. 이제, 아무도', '아무도… 남지 않았어',
+    '빵 굽는 냄새가 그리워', '이 마을, 정말 좋아했는데', '내일 같이 가자고 했잖아…', '여관 불은… 누가 꺼 줄까'];
+  const wst = document.createElement('style');
+  wst.textContent = `.hz-wh { position: fixed; left: 50%; top: 34%; z-index: 60; transform: translate(-50%, -50%); max-width: 86vw; pointer-events: none; text-align: center; white-space: nowrap;
+    font: 700 clamp(15px, 2.4vw, 22px) 'Galmuri11', serif; letter-spacing: .12em; color: #ffe6e0; text-shadow: 0 0 8px rgba(255,40,40,.75), 0 0 22px rgba(120,0,0,.8), 0 2px 0 #000; opacity: 0; filter: blur(3px); transition: opacity 1.6s ease, filter 1.6s ease, letter-spacing 5s ease; }
+  .hz-wh.on { opacity: .92; filter: blur(0); letter-spacing: .2em; } .hz-wh.out { opacity: 0; filter: blur(4px); }
+  @media (max-width: 520px) { .hz-wh { white-space: normal; } }`;
+  document.head.appendChild(wst);
+  let nextW = 0, order = [];
+  function whisperNoise() { try { if (AudioSys && AudioSys.sfx) AudioSys.sfx('secret'); } catch (e) {} }
+  function whisper() {
+    if (!order.length) order = WH.map((_, i) => i).sort(() => Math.random() - .5);
+    const el = document.createElement('div'); el.className = 'hz-wh hz-keep'; el.setAttribute('data-noglitch', '1'); el.textContent = WH[order.pop()];
+    document.body.appendChild(el); whisperNoise();
+    requestAnimationFrame(() => el.classList.add('on'));
+    setTimeout(() => el.classList.add('out'), 4800); setTimeout(() => el.remove(), 6800);
+  }
+  setInterval(() => {
+    try {
+      if (!isH() || typeof MAP === 'undefined' || !MAP) { nextW = 0; return; }
+      const now = Date.now(); if (!nextW) { nextW = now + 12000 + Math.random() * 8000; return; }
+      if (now < nextW) return;
+      if ((typeof cutOpen !== 'undefined' && cutOpen) || document.querySelector('.hz-wh, .dcard')) { nextW = now + 4000; return; }
+      whisper(); nextW = now + 45000 + Math.random() * 50000;
+    } catch (e) {}
+  }, 1000);
   if (typeof drawAmbient === 'function') {
     const _da = drawAmbient;
     window.drawAmbient = drawAmbient = function (ctx, t, vx0, vy0, vx1, vy1) {

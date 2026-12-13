@@ -63,7 +63,7 @@
   setInterval(() => {
     try {
       if (seen() || !S || !MAP || !S.flags || !S.flags.met_bruno) { calm = 0; return; }
-      const busy = dlgOpen || cutOpen || transitioning || panelOpen || window._tutOpen || window._phoneOn || window._elseOn || (typeof EVT !== 'undefined' && EVT) || (window.inPuzzleZone && window.inPuzzleZone());
+      const busy = dlgOpen || cutOpen || transitioning || panelOpen || window._tutOpen || window._phoneOn || window._elseOn || (typeof EVT !== 'undefined' && EVT) || (window.inPuzzleZone && window.inPuzzleZone()) || (S.dayEv && S.dayEv.id === 'halluc'); // 환각의 날에는 벨폰 줍기 이야기도 쉰다
       if (busy || MAP.id !== 'town') { calm = 0; return; }
       if (++calm >= 4) { calm = 0; start(); }
     } catch (e) {}
