@@ -7,7 +7,7 @@
  *      - 마을 사람들의 잡담 (소문 · 미신 · 술주정)
  *      - 벨스타그램 게시물 (「붉은 날」 썰)
  *      - 기존 괴담 「열세 번째 표본」(버려진 저택)과 연결: 에드거의 장부는 아직 오지 않은 날의 명단이었다
- *      - 환각의 날에 표지판을 읽으면: 미래에서 온 종이 조각 (징집 명령 · 피난 안내 · 수비대 일지 …)
+ *      - 환각의 날에 표지판을 보면: 미래에서 온 종이 조각이 붙어 있다 — 하지만 글자가 번져 거의 읽을 수 없다 (제목만 보인다)
  *  ※ 인물 그림은 그리지 않는다. 글과 사물만.
  * ========================================================================= */
 'use strict';
@@ -111,7 +111,7 @@
           S.redScrap = S.redScrap || {};
           let i = SCRAPS.findIndex((x, k) => !S.redScrap[k]); if (i < 0) i = (Math.random() * SCRAPS.length) | 0;
           S.redScrap[i] = 1; const [t, x] = SCRAPS[i];
-          return { obj: 'scroll', title: '📄 ' + t, sub: '표지판에 붙어 있던 낡은 종이', hzKeep: true, noIgnore: true,
+          return { obj: 'scroll', title: '📄 ' + t, sub: '표지판에 붙어 있던 낡은 종이 (글자가 번져 읽기 힘들다)', _scrap: true, noIgnore: true,
             desc: `표지판의 글씨가 지워져 있다. 대신 누렇게 바랜 종이 한 장이 붙어 있다.\n\n<span class="ex">${x}</span>\n\n종이를 쥐자 손끝이 차갑다. 이 종이는 아직 쓰이지 않았어야 한다.\n<small>(모은 조각 ${Object.keys(S.redScrap).length}/${SCRAPS.length})</small>`,
             choices: [{ t: '종이를 내려놓는다', run: () => null }] };
         }

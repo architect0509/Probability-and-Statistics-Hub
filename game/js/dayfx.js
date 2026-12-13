@@ -66,6 +66,13 @@
   });
   // 이날은 아무도 만나지 않는다: 사람이 나오는 대화 · 컷씬은 열리지 않는다 (꿈 이야기 장면만 예외)
   if (typeof openTurn === 'function') { const _ot = openTurn; window.openTurn = openTurn = function (t) {
+    // 이날은 잠(침대) · 예지 자판기 · 꿈 이야기 말고는 아무것도 할 수 없다: 편지 · 표지판 · 상자 · 문제 · 퀘스트 모두 「읽을 수 없다」
+    try { if (isH() && t && !t.hzKeep && !t.isDeath && !t._vm && !t._bed && t.obj !== 'bed' && !(t.who && NPCS[t.who])) {
+      const k = t.isQuiz ? '문제가 적힌 종이' : (t.title || '무언가');
+      return _ot.call(this, { obj: t.obj || 'scroll', title: String(k).slice(0, 24), sub: '읽을 수 없다', noIgnore: true,
+        desc: '글자가 꿈틀거리며 번진다. 아무리 들여다봐도 읽을 수 없다.\n손을 대자 종이도, 자물쇠도, 문고리도 모래처럼 흩어졌다가 제자리로 돌아온다.\n\n<span class="ex">오늘은 아무것도 할 수 없을 것 같다. 침대에서 잠들면 깨어날 수 있을 것 같다.</span>',
+        choices: [{ t: '물러선다', run: () => null }] });
+    } } catch (e) {}
     try { if (isH() && t && !t.hzKeep && !t.isDeath && t.who && NPCS[t.who] && !NPCS[t.who].monster) {
       // 사람 대신 「아무도 없다」 창 (부른 쪽이 창을 기다리다 멈추지 않게, 창은 열고 닫히게 한다)
       try { EVT = null; window._evtLock = 0; } catch (e) {}
@@ -76,6 +83,10 @@
   let stuckT = 0;
   setInterval(() => { try { if (!isH() || dlgOpen || cutOpen || transitioning || panelOpen) { stuckT = 0; return; } if ((typeof EVT !== 'undefined' && EVT) || (window._evtLock || 0) > Date.now() + 4000) { if (++stuckT > 3) { EVT = null; window._evtLock = 0; stuckT = 0; } } else stuckT = 0; } catch (e) {} }, 1000);
   if (typeof playCut === 'function') { const _pc = playCut; window.playCut = playCut = function () { if (isH()) return; return _pc.apply(this, arguments); }; }
+  // 이날이 지날 때까지 퀘스트는 진행되지 않는다 (제3막 「붉은 꿈」만 예외)
+  ['setQ', 'doneQ'].forEach(k => { if (typeof window[k] !== 'function') return; const f = window[k]; const w = function (id) { if (isH() && id !== 'main3') return null; return f.apply(this, arguments); }; window[k] = w; try { if (k === 'setQ') setQ = w; else doneQ = w; } catch (e) {} });
+  // 침대는 쓸 수 있다 (여관 침대도 주인 없이 그냥 잔다)
+  if (typeof restTurn === 'function') { const _rt = restTurn; window.restTurn = restTurn = function () { if (isH()) { const t = simple('침대', 'bed', '여관에 아무도 없다. 주인 없는 침대가 정돈된 채 놓여 있다. 이불이 차갑다.', [{ t: '푹 자고 아침에 일어난다', tag: '🌅 꿈에서 깨기', run: () => sleepTillMorning(true) }, { t: '그만둔다', run: () => null }]); t._bed = true; return t; } return _rt.apply(this, arguments); }; }
   // 퀘스트 글자는 깨지지 않게 (진행은 해야 하니까)
   if (typeof openPanel === 'function') { const _op = openPanel; window.openPanel = openPanel = function (kind) { const b = document.getElementById('panel-body'); if (b) b.classList.toggle('hz-keep', kind === 'quest'); const r = _op.apply(this, arguments); return r; }; }
   // 무너진 건물 · 피 웅덩이: 지도 그림 위에 덧칠
@@ -215,7 +226,7 @@
     page = page || 0;
     const d = D(), nx = S.dayNext && d[S.dayNext];
     const ids = Object.keys(d);
-    return { obj: 'crystal', svg: typeof window.pixHTML === 'function' ? window.pixHTML('crystal', '예지 자판기') : undefined, title: '🔮 예지 자판기', sub: `동전 ${PRICE}G · 내일을 고르세요`, noIgnore: true, many: true,
+    return { _vm: true, obj: 'crystal', svg: typeof window.pixHTML === 'function' ? window.pixHTML('crystal', '예지 자판기') : undefined, title: '🔮 예지 자판기', sub: `동전 ${PRICE}G · 내일을 고르세요`, noIgnore: true, many: true,
       desc: `보라색 자판기가 웅웅 울린다. 유리창 속 수정 구슬이 빙글빙글 돈다.\n「띠링♪ 내일의 운명을 판매합니다. 1회 ${PRICE}G. 환불 불가. 부작용: 내일이 옴.」\n${nx ? `\n<span class="ex">📌 이미 예약된 내일: ${nx.ic} ${esc(nx.n)}</span>` : ''}${cur() !== 'none' ? `\n<span class="ex">🔄 「오늘 되감기」(${RESET}G): 오늘을 평범한 하루로 바꾼다.</span>` : ''}\n<span class="ex">💰 가진 돈: ${S.gold}G</span>`,
       // 선택지는 한 화면에 4개씩 (다음 목록으로 넘겨 본다)
       choices: ids.slice(page * 4, page * 4 + 4).map(k => ({ t: `${d[k].ic} 내일은 「${d[k].n}」`, tag: `${PRICE}G`, run: () => buy(k) }))
@@ -224,15 +235,15 @@
   }
   function buy(k) {
     const d = D()[k];
-    if (S.gold < PRICE) return { obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠링… 잔액이 부족합니다. 운명은 외상이 안 됩니다.」', choices: [{ t: '돌아선다', run: () => null }] };
+    if (S.gold < PRICE) return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠링… 잔액이 부족합니다. 운명은 외상이 안 됩니다.」', choices: [{ t: '돌아선다', run: () => null }] };
     S.gold -= PRICE; try { syncHUD(); } catch (e) {}
     S.dayNext = k; try { save(); AudioSys.sfx('coin'); } catch (e) {}
     const odd = k === 'halluc' ? '\n자판기 화면이 잠깐 붉게 번쩍였다. 「…정말요? 그날은 소문이 아닙니다. 312년의 하루를 빌려 오는 겁니다.」라는 글자가 스쳐 지나갔다.' : '';
-    return { obj: 'crystal', title: '🔮 예지 완료', noIgnore: true, desc: `덜컹! 배출구에서 작은 캡슐이 굴러 나온다. 안에 쪽지가 들어 있다.\n\n<b>「내일은 ${d.ic} ${esc(d.n)}」</b>${odd}\n\n<span class="ex">💡 다음 날 아침 6시에 그날이 된다. (자고 일어나도 된다)</span>`, choices: [{ t: '캡슐을 주머니에 넣는다', run: () => null }] };
+    return { _vm: true, obj: 'crystal', title: '🔮 예지 완료', noIgnore: true, desc: `덜컹! 배출구에서 작은 캡슐이 굴러 나온다. 안에 쪽지가 들어 있다.\n\n<b>「내일은 ${d.ic} ${esc(d.n)}」</b>${odd}\n\n<span class="ex">💡 다음 날 아침 6시에 그날이 된다. (자고 일어나도 된다)</span>`, choices: [{ t: '캡슐을 주머니에 넣는다', run: () => null }] };
   }
   function rewind() {
-    if (window.STORY3 && [1, 2].includes(window.STORY3.step()) && cur() === 'halluc') return { obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠…링…」 화면에 붉은 글자가 번진다. 「이 꿈은 되감을 수 없습니다. 잠에서 깨어나세요.」', choices: [{ t: '물러선다', run: () => null }] };
-    if (S.gold < RESET) return { obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「잔액 부족. 시간은 비쌉니다.」', choices: [{ t: '돌아선다', run: () => null }] };
+    if (window.STORY3 && [1, 2].includes(window.STORY3.step()) && cur() === 'halluc') return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠…링…」 화면에 붉은 글자가 번진다. 「이 꿈은 되감을 수 없습니다. 잠에서 깨어나세요.」', choices: [{ t: '물러선다', run: () => null }] };
+    if (S.gold < RESET) return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「잔액 부족. 시간은 비쌉니다.」', choices: [{ t: '돌아선다', run: () => null }] };
     const was = cur(); S.gold -= RESET; try { syncHUD(); } catch (e) {}
     S.dayEv.id = 'none'; S.dayEv.told = true; try { save(); } catch (e) {}
     CQ.push(['end', was]); CQ.push(['start', 'none']);
