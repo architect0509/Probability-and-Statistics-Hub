@@ -249,17 +249,17 @@
     return `<span class="mg-av" style="--av:${size || 36}px">${inner}</span>`;
   }
   const KIND = { tip: '📘', chat: '💬', joke: '😂', meet: '📍' };
-  function popup(id, text, kind, tg) { try { window.NOTI_LOG && window.NOTI_LOG(`${nm(id)}: ${text}`, kind === 'reply' ? '벨스타그램 답글' : '벨스타그램'); } catch (e) {} if (S && S.msgrMute) { try { AudioSys.sfx('blip'); } catch (e) {} return; } Q.push([id, text, kind, tg]); if (!popOn) nextPop(); }
+  function popup(id, text, kind, tg) { try { window.NOTI_LOG && window.NOTI_LOG(`${nm(id)}: ${text}`, kind === 'reply' ? '벨스타그램 답글' : kind === 'dm' ? '벨스타그램 DM' : '벨스타그램'); } catch (e) {} if (S && S.msgrMute) { try { AudioSys.sfx('blip'); } catch (e) {} return; } Q.push([id, text, kind, tg]); if (!popOn) nextPop(); }
   function nextPop() {
     if (!Q.length) { popOn = false; return; }
     if (cutOpen || window._elseOn || (window.inPuzzleZone && window.inPuzzleZone())) { popOn = true; setTimeout(nextPop, 1500); return; }
     popOn = true; const [id, text, kind, tg] = Q.shift();
     // 벨스타그램을 보고 있으면 팝업 대신 화면만 새로 고친다
     if (document.querySelector('#phone.on .ph-list.mg-host')) { try { AudioSys.sfx('blip'); } catch (e) {} if (!tg && document.querySelector('#phone .ig-feed')) openList(); setTimeout(nextPop, 300); return; }
-    pop.innerHTML = `<button class="mp-card" type="button">${avatar(id, 38)}<span class="mp-body"><span class="mp-top"><b>${esc(nm(id))}</b><i>${kind === 'reply' ? '💬 답글' : (KIND[kind] || '') + ' 새 게시물'}</i></span><span class="mp-text">${esc(text)}</span></span></button>`;
+    pop.innerHTML = `<button class="mp-card" type="button">${avatar(id, 38)}<span class="mp-body"><span class="mp-top"><b>${esc(nm(id))}</b><i>${kind === 'reply' ? '💬 답글' : kind === 'dm' ? '✉ DM' : (KIND[kind] || '') + ' 새 게시물'}</i></span><span class="mp-text">${esc(text)}</span></span></button>`;
     pop.classList.remove('out'); void pop.offsetWidth; pop.classList.add('on');
     try { AudioSys.sfx('msg'); } catch (e) {}
-    pop.querySelector('.mp-card').onclick = () => { hidePop(true); if (tg) openPost(tg[0], tg[1]); else openChat(id); };
+    pop.querySelector('.mp-card').onclick = () => { hidePop(true); if (kind === 'dm' && window.DM) { if (!document.querySelector('#phone.on') && typeof window.openPhone === 'function') window.openPhone({ instant: true, silent: true }); DM.open(id); } else if (tg) openPost(tg[0], tg[1]); else openChat(id); };
     clearTimeout(pop._t); pop._t = setTimeout(() => hidePop(), 4200);
   }
   function hidePop(fast) { clearTimeout(pop._t); pop.classList.add('out'); setTimeout(() => { pop.classList.remove('on', 'out'); nextPop(); }, fast ? 120 : 380); }
@@ -274,13 +274,13 @@
   const KIND_BG = { tip: ['#8fd3ff', '#3a6ad8'], chat: ['#ffe39a', '#f08a3a'], joke: ['#ffb8e0', '#c84aa8'], meet: ['#b8f0a0', '#2a9a6a'], life: ['#ffd6c8', '#e86a8a'] };
   // 다른 친구들이 다는 댓글 (종류별 + 말버릇 있는 친구는 자기 말투)
   const COMMENTS = {
-    tip: ['오 이거 시험에 나옴 ㄷㄷ', '저장해 둠 📌', '설명 진짜 쉽다', '이제야 이해했어요!', '표지판보다 이게 더 쉬움', '내일 시험인데 살았다…', '이거 공식 외우는 법 있어요?', '헐 나 이거 반대로 알고 있었음', '정리 감사합니다 🙏', '친구한테 공유함', '그림으로 보니까 확 와닿네', '이게 그 뜻이었구나…', '선생님보다 낫다 ㅋㅋ', '3번 읽었는데 4번째에 이해함', '공책에 베껴 적음 ✍'],
-    chat: ['ㅋㅋㅋ 공감', '오늘도 고생 많았어요', '👍', '나도 거기 있었는데!', '오 진짜요?', '헐 대박', '부럽다~', '저도 오늘 그랬어요', '내일 같이 가요!', '이거 실화임?', '조심해요!', '오늘 날씨 좋더라', '푹 쉬어요 🌙', '와 몰랐네', '응원합니다!'],
-    joke: ['ㅋㅋㅋㅋㅋ', '아 썰렁해… 🥶', '웃음 참다 실패함', '🤣🤣', '이건 좀…ㅋㅋ', '아침부터 이러기임?', '이걸 웃으면 지는 거다', '…졌다 ㅋㅋㅋ', '아재 개그 장인', '오늘 개그 폼 미쳤다', '다음 편 기대함', '친구한테 써먹어야지', '분위기 영하 10도', '박수 👏👏'],
-    meet: ['나도 가도 돼요?', '부럽다…', '좋겠다!', '거기 어디예요?', '나는 왜 안 불러요 😢', '맛있는 거 남겨 줘요', '시간 맞으면 갈게요!', '후기 올려 주세요'],
+    tip: ['오 이거 시험에 나옴 ㄷㄷ', '저장해 둠 📌', '설명 진짜 쉽다', '이제야 이해했어요!', '표지판보다 이게 더 쉬움', '내일 시험인데 살았다…', '이거 공식 외우는 법 있어요?', '헐 나 이거 반대로 알고 있었음', '정리 감사합니다 🙏', '친구한테 공유함', '그림으로 보니까 확 와닿네', '이게 그 뜻이었구나…', '선생님보다 낫다 ㅋㅋ', '3번 읽었는데 4번째에 이해함', '공책에 베껴 적음 ✍', '이거 노트에 바로 옮겼어요', '선생님보다 설명 잘함 ㅋㅋ', '와 머리에 쏙쏙 들어온다', '다음 편 언제 나와요?', '친구한테 공유함!', '예시가 찰떡이네'],
+    chat: ['ㅋㅋㅋ 공감', '오늘도 고생 많았어요', '👍', '나도 거기 있었는데!', '오 진짜요?', '헐 대박', '부럽다~', '저도 오늘 그랬어요', '내일 같이 가요!', '이거 실화임?', '조심해요!', '오늘 날씨 좋더라', '푹 쉬어요 🌙', '와 몰랐네', '응원합니다!', '오늘 날씨 진짜 좋았지', '나도 끼워 줘~', 'ㅋㅋ 그 장면 봤어', '푹 쉬어!', '광장에서 봤어요!', '이따 같이 밥 먹을래?', '완전 공감해요', '힘내요 💪'],
+    joke: ['ㅋㅋㅋㅋㅋ', '아 썰렁해… 🥶', '웃음 참다 실패함', '🤣🤣', '이건 좀…ㅋㅋ', '아침부터 이러기임?', '이걸 웃으면 지는 거다', '…졌다 ㅋㅋㅋ', '아재 개그 장인', '오늘 개그 폼 미쳤다', '다음 편 기대함', '친구한테 써먹어야지', '분위기 영하 10도', '박수 👏👏', '이 개그 저작권 있음?', '웃다가 의자에서 떨어짐', '아 진짜 못 말려 ㅋㅋㅋ', '개그 장인 인정', 'ㅋㅋㅋ 이거 친구한테 보냄', '반쯤 웃었어요 (나머지 반은 내일)'],
+    meet: ['나도 가도 돼요?', '부럽다…', '좋겠다!', '거기 어디예요?', '나는 왜 안 불러요 😢', '맛있는 거 남겨 줘요', '시간 맞으면 갈게요!', '후기 올려 주세요', '나도 갈래요!!', '몇 시예요?', '간식 챙겨 갈게요', '다음엔 저도 불러 줘요', '재밌겠다 🥹'],
     life: ['사진 잘 나왔다!', '오 분위기 미쳤다', '😍😍', '와 예쁘다', '어디예요? 가 보고 싶다', '필터 뭐 썼어요?', '셀카 장인 등장', '오늘 얼굴 폼 좋네', '맛있겠다…🤤', '배고파졌어요', '나도 거기 가고 싶다', '저장각 📌', '프사 해도 되겠다', '좋아요 백 번 누름', '이게 벨레스타 감성이지', '부럽다 진짜', '사진 찍어 준 사람 누구?', '헐 귀여워', '역광인데 잘 나왔네', '오늘도 행복해 보여서 좋다']
   };
-  const VOICE = { pigeon: ['구구.', '구구구.', '구. (좋아요)'], nobody: ['.', '…', '.'], skelly: ['딸깍딸깍 ㅋㅋ', '뼈 때리네', '딸깍! (좋아요)'], godric: ['딸꾹. 좋다!', '딸꾹… 나도 끼워 줘', '한 잔 하자 딸꾹'], ch_jei: ['폼 미쳤다 ㄹㅇ', '요오오이~', '킹받네 ㅋㅋ', '이거 완전 국룰'], ch_kage: ['크큭… 나쁘지 않군', '…어둠이 반응한다', '흥. (좋아요 누름)'], prime: ['댓글 7번째로 쓰고 싶었다', '좋다. 소수처럼.'], moa: ['아이고 예뻐라~', '밥은 먹었니?', '할미가 좋아요 눌렀다'], bruno: ['…좋다.', '순찰 중에 봤다.', '늦게 다니지 마라.'], fairy: ['히히 ✨', '반짝반짝!'], bf_kong: ['멍! 최고예요!', '꼬리 흔드는 중 🐶'], bf_mio: ['…나쁘지 않네.', '흥, 귀엽긴.'], bf_dodo: ['도토리 하나 드림 🌰'], minji: ['헐 대박 ㅋㅋㅋ', '나 시험 끝나면 같이 가!'] };
+  const VOICE = { pigeon: ['구구.', '구구구.', '구. (좋아요)', '와 오늘 분위기 다르다', '사진 색감 미쳤다', '이거 프사 해요', '뒤에 풍경도 예쁘다', '저 여기 가 봤어요!', '귀여워 😆', '일상 공유 좋아요', '저도 오늘 여기 지나갔는데!'], nobody: ['.', '…', '.'], skelly: ['딸깍딸깍 ㅋㅋ', '뼈 때리네', '딸깍! (좋아요)'], godric: ['딸꾹. 좋다!', '딸꾹… 나도 끼워 줘', '한 잔 하자 딸꾹'], ch_jei: ['폼 미쳤다 ㄹㅇ', '요오오이~', '킹받네 ㅋㅋ', '이거 완전 국룰'], ch_kage: ['크큭… 나쁘지 않군', '…어둠이 반응한다', '흥. (좋아요 누름)'], prime: ['댓글 7번째로 쓰고 싶었다', '좋다. 소수처럼.'], moa: ['아이고 예뻐라~', '밥은 먹었니?', '할미가 좋아요 눌렀다'], bruno: ['…좋다.', '순찰 중에 봤다.', '늦게 다니지 마라.'], fairy: ['히히 ✨', '반짝반짝!'], bf_kong: ['멍! 최고예요!', '꼬리 흔드는 중 🐶'], bf_mio: ['…나쁘지 않네.', '흥, 귀엽긴.'], bf_dodo: ['도토리 하나 드림 🌰'], minji: ['헐 대박 ㅋㅋㅋ', '나 시험 끝나면 같이 가!'] };
   // 내가 남길 수 있는 댓글 (톤: pos 칭찬 · fun 장난 · q 질문 · cool 시큰둥)
   const MY = {
     tip: [['고마워요! 📘 저장했어요', 'pos'], ['아직 좀 어려워요…', 'q'], ['오 이거 표지판에서 봤어요!', 'pos'], ['예시 하나만 더 주세요!', 'q'], ['시험에 나오면 밥 살게요', 'fun'], ['이해 완료 ✅', 'pos'], ['그럼 반대 경우는요?', 'q'], ['머리가 터질 것 같아요 🤯', 'fun'], ['공책에 옮겨 적었어요', 'pos'], ['솔직히 반만 이해함', 'cool'], ['이걸 왜 이제 알았지', 'pos'], ['다음 개념도 올려 주세요!', 'q']],
@@ -348,14 +348,20 @@
     } catch (e) {}
     return `${p.day}일째 ${p.hm || ''}`;
   };
+  // 게시물 반응: 친구들이 남긴 이모지 수 + 내가 고른 반응 하나
+  const RX = ['❤️', '😂', '😮', '😢', '👏', '🔥', '🥺', '💯'];
+  function reactBar(id, i, p) {
+    const k = p.kind || 'chat', base = { tip: [5, 0, 3, 0, 6, 2, 0, 4], chat: [6, 3, 2, 1, 2, 1, 2, 1], joke: [3, 9, 1, 0, 3, 2, 0, 2], meet: [5, 1, 2, 1, 3, 3, 2, 1], life: [9, 2, 4, 0, 3, 5, 3, 2] }[k] || [5, 2, 2, 1, 2, 2, 1, 1];
+    return `<div class="ig-rx">${RX.map((e, n) => { const c = Math.max(0, Math.round(base[n] * ((hash(p.at + e) % 7) / 3))) + (p.rx === e ? 1 : 0); return `<button type="button" data-rx="${e}" class="${p.rx === e ? 'on' : ''}">${e}<small>${c || ''}</small></button>`; }).join('')}</div>`;
+  }
   const ring = (id, size, on) => `<span class="ig-ring ${on ? 'on' : ''}">${avatar(id, size)}</span>`;
   function shell(tab, inner, head) {
     return `<div class="ig"><div class="ig-head">${head || '<b class="ig-logo">Belstagram</b>'}<button type="button" class="ig-mute" title="알림">${S.msgrMute ? '🔕' : '🔔'}</button></div><div class="ig-scroll">${inner}</div>
-      <nav class="ig-nav"><button type="button" data-tab="home" class="${tab === 'home' ? 'on' : ''}">🏠<small>홈</small></button><button type="button" data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">👥<small>친구</small></button><button type="button" data-tab="act" class="${tab === 'act' ? 'on' : ''}">❤<small>활동</small></button></nav></div>`;
+      <nav class="ig-nav"><button type="button" data-tab="home" class="${tab === 'home' ? 'on' : ''}">🏠<small>홈</small></button><button type="button" data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">👥<small>친구</small></button><button type="button" data-tab="act" class="${tab === 'act' ? 'on' : ''}">❤<small>활동</small></button><button type="button" data-tab="dm" class="${tab === 'dm' ? 'on' : ''}">✉<small>DM${window.DM && DM.unread() ? ` <b class="ig-dmb">${DM.unread()}</b>` : ''}</small></button></nav></div>`;
   }
   function wire(list) {
     list.querySelector('.ig-mute').onclick = () => { S.msgrMute = !S.msgrMute; try { AudioSys.sfx('tap'); } catch (e) {} save(); toast(S.msgrMute ? '🔕 새 게시물 알림을 껐다' : '🔔 새 게시물 알림을 켰다'); list.querySelector('.ig-mute').textContent = S.msgrMute ? '🔕' : '🔔'; };
-    list.querySelectorAll('.ig-nav button').forEach(b => b.onclick = () => { try { AudioSys.sfx('tap'); } catch (e) {} ({ home: openList, friends: openFriends, act: openActivity })[b.dataset.tab](); });
+    list.querySelectorAll('.ig-nav button').forEach(b => b.onclick = () => { try { AudioSys.sfx('tap'); } catch (e) {} ({ home: openList, friends: openFriends, act: openActivity, dm: () => window.DM && DM.open() })[b.dataset.tab](); });
     list.querySelectorAll('[data-prof]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); try { AudioSys.sfx('tap'); } catch (er) {} openProfile(b.dataset.prof); }));
     list.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => { try { AudioSys.sfx('tap'); } catch (er) {} const [id, i] = b.dataset.post.split('|'); openPost(id, +i); }));
     list.querySelectorAll('.ig-like').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, i] = b.dataset.lk.split('|'); const p = M().th[id][+i]; p.liked = !p.liked; try { AudioSys.sfx(p.liked ? 'coin' : 'tap'); } catch (er) {} b.classList.toggle('on', p.liked); b.textContent = p.liked ? '♥' : '♡'; const c = b.closest('.ig-post').querySelector('.ig-likes'); if (c) c.textContent = `좋아요 ${(p.likes || 0) + (p.liked ? 1 : 0)}개`; if (p.liked && S.aff && !p.likedOnce) { p.likedOnce = true; S.aff[id] = (S.aff[id] !== undefined ? S.aff[id] : (NPCS[id].aff || 0)) + 1; } try { save(); } catch (er) {} });
@@ -414,6 +420,7 @@
     migrate(); const list = subOpen('📸 벨스타그램 · 활동'); if (!list) return;
     const rows = [];
     allPosts().forEach(({ id, i, p }) => (p.cm || []).forEach(c => (c.rep || []).forEach(r => { if (r.who !== 'me') rows.push({ id, i, p, r, c }); })));
+    rows.sort((a, b) => absMin(+b.r.day || 0, b.r.hm) - absMin(+a.r.day || 0, a.r.hm)); // 최근 답글이 위로
     list.innerHTML = shell('act', `<div class="ig-sec">내 댓글에 달린 답글</div><div class="ig-flist">${rows.slice(0, 40).map(({ id, i, p, r }) => `<button type="button" class="ig-frow" data-post="${id}|${i}">${ring(r.who, 36, p.newRep)}<span><b>${esc(nm(r.who))}</b><small>${esc(r.text)}</small></span><i>${when(r)}</i></button>`).join('') || '<div class="ig-empty">게시물에 댓글을 남기면<br>글쓴이가 답글을 달아 줘요.</div>'}</div>`);
     wire(list);
   }
@@ -451,12 +458,13 @@
     if (target !== null && p.cm[target]) { CHIPS = sample(TO_FRIEND, p.at + 'f', p.shuf); input = `<div class="ig-to">@${esc(nm(p.cm[target].who))}님에게 답글 <button type="button" class="ig-cancel">✕</button></div>${chipsHTML(CHIPS)}`; }
     else if (!mine) { CHIPS = sample(MY[kind] || MY.chat, String(p.at), p.shuf); input = chipsHTML(CHIPS); }
     else input = `<div class="ig-hint">${p.cm.some(c => c.who === 'me' && !(c.rep || []).length) ? (typingNow(id, i) ? '✍ ' + esc(nm(id)) + '님이 답글을 쓰는 중…' : '💬 댓글을 남겼어요 · ' + esc(nm(id)) + '님이 보면 답글을 달아 줄 거예요') : '댓글을 남겼어요 · 친구 댓글엔 「답글 달기」로 대화할 수 있어요'}</div>`;
-    list.innerHTML = shell('home', `${postCard(id, i, p, true)}<div class="ig-cms">${cmHTML || '<div class="ig-empty sm">아직 댓글이 없어요.</div>'}</div>`,
+    list.innerHTML = shell('home', `${postCard(id, i, p, true)}${reactBar(id, i, p)}<div class="ig-cms">${cmHTML || '<div class="ig-empty sm">아직 댓글이 없어요.</div>'}</div>`,
       `<button type="button" class="ig-back">‹</button><b class="ig-hname">게시물</b>`) ;
     list.querySelector('.ig').insertAdjacentHTML('beforeend', `<div class="ig-input">${avatarMe()}<div class="ig-inbox">${input}</div></div>`);
     // 입력칸은 아래 메뉴 바로 위
     const nav = list.querySelector('.ig-nav'); nav.parentNode.insertBefore(list.querySelector('.ig-input'), nav);
     wire(list);
+    list.querySelectorAll('.ig-rx button').forEach(b => b.onclick = () => { const e = b.dataset.rx; p.rx = p.rx === e ? null : e; try { AudioSys.sfx(p.rx ? 'coin' : 'tap'); } catch (er) {} try { save(); } catch (er) {} const bar = list.querySelector('.ig-rx'); if (bar) bar.outerHTML = reactBar(id, i, p); openPost(id, i, true); });
     list.querySelector('.ig-back').onclick = () => { try { AudioSys.sfx('back'); } catch (e) {} openList(); };
     list.querySelectorAll('.ig-re').forEach(b => b.onclick = () => { target = +b.dataset.ci; try { AudioSys.sfx('tap'); } catch (e) {} openPost(id, i, true); });
     const cc = list.querySelector('.ig-cancel'); if (cc) cc.onclick = () => { target = null; openPost(id, i); };
@@ -534,6 +542,7 @@
   window.PHONE_EXT = Object.assign(window.PHONE_EXT || {}, { msg: () => openList() });
   // 폰의 다른 화면으로 가면 전용 꾸밈을 뗀다
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#phone .ph-sub header button')) cleanupHost(); }, true);
+  window.MSGR_H = { subOpen: t => subOpen(t), shell: (a, b, c) => shell(a, b, c), wire: l => wire(l), avatar: (i, z) => avatar(i, z), avatarMe: () => avatarMe(), nm, PN, esc, stamp: () => stamp(), contacts: () => contacts(), when: p => when(p), ring: (i, z, n) => ring(i, z, n), blocked: () => blocked(), popup: (i, t) => popup(i, t, 'dm'), voice: () => VOICE };
   window.MSGR = { unread, openChat, openList, openPost, openProfile, push: (id, text, kind) => { const x = push(id, text, kind || 'chat'); popup(id, text, kind || 'chat'); refreshBadges(); return x; }, _test: { deliver: id => { const d = MSGS.find(x => x.id === id); return d && deliver(d); } } };
 
   // ---------------------------------------------------------------- 스타일
@@ -604,6 +613,7 @@
   #phone .ig-cap, #phone .ig-cprev { margin: 2px 0; padding: 0 12px; font-size: 11.5px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
   #phone .ig-cap b, #phone .ig-cprev b { font-weight: 900; margin-right: 3px; }
   #phone .ig-cprev { color: #3a3a44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #phone .ig-rx { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 12px 8px; border-bottom: 1px solid #efefef; } #phone .ig-rx button { display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; border: 1px solid #e4e4e8; border-radius: 12px; background: #fafafa; font-size: 12px; cursor: pointer; } #phone .ig-rx button small { font: 700 10px sans-serif; color: #777; } #phone .ig-rx button.on { border-color: #ff3b5c; background: #fff0f3; } #phone .ig-rx button.on small { color: #ff3b5c; }
   #phone .ig-more { border: 0; background: none; padding: 2px 12px; font: 700 10.5px 'Galmuri11', sans-serif; color: #8a8a96; cursor: pointer; }
   #phone .ig-cms { max-width: 440px; margin: 0 auto; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
   #phone .ig-c { display: flex; gap: 8px; align-items: flex-start; }

@@ -97,7 +97,7 @@
   if (typeof lessonTurn === 'function') {
     const _lt = lessonTurn;
     window.lessonTurn = lessonTurn = function (id, slot) {
-      const t = _lt.apply(this, arguments); if (!t || !isNormalMode()) return t;
+      const t = _lt.apply(this, arguments); if (!t || !isNormalMode() || /^haunt_/.test(String(id))) return t; // 괴담 일기장은 이야기라 그대로
       let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
       const line = LORE[h % LORE.length];
       return { title: '오래된 비석', sub: (MAP && MAP.name) || '벨레스타', obj: 'sign', fx: t.fx,

@@ -13,7 +13,7 @@
     const clock = document.getElementById('hud-clock'), loc = document.getElementById('loc-name'), hp = lb.querySelector('.hpbar'), tm = document.getElementById('hud-time');
     if (!clock || !loc || !hp) return false;
     const head = document.createElement('div'); head.className = 'hx-head';
-    head.innerHTML = '<div class="hx-day"><small>DAY</small><b class="hx-n">1</b></div><div class="hx-main"><div class="hx-r1"></div><div class="hx-r2"></div></div>';
+    head.innerHTML = '<div class="hx-day"><small>DAY</small><b class="hx-n">1</b></div><div class="hx-main"><div class="hx-yr"></div><div class="hx-r1"></div><div class="hx-r2"></div></div>';
     const r1 = head.querySelector('.hx-r1'), r2 = head.querySelector('.hx-r2');
     r1.appendChild(loc);
     const g2 = lb.querySelector('.l1 .g2'); if (g2) r1.appendChild(g2);
@@ -29,11 +29,16 @@
     adopt(); new MutationObserver(adopt).observe(lb, { childList: true });
     lb.classList.add('hx');
     const n = head.querySelector('.hx-n');
-    const sync = () => { const m = /(\d+)\s*일째/.exec(clock.textContent || ''); if (m && n.textContent !== m[1]) n.textContent = m[1]; };
+    const yr = head.querySelector('.hx-yr');
+    const sync = () => { const m = /(\d+)\s*일째/.exec(clock.textContent || ''); if (m && n.textContent !== m[1]) n.textContent = m[1];
+      try { const t = window.belDate ? belDate() : ''; if (yr.textContent !== t) yr.textContent = t; } catch (e) {} };
     sync(); new MutationObserver(sync).observe(clock, { childList: true, subtree: true, characterData: true });
     window.hudClockText = () => (clock.textContent || '').trim() + ' ' + (loc.textContent || '').trim();
     return true;
   }
+  // 벨레스타력: 게임 첫날 = 311년 3월 1일 (환각 속 전쟁은 312년)
+  window.belYear = () => { try { const c = gameClock(), M = typeof GAME_MONTH_DAYS !== 'undefined' ? GAME_MONTH_DAYS : 30; return 311 + Math.floor((c.n + 2 * M) / (12 * M)); } catch (e) { return 311; } };
+  window.belDate = () => { try { const c = gameClock(); return `벨레스타력 ${belYear()}년 · ${c.month}월 ${c.date}일 (${c.wd})`; } catch (e) { return ''; } };
   build(); setInterval(() => { try { build(); if (!document.getElementById('hudfx-css')) document.head.appendChild(st); } catch (e) {} }, 1000); // 언제든 새 모양 유지 (시작 화면에 오래 머물러도)
 
   const st = document.createElement('style'); st.id = 'hudfx-css';
@@ -55,6 +60,7 @@
   ${L} .hx-r2 #hud-time { flex: 0 0 13px !important; width: 13px !important; height: 13px !important; display: flex !important; align-items: center; justify-content: center; margin: 0 -3px 0 0 !important; background: none !important; box-shadow: none !important; }
   ${L} .hx-r2 #hud-time img.pxi, ${L} .hx-r2 #hud-time svg { width: 12px !important; height: 12px !important; }
   ${L} .hx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  ${L} .hx-yr { font-size: 10px; font-weight: 700; letter-spacing: .04em; color: rgba(242,199,102,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: -2px; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
   ${L} .hx-r1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   ${L} #loc-name { flex: 1; min-width: 0; font-size: 14px !important; font-weight: 800; color: #fff6dc !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
   ${L} #loc-name::before { display: none !important; }
@@ -87,7 +93,7 @@
     ${L} .hx-info { padding: 7px 26px 7px 0; } ${L} .hx-q { padding: 1px 26px 7px 0; } ${L} .hx-head { padding-left: 8px; }
     ${L} .hx-head { gap: 8px; }
     ${L} .hx-day { flex-basis: 38px; height: 38px; } ${L} .hx-day small { font-size: 8px; } ${L} .hx-day .hx-n { font-size: 17px; margin-top: 2px; }
-    ${L} .hx-main { gap: 5px; } ${L} #loc-name { font-size: 12.5px !important; }
+    ${L} .hx-main { gap: 4px; } ${L} .hx-yr { font-size: 9px; } ${L} #loc-name { font-size: 12.5px !important; }
     ${L} .hx-q > * { margin: 5px 0 0 9px !important; }
     ${L} .hx-q > #hud-guide::before, ${L} .hx-q > .dayev::before, ${L} .hx-q > .finstar::before { top: 5px; width: 6px; height: 6px; }
     ${L} .hx-q > #hud-guide, ${L} .hx-q > .dayev, ${L} .hx-q > .finstar { padding-left: 17px !important; }

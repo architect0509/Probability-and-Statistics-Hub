@@ -486,6 +486,18 @@ function questGoal(qid) {
     const o = npc('outlier', MAP.id === 'dun2' ? '아웃라이어 군주에게 말을 걸어(E) 「싸운다」를 고르자. 먼저 「대화를 시도한다」에 성공하면 첫 공격이 약해진다. 포션을 챙기자.' : '봉인문 아래 분산의 미궁으로 내려가, 1층의 아래층 계단을 찾아 최하층으로 가자.', '싸운다');
     return o;
   }
+  if (qid === 's_haunt' && MAPS.haunt) { // 괴담 「열세 번째 표본」 길안내
+    const H = MAPS.haunt, mid = { map: 'haunt', x: Math.floor(H.w / 2), y: Math.floor(H.h / 2) };
+    if (step === 0) return Object.assign(mid, { label: '버려진 저택 · 그레이가', hint: '숲 남서쪽 끝의 버려진 저택으로 들어가 보자.' });
+    if (step === 1) {
+      const sg = H.signs || {}; const ent = Array.isArray(sg) ? [] : Object.keys(sg).map(k => [k, sg[k]]);
+      const un = ent.find(([k, id]) => /^haunt_d/.test(id) && !S.read[id]);
+      if (un) { const [x, y] = un[0].split(',').map(Number); return { map: 'haunt', x, y, label: '흩어진 일기장', hint: `저택 곳곳의 일기장을 읽자. (${typeof hauntDiariesRead === 'function' ? hauntDiariesRead() : 0}/3)` }; }
+      return Object.assign(mid, { label: '저택 안쪽', hint: '일기장 세 장을 다 읽었다. 저택 안을 걸어 다니면 무언가가 나타난다…' });
+    }
+    if (step === 2) return flag('haunt_clear') ? npc('lina', '그림자가 사라졌다. 창가의 리나에게 「작별 인사를 한다」를 고르자.', '작별 인사') : npc('edgar', '책상 앞 그림자 에드거에게 말을 걸어 「장부의 숫자를 바로잡는다」를 고르자.', '장부의 숫자');
+    if (step === 3) return npc('veil', '여관 2층의 베일에게 「숲속 저택 이야기를 꺼낸다」를 고르자.', '숲속 저택');
+  }
   if (qid === 'main3') { // 제3막 「붉은 꿈」 길안내
     const bed = tile('inn2', 'Y', '여관 2층 객실 침대', '여관 2층 객실의 침대 앞에서 E — 잠을 자자. (집이 있으면 집 침대도 된다)');
     if (step === 0 || step === 2) return Object.assign(bed || {}, step === 2 ? { hint: '다시 침대에서 잠들어 꿈에서 깨어나자. 여관 2층 객실 침대 앞에서 E.' } : {});
@@ -525,7 +537,7 @@ function currentGoal() {
   const sg = storyGoal(), mg = questGoal('main');
   if (sg && (!mg || sg.area)) return sg;
   if (mg) return mg;
-  for (const q of ['main3', 's_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; } // 제3막이 진행 중이면 그 안내가 먼저
+  for (const q of ['main4', 'main3', 's_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; } // 제3막이 진행 중이면 그 안내가 먼저
   return null;
 }
 // 맵 사이 연결
