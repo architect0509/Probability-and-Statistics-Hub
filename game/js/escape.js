@@ -14,7 +14,7 @@
     try { if (typeof panelOpen !== 'undefined' && panelOpen) closePanel(); } catch (e) {}
     try { EVT = null; } catch (e) {}
     try { transitioning = false; } catch (e) {}
-    ['#combat', '.bfx', '.dcard', '#bquiz', '.sleep-fade'].forEach(q => document.querySelectorAll(q).forEach(el => { try { if (q === '#combat') el.classList.remove('on'); else el.remove(); } catch (e) {} }));
+    (window.BATTLE_ABORT && BATTLE_ABORT()), ['#combat', '#pkb', '.bfx', '.dcard', '#bquiz', '.sleep-fade'].forEach(q => document.querySelectorAll(q).forEach(el => { try { if (q === '#combat') el.classList.remove('on'); else el.remove(); } catch (e) {} }));
     ['_raidOn', '_biasFx', '_dayCard', '_elseOn', '_tutOpen', '_evtLock', '_phoneOn'].forEach(k => { try { window[k] = false; } catch (e) {} });
     try { const f = document.getElementById('fade'); if (f) f.classList.remove('on'); } catch (e) {}
     try { const t = document.getElementById('tut'); if (t) t.classList.remove('open'); } catch (e) {}
