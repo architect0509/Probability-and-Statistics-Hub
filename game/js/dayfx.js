@@ -15,7 +15,7 @@
   const titleOn = () => { const t = document.getElementById('title'); return !!(t && t.classList.contains('open')); };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const THEME = { none: ['#ffe9a8', '#f0b43a'], cabbage: ['#c8f0a0', '#4aa84a'], party: ['#ffc8e0', '#e84a8a'], festival: ['#fff0a0', '#e8903a'], meteor: ['#8aa0ff', '#2a2a6a'], pigeon: ['#e0e4ec', '#7a8aa0'], rain: ['#a8d0f0', '#3a6aa8'], market: ['#ffe0b0', '#c8783a'], lucky: ['#c8ffb0', '#3a9a4a'], calm: ['#d0f4e0', '#4aa88a'], onsen: ['#ffd8c8', '#d86a4a'], study: ['#e0d4ff', '#6a4ab8'], halluc: ['#3a0006', '#000000'] };
-  const ENDLINE = { none: '평범한 하루가 저문다.', cabbage: '양배추들이 밭으로 돌아갔다. 사각사각…', party: '여관의 불이 하나둘 꺼진다.', festival: '노점이 접히고 광장이 조용해진다.', meteor: '마지막 별똥별이 사라졌다.', pigeon: '비둘기들이 둥지로 돌아갔다. 구구.', rain: '빗소리가 멎었다.', market: '떠돌이 상인이 다음 마을로 떠났다.', lucky: '행운이 조용히 등을 돌린다.', calm: '편향단의 소풍이 끝났다. …내일은 조심하자.', onsen: '온천의 김이 잦아든다.', study: '도서관 서가가 다시 잠긴다.', halluc: '…꿈에서 깨어났다.' };
+  const ENDLINE = { none: '평범한 하루가 저문다.', cabbage: '양배추들이 밭으로 돌아갔다. 사각사각…', party: '여관의 불이 하나둘 꺼진다.', festival: '노점이 접히고 광장이 조용해진다.', meteor: '마지막 별똥별이 사라졌다.', pigeon: '비둘기들이 둥지로 돌아갔다. 구구.', rain: '빗소리가 멎었다.', market: '떠돌이 상인이 다음 마을로 떠났다.', lucky: '행운이 조용히 등을 돌린다.', calm: '편향단의 소풍이 끝났다. …내일은 조심하자.', onsen: '온천의 김이 잦아든다.', study: '도서관 서가가 다시 잠긴다.', halluc: '…꿈에서 깨어났다. 아직, 312년이 아니다.' };
 
   // ======================================================================
   // 🎬 날 시작 · 끝 카드
@@ -27,7 +27,7 @@
     if (D()[now]) CQ.push(['start', now]);
   }
   window.DAY_FX = { changed: (prev, now, real) => { queueCards(prev, now, real); applyHalluc(); }, busy: () => showing || CQ.length > 0 };
-  function freeToShow() { return S && MAP && !titleOn() && !dlgOpen && !cutOpen && !transitioning && !document.querySelector('.sleep-fade') && !window._tutOpen; }
+  function freeToShow() { return S && MAP && typeof started !== 'undefined' && started && !titleOn() && !dlgOpen && !cutOpen && !transitioning && !document.querySelector('.sleep-fade') && !window._tutOpen; }
   setInterval(() => { try { if (!showing && CQ.length && freeToShow()) playCard(CQ.shift()); } catch (e) { showing = false; } }, 300);
   function playCard([kind, id]) {
     const d = D()[id] || {}, th = THEME[id] || THEME.none, c = gameClock();
@@ -51,6 +51,7 @@
   function applyHalluc() {
     const on = isH();
     document.body.classList.toggle('halluc', on);
+    try { if (window.AudioSys && AudioSys.eerie) AudioSys.eerie(on); } catch (e) {}
     if (on) { emptyActors(); glitchAll(); } else restoreText();
     if (on !== applyHalluc._was && typeof MAP !== 'undefined' && MAP) { const was = applyHalluc._was; applyHalluc._was = on; try { renderMapDirty = true; } catch (e) {} if (was && !on) { try { spawnActors(); } catch (e) {} } } // 깨어나면 사람들이 돌아온다
   }
@@ -58,11 +59,25 @@
   // 사람이 아무도 없다 (몬스터 · 편향단 · 돌발 인물 포함 전부)
   function emptyActors() { if (typeof ACTORS === 'undefined') return; for (let i = ACTORS.length - 1; i >= 0; i--) { const a = ACTORS[i]; if (a !== PLAYER) ACTORS.splice(i, 1); } }
   if (typeof spawnActors === 'function') { const _sa = spawnActors; window.spawnActors = spawnActors = function () { const r = _sa.apply(this, arguments); try { if (isH()) emptyActors(); } catch (e) {} return r; }; }
-  ['maybeRandomEvent', 'maybeBias', 'maybeElsewhere', 'maybeQuiz', 'maybePopQuiz'].forEach(k => {
+  ['maybeRandomEvent', 'maybeBias', 'maybeElsewhere', 'maybeQuizEncounter'].forEach(k => {
     if (typeof window[k] !== 'function') return; const f = window[k];
     window[k] = function () { if (isH()) return false; return f.apply(this, arguments); };
-    try { if (k === 'maybeRandomEvent') maybeRandomEvent = window[k]; if (k === 'maybeBias') maybeBias = window[k]; } catch (e) {}
+    try { if (k === 'maybeRandomEvent') maybeRandomEvent = window[k]; if (k === 'maybeBias') maybeBias = window[k]; if (k === 'maybeQuizEncounter') maybeQuizEncounter = window[k]; } catch (e) {}
   });
+  // 이날은 아무도 만나지 않는다: 사람이 나오는 대화 · 컷씬은 열리지 않는다 (꿈 이야기 장면만 예외)
+  if (typeof openTurn === 'function') { const _ot = openTurn; window.openTurn = openTurn = function (t) {
+    try { if (isH() && t && !t.hzKeep && !t.isDeath && t.who && NPCS[t.who] && !NPCS[t.who].monster) {
+      // 사람 대신 「아무도 없다」 창 (부른 쪽이 창을 기다리다 멈추지 않게, 창은 열고 닫히게 한다)
+      try { EVT = null; window._evtLock = 0; } catch (e) {}
+      return _ot.call(this, { obj: 'candle', title: '…', sub: '아무도 없다', hzKeep: true, noIgnore: true, desc: '누군가 부른 것 같아 돌아보았다.\n…아무도 없다. 바닥의 붉은 자국만 조금 더 번져 있다.', choices: [{ t: '…', run: () => null }] });
+    } } catch (e) {}
+    return _ot.apply(this, arguments); }; }
+  // 혹시 멈춘 상태가 남으면 풀어 준다 (창이 없는데 이벤트 잠금이 걸려 있을 때)
+  let stuckT = 0;
+  setInterval(() => { try { if (!isH() || dlgOpen || cutOpen || transitioning || panelOpen) { stuckT = 0; return; } if ((typeof EVT !== 'undefined' && EVT) || (window._evtLock || 0) > Date.now() + 4000) { if (++stuckT > 3) { EVT = null; window._evtLock = 0; stuckT = 0; } } else stuckT = 0; } catch (e) {} }, 1000);
+  if (typeof playCut === 'function') { const _pc = playCut; window.playCut = playCut = function () { if (isH()) return; return _pc.apply(this, arguments); }; }
+  // 퀘스트 글자는 깨지지 않게 (진행은 해야 하니까)
+  if (typeof openPanel === 'function') { const _op = openPanel; window.openPanel = openPanel = function (kind) { const b = document.getElementById('panel-body'); if (b) b.classList.toggle('hz-keep', kind === 'quest'); const r = _op.apply(this, arguments); return r; }; }
   // 무너진 건물 · 피 웅덩이: 지도 그림 위에 덧칠
   if (typeof renderMapLayer === 'function') {
     const _rl = renderMapLayer;
@@ -118,7 +133,8 @@
     return out;
   }
   const SKIP = 'SCRIPT,STYLE,TEXTAREA,INPUT,OPTION,CANVAS,svg';
-  function okNode(n) { const p = n.parentElement; if (!p) return false; if (SKIP.includes(p.tagName)) return false; if (p.closest('.dcard,#title,#loading,.tst-more,.hz-keep')) return false; return !!n.data.trim(); }
+  function okNode(n) { const p = n.parentElement; if (!p) return false; if (SKIP.includes(p.tagName)) return false; if (p.closest('.dcard,#title,#loading,.tst-more,.hz-keep,#hud .locbox,.fs-goal,.choice.quest,[data-kind="quest"]')) return false;
+    if (/^\s*[📜📍🗺✅🎯]/u.test((p.closest('.tst') || p).textContent || '')) return false; return !!n.data.trim(); }
   function gNode(n) {
     if (!okNode(n)) return;
     const prev = ORIG.get(n);
@@ -211,7 +227,7 @@
     if (S.gold < PRICE) return { obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠링… 잔액이 부족합니다. 운명은 외상이 안 됩니다.」', choices: [{ t: '돌아선다', run: () => null }] };
     S.gold -= PRICE; try { syncHUD(); } catch (e) {}
     S.dayNext = k; try { save(); AudioSys.sfx('coin'); } catch (e) {}
-    const odd = k === 'halluc' ? '\n자판기 화면이 잠깐 붉게 번쩍였다. 「…정말요?」라는 글자가 스쳐 지나갔다.' : '';
+    const odd = k === 'halluc' ? '\n자판기 화면이 잠깐 붉게 번쩍였다. 「…정말요? 그날은 소문이 아닙니다. 312년의 하루를 빌려 오는 겁니다.」라는 글자가 스쳐 지나갔다.' : '';
     return { obj: 'crystal', title: '🔮 예지 완료', noIgnore: true, desc: `덜컹! 배출구에서 작은 캡슐이 굴러 나온다. 안에 쪽지가 들어 있다.\n\n<b>「내일은 ${d.ic} ${esc(d.n)}」</b>${odd}\n\n<span class="ex">💡 다음 날 아침 6시에 그날이 된다. (자고 일어나도 된다)</span>`, choices: [{ t: '캡슐을 주머니에 넣는다', run: () => null }] };
   }
   function rewind() {

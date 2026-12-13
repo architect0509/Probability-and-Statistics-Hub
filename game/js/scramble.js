@@ -37,7 +37,7 @@
   const lastText = new WeakMap();
   function watchLive(el) {
     if (!el || el._scrW) return; el._scrW = true;
-    const mo = new MutationObserver(() => { const j = RUN.get(el); if (j && j.busy) return; if (j) return; const t = el.textContent; if (t === lastText.get(el)) return; const prev = lastText.get(el) || ''; lastText.set(el, t); scrambleText(el, t, { from: prev }); });
+    const mo = new MutationObserver(() => { if (document.body.classList.contains('halluc')) return; /* 환각의 날: 글자 깨짐과 서로 되풀이되지 않게 */ const j = RUN.get(el); if (j && j.busy) return; if (j) return; const t = el.textContent; if (t === lastText.get(el)) return; const prev = lastText.get(el) || ''; lastText.set(el, t); scrambleText(el, t, { from: prev }); });
     mo.observe(el, { childList: true, characterData: true, subtree: true });
   }
   // 새로 나타나는 연출 요소: 처음 한 번 스크램블
