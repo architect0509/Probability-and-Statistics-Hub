@@ -426,8 +426,8 @@ function quizTurn(o) {
     const nextQ = res && res.help && res.help.q && res.help.q !== q; // 연속 문제: 다음 문제의 힌트는 그대로
     // 연속 문제: 해설(오답 풀이 · 전투 한마디)이 있으면 먼저 해설 창을 보여 주고, 버튼 하나로 다음 문제에 넘어간다
     // (시간 제한이 흐르는 레이드만 예외: 해설 창 없이 바로 다음 문제)
-    const timed = o.fast && !(window._raidRB && window._raidRB.noTimer);
-    if (res && res.isQuiz && !timed) {
+    // (시간 제한 레이드도 같다: 해설을 보는 동안은 제한 시간이 멈춘다)
+    if (res && res.isQuiz) {
       let fb = ''; const fm = /<div class="br-fb">([\s\S]*)<\/div>\s*$/.exec(res.desc || '');
       if (fm) { fb = fm[1]; res.desc = res.desc.slice(0, fm.index); }
       if (!ok || fb) {
@@ -435,7 +435,8 @@ function quizTurn(o) {
         const head2 = (o.head || '').replace(/ · \d+\/\d+.*$/, '').replace(/ · WAVE \d+\/\d+/, '');
         const wrap = { who: o.who, obj: o.obj, title: o.title, sub: o.sub, mood: ok ? 'happy' : 'sly', fx: res.fx, roll: res.roll, noIgnore: true,
           desc: `${head2 ? head2 + '\n' : ''}${ok ? '<b>⭕ 정답!</b>' : '<b>❌ 오답이에요.</b> 해설을 확인하고 다음 문제로 넘어가세요.'}\n${fb ? `<div class="br-fb">${fb}</div>` : ''}${ok ? '' : solutionHTML(q, true, picked)}`,
-          choices: [{ t: '다음 문제로 넘어가기 ▶', kind: 'normal', run: () => res }] };
+          choices: [{ t: '다음 문제로 넘어가기 ▶', kind: 'normal', run: () => { const rb = window._raidRB; if (rb && rb.limitAt && wrap._t0) rb.limitAt += Date.now() - wrap._t0; return res; } }] };
+        wrap._t0 = Date.now();
         res.fx = undefined; res.roll = undefined;
         return wrap;
       }

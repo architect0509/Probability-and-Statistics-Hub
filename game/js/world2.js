@@ -911,6 +911,50 @@ function maybeRandomEvent() {
 // ❓ 돌발 퀴즈 — 걷다 보면 출제자가 나타난다
 // -------------------------------------------------------------------------
 const QUIZ_FREQ = { off: 0, normal: [70, 120], often: [30, 60] };
+// 돌발 퀴즈 출제자: 장소마다 여러 사람이 돌아가며 (예전엔 거의 늘 토비였다)
+const QUIZ_HOSTS = {
+  toby: '「저, 저기요!」 견습생 토비가 숨을 헐떡이며 달려온다. 「스승님 숙제인데요, 같이 풀어 주실래요?」',
+  pigeon: '푸드덕! 피존 2세가 머리 위로 날아와 쪽지를 떨어뜨린다. 「구구. 돌발 퀴즈. 맞히면 사례하겠소.」',
+  minji: '「야야야 잠깐만!」 민지가 공책을 들고 달려온다. 「이거 내일 시험 범위인데 너 알아?」',
+  owen: '오웬이 게시판에서 쪽지 한 장을 떼어 온다. 「게시판에 붙은 문제인데요, 아무도 못 풀었어요. 한번 보실래요?」',
+  prime: '프라임이 길을 막는다. 「멈춰라. 문제를 풀지 않으면 7걸음 이상 갈 수 없다. 7은 소수니까.」',
+  lyra: '리라가 류트를 튕기며 다가온다. 「♪ 노래 가사에 문제가 나오는데~ 답을 몰라서 2절을 못 불러요!」',
+  moa: '「얘야, 할미 좀 도와주렴.」 모아 할멈이 장바구니를 내려놓는다. 「손주 숙제인데 할미는 통 모르겠구나.」',
+  godric: '「딸꾹. 거기 모험가!」 고드릭이 술잔을 흔든다. 「내기했거든? 이거 맞히면 내가 쏜다!」',
+  kiara: '키아라가 그을린 얼굴로 뛰쳐나온다. 「실험 기록 계산이 안 맞아! 잠깐만 봐 줘!」',
+  park: '「잠깐, 검문입니다.」 박형사가 수첩을 편다. 「…는 농담이고, 수사에 필요한 계산이 있어서요.」',
+  ch_jei: '「요오오이~ 퀴즈 타임!」 제이가 손가락 총을 쏜다. 「틀리면 킹받는 거임 ㅋㅋ」',
+  bf_kong: '「멍! 편지 배달이요!」 콩이가 봉투를 내민다. 봉투를 열자 문제 한 장이 들어 있다.',
+  bf_sora: '소라가 꼬리를 흔들며 별자리 카드를 펼친다. 「오늘의 운세… 가 아니라 오늘의 문제예요!」',
+  silva: '실바가 나무 위에서 뛰어내린다. 「숲의 기록을 확인 중이야. 이 계산, 네가 해 볼래?」',
+  hans: '한스가 등불을 들어 올린다. 「안개 속에서 길을 찾으려면 머리가 맑아야지. 문제 하나 내마.」',
+  fairy: '반짝! 요정이 코앞에 나타난다. 「요정 퀴즈! 맞히면 행운, 틀리면… 그냥 웃어 줄게!」',
+  bf_dodo: '도도가 도토리를 한 아름 안고 온다. 「도토리를 세다가 헷갈렸어! 이것 좀 같이 풀어 줘!」',
+  woodcutter: '오크통이 도끼를 내려놓는다. 「쉬는 시간이다. 머리 운동이나 하자, 모험가.」',
+  skelly: '덜그럭덜그럭! 어둠 속에서 스켈리가 튀어나온다. 「깜짝 퀴즈! 300년 동안 이것만 기다렸어!」',
+  gamli: '감리가 곡괭이를 기대어 놓는다. 「광석 무게를 재다 막혔다. 계산 좀 도와다오.」'
+};
+const QUIZ_HOST_BY = {
+  town: ['toby', 'pigeon', 'minji', 'owen', 'prime', 'lyra', 'moa', 'godric', 'park', 'ch_jei', 'bf_kong', 'bf_sora', 'kiara'],
+  forest: ['silva', 'hans', 'fairy', 'bf_dodo', 'woodcutter', 'pigeon', 'bf_sora'],
+  dungeon: ['skelly', 'gamli', 'skelly'],
+  interior: null
+};
+function quizHost(dun) {
+  const theme = dun ? 'dungeon' : (MAP.theme === 'forest' ? 'forest' : MAP.theme === 'interior' ? 'interior' : 'town');
+  let pool = QUIZ_HOST_BY[theme];
+  if (!pool) { // 실내: 그 방에 있는 사람 + 토비 · 비둘기
+    pool = ACTORS.filter(a => a !== PLAYER && NPCS[a.id] && !NPCS[a.id].monster && !(NPCS[a.id].look && NPCS[a.id].look.kind)).map(a => a.id);
+    pool = pool.concat(['toby', 'pigeon', 'minji']);
+  }
+  pool = pool.filter(id => NPCS[id]);
+  const recent = S.qzHosts || [];
+  let cand = pool.filter(id => !recent.includes(id)); if (!cand.length) cand = pool;
+  const who = cand[Math.random() * cand.length | 0] || 'toby';
+  S.qzHosts = recent.concat(who).slice(-4);
+  const n = NPCS[who].n || who;
+  return [who, QUIZ_HOSTS[who] || `${n}이(가) 다가온다. 「잠깐! 문제 하나만 같이 풀어 줄래?」`];
+}
 function maybeQuizEncounter() {
   if (!S || dlgOpen || panelOpen || cutOpen || EVT || transitioning || window._tutOpen) return false;
   const f = QUIZ_FREQ[S.quizFreq || 'normal']; if (!f) return false;
@@ -920,8 +964,7 @@ function maybeQuizEncounter() {
   if (S.qzSteps < S.qzNext * (dun ? .7 : 1)) return false;
   S.qzSteps = 0; S.qzNext = f[0] + (Math.random() * (f[1] - f[0]) | 0);
   const dinfo = DUNGEON_INFO[MAP.id];
-  const who = dun ? 'skelly' : (MAP.theme === 'interior' || Math.random() < .8) ? 'toby' : 'pigeon'; // 비둘기는 가끔만
-  const intro = who === 'pigeon' ? '푸드덕! 피존 2세가 머리 위로 날아와 쪽지를 떨어뜨린다. 「구구. 돌발 퀴즈. 맞히면 사례하겠소.」' : who === 'skelly' ? '덜그럭덜그럭! 어둠 속에서 스켈리가 튀어나온다. 「깜짝 퀴즈! 300년 동안 이것만 기다렸어!」' : '「저, 저기요!」 견습생 토비가 숨을 헐떡이며 달려온다. 「스승님 숙제인데요, 같이 풀어 주실래요?」';
+  const [who, intro] = quizHost(dun);
   onoma(who === 'pigeon' ? '푸드덕!' : who === 'skelly' ? '덜그럭!' : '헉헉!', { size: 30, color: '#9fe8ff' });
   S.qStreak = S.qStreak || 0;
   openTurn(quizTurn({ who, casual: true, ch: dinfo ? dinfo.ch : 0, head: `<b>❓ 돌발 퀴즈</b> · 연속 정답 ${S.qStreak}\n${intro}`, after: (ok, q) => {

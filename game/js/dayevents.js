@@ -125,20 +125,19 @@
   const rcv = document.createElement('canvas'); rcv.id = 'dayrain-cv'; document.body.appendChild(rcv);
   const rx = rcv.getContext('2d'); const PX = 3; let drops = [], splash = [], rOn = false, rLast = 0, rFrame = 0, burstUntil = 0;
   function rSize() { const w = Math.ceil(innerWidth / PX), h = Math.ceil(innerHeight / PX); if (rcv.width !== w || rcv.height !== h) { rcv.width = w; rcv.height = h; drops = []; } }
-  function rSeed() { const n = Math.round(rcv.width * rcv.height / 120); while (drops.length < n) drops.push({ x: Math.random() * (rcv.width + 40), y: Math.random() * rcv.height, v: 3.2 + Math.random() * 1.6, g: rcv.height * (.55 + Math.random() * .45), a: .55 + Math.random() * .4 }); }
+  // 빗방울: 성기고 흐리게, 30fps로 부드럽게 비스듬히 (꼬리는 점점 옅어진다)
+  function rSeed() { const n = Math.round(rcv.width * rcv.height / 300); while (drops.length < n) drops.push({ x: Math.random() * (rcv.width + 40), y: Math.random() * rcv.height, v: 1.6 + Math.random() * 1.1, g: rcv.height * (.5 + Math.random() * .5), a: .22 + Math.random() * .2, l: 3 + (Math.random() * 3 | 0) }); }
   function rStep(t) {
     if (!rOn) return; requestAnimationFrame(rStep);
-    if (t - rLast < 66) return; rLast = t; rFrame ^= 1;               // 약 15fps 도트 애니메이션
+    if (t - rLast < 33) return; rLast = t;
     rSize(); rSeed(); const W = rcv.width, H = rcv.height; rx.clearRect(0, 0, W, H);
     for (const d of drops) {
-      d.y += d.v; d.x -= d.v * .3;
-      if (d.y >= d.g) { if (Math.random() < .6) splash.push({ x: d.x | 0, y: d.g | 0, f: 0 }); d.y = -4 - Math.random() * 20; d.x = Math.random() * (W + 40); d.g = H * (.55 + Math.random() * .45); }
-      const x = d.x | 0, y = d.y | 0;
-      rx.fillStyle = `rgba(200,225,255,${d.a})`;
-      if (rFrame) { rx.fillRect(x, y, 1, 4); rx.fillRect(x + 1, y - 1, 1, 1); } else { rx.fillRect(x, y, 1, 3); rx.fillStyle = `rgba(235,245,255,${d.a})`; rx.fillRect(x, y + 3, 1, 1); }
+      d.y += d.v; d.x -= d.v * .22;
+      if (d.y >= d.g) { if (Math.random() < .35) splash.push({ x: d.x | 0, y: d.g | 0, f: 0 }); d.y = -4 - Math.random() * 30; d.x = Math.random() * (W + 40); d.g = H * (.5 + Math.random() * .5); }
+      const x = Math.round(d.x), y = Math.round(d.y);
+      for (let k = 0; k < d.l; k++) { rx.fillStyle = `rgba(205,225,250,${(d.a * (1 - k / (d.l + 1))).toFixed(3)})`; rx.fillRect(x + Math.round(k * .22), y - k, 1, 1); }
     }
-    rx.fillStyle = 'rgba(215,235,255,.6)';
-    splash = splash.filter(s => { if (s.f === 0) { rx.fillRect(s.x - 1, s.y, 1, 1); rx.fillRect(s.x + 1, s.y, 1, 1); rx.fillRect(s.x, s.y - 1, 1, 1); } else { rx.fillRect(s.x - 2, s.y - 1, 1, 1); rx.fillRect(s.x + 2, s.y - 1, 1, 1); } return ++s.f < 2; });
+    splash = splash.filter(s => { const al = s.f < 3 ? .22 : .12; rx.fillStyle = `rgba(215,232,255,${al})`; const r = s.f < 3 ? 1 : 2; rx.fillRect(s.x - r, s.y, 1, 1); rx.fillRect(s.x + r, s.y, 1, 1); return ++s.f < 6; });
   }
   function setRain(on) { rain.classList.toggle('on', on); rcv.classList.toggle('on', on); if (on && !rOn) { rOn = true; requestAnimationFrame(rStep); } else if (!on) rOn = false; }
   window.DAYRAIN_BURST = ms => { burstUntil = Date.now() + (ms || 25000); syncRain(); };
@@ -169,9 +168,9 @@
   #hud .topbar .locbox .dayev { margin-top: 5px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 3px; font: 800 11px/1.5 'Galmuri11', sans-serif; color: #e8dcc8; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
   #hud .topbar .locbox .dayev.special { color: #2a1a08; background: linear-gradient(180deg, #ffe27a, #f0b43a); box-shadow: 0 0 0 1px #6a3a10, 0 0 10px rgba(255,210,80,.45); animation: dayevGlow 2.4s ease-in-out infinite; }
   @keyframes dayevGlow { 50% { box-shadow: 0 0 0 1px #6a3a10, 0 0 16px rgba(255,210,80,.75); } }
-  #dayrain { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1.5s; background: rgba(30,50,85,.16); }
+  #dayrain { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1.5s; background: rgba(30,50,85,.09); }
   #dayrain-cv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 4; pointer-events: none; image-rendering: pixelated; opacity: 0; transition: opacity 1.5s; }
-  #dayrain-cv.on { opacity: 1; }
+  #dayrain-cv.on { opacity: .85; }
   #dayrain.on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { #dayrain { animation: none; } }`;
   document.head.appendChild(st);
