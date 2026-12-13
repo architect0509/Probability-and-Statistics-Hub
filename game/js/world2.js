@@ -195,7 +195,7 @@ Object.assign(NPCS, {
     topic: '왕은 평균을 다스리지 않네. 분산을 다스리지. 백성들이 너무 멀리 흩어지지 않도록.',
     acts: [
       { t: '세 던전 정복을 보고한다', req: S => dunCleared().length === 3 && !flag('once_king_report'), once: 'king_report', ok: '세 수호자의 증표를 내밀자 국왕이 왕좌에서 일어난다. 「서쪽의 추정, 남쪽의 검정, 동쪽의 범주… 그대가 모두 정리했군!」 궁정 악사들이 1.96박자로 팡파르를 분다.', okFx: { gold: 150, focus: 3, item: 'cookie', questDone: 's_dungeon', ach: 'dungeon', aff: 3 } },
-      { t: '세 던전에 대해 묻는다', ok: S => { const c = Object.keys(S.read).length; return `「잘 듣게. 서쪽 성문 밖은 「${DUNGEON_INFO.dunW.n}」, 표지판 ${DUNGEON_INFO.dunW.need}개. 남쪽 성문 밖은 「${DUNGEON_INFO.dunS.n}」, ${DUNGEON_INFO.dunS.need}개. 동쪽 숲 끝은 「${DUNGEON_INFO.dunE.n}」, ${DUNGEON_INFO.dunE.need}개. 결계는 읽은 표지판의 수만 센다네.」\n\n📖 지금까지 읽은 표지판: <b>${c}개</b>\n\n「각 던전 끝의 수호자를 쓰러뜨리고 오게. 상을 내리지.」`; }, okFx: { quest: ['s_dungeon', 0] } },
+      { t: '세 던전에 대해 묻는다', ok: S => { const c = Object.keys(S.read).length; return `「잘 듣게. 서쪽 성문 밖은 「${DUNGEON_INFO.dunW.n}」, 표지판 ${DUNGEON_INFO.dunW.need}개. 남쪽 성문 밖은 「${DUNGEON_INFO.dunS.n}」, ${DUNGEON_INFO.dunS.need}개. 동쪽 숲 끝은 「${DUNGEON_INFO.dunE.n}」, ${DUNGEON_INFO.dunE.need}개. 결계는 읽은 표지판의 수만 센다네.」\n\n📖 지금까지 읽은 표지판: <b>${c}개</b>\n\n「각 던전 끝의 수호자를 쓰러뜨리고 오게. 상을 내리지.」`; }, okFx: { quest: ['s_dungeon', 1] } }, // 묻고 나면 「수호자를 쓰러뜨린다」 단계로 (예전엔 0단계에 머물러 길안내가 계속 「묻는다」였다)
       { t: '왕의 시험을 청한다 (3문제 중 2개)', tag: '📝 시험 · 보상 50G', once: 'king_trial', go: n => bossTrial('stokas', 0, 3, 2, { gold: 50, item: 'potion', aff: 2, flag: 'once_king_trial' }, '「훌륭하다! 짐의 왕국에 그대 같은 표본이 n명만 더 있으면…」', '「흠. 아직 자유도가 부족하군. 다시 오게.」') },
       LEAVE] },
   aegis: { n: '아이기스', title: '근위대장', map: 'castle', look: L({ hair: '#c08a3a', cloth: '#2f4a7a', type: 'armor', hat: 'helmet', accent: '#2f7ae0', hairStyle: 'long', skin: SKIN[0], eye: '#2a4a8a' }), mood: 'neutral', aff: 0,
@@ -486,6 +486,12 @@ function questGoal(qid) {
     const o = npc('outlier', MAP.id === 'dun2' ? '아웃라이어 군주에게 말을 걸어(E) 「싸운다」를 고르자. 먼저 「대화를 시도한다」에 성공하면 첫 공격이 약해진다. 포션을 챙기자.' : '봉인문 아래 분산의 미궁으로 내려가, 1층의 아래층 계단을 찾아 최하층으로 가자.', '싸운다');
     return o;
   }
+  if (qid === 'main3') { // 제3막 「붉은 꿈」 길안내
+    const bed = tile('inn2', 'Y', '여관 2층 객실 침대', '여관 2층 객실의 침대 앞에서 E — 잠을 자자. (집이 있으면 집 침대도 된다)');
+    if (step === 0 || step === 2) return Object.assign(bed || {}, step === 2 ? { hint: '다시 침대에서 잠들어 꿈에서 깨어나자. 여관 2층 객실 침대 앞에서 E.' } : {});
+    if (step === 1) { const m = MAPS.town; return { map: 'town', x: m.cx, y: m.cy, label: '광장 분수', hint: '아무도 없는 광장… 분수 앞으로 가 보자.' }; }
+    if (step === 3) return npc('estima', '추정의 탑 2층(오른쪽 위 계단)의 대현자 에스티마에게 말을 걸어 꿈 이야기를 하자.');
+  }
   if (qid === 's_dungeon') {
     if (step === 0) return npc('stokas', '북쪽 왕성 알현실의 국왕에게 「세 던전에 대해 묻는다」를 고르자.', '세 던전에 대해');
     if (step >= 2 || dunCleared().length === 3) return npc('stokas', '국왕에게 「세 던전 정복을 보고한다」를 고르자.', '세 던전 정복을');
@@ -519,7 +525,7 @@ function currentGoal() {
   const sg = storyGoal(), mg = questGoal('main');
   if (sg && (!mg || sg.area)) return sg;
   if (mg) return mg;
-  for (const q of ['s_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; }
+  for (const q of ['main3', 's_dungeon'].concat(Object.keys(QUESTS))) { const g = questGoal(q); if (g) return g; } // 제3막이 진행 중이면 그 안내가 먼저
   return null;
 }
 // 맵 사이 연결

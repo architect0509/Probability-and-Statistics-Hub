@@ -38,29 +38,46 @@
     '불이… 분수까지 왔어', '괜찮아. 아직 아무도 몰라', '기억해 줘. 우리가 있었다는 걸', '312년. 잊지 마', '손을 놓지 말았어야 했는데', '종소리가… 멈췄어', '다음엔 지켜 줄게. 꼭',
     // 전쟁으로 마을 사람 모두가 쓰러진 미래(312년 대분산 전쟁)의 메아리
     '종을 쳐! 전쟁이야!', '애들부터 성 안으로…! 서둘러!', '성문이… 성문이 뚫렸어요!', '할미가 막아 주마. 어서 가거라', '광장에 아무도 없어. 이제, 아무도', '아무도… 남지 않았어',
-    '빵 굽는 냄새가 그리워', '이 마을, 정말 좋아했는데', '내일 같이 가자고 했잖아…', '여관 불은… 누가 꺼 줄까'];
+    '빵 굽는 냄새가 그리워', '이 마을, 정말 좋아했는데', '내일 같이 가자고 했잖아…', '여관 불은… 누가 꺼 줄까',
+    // 살려 달라는 비명
+    '살려 주세요…', '누구 없어요? 제발…', '여기 사람 있어요! 여기…!', '문 좀 열어 줘… 제발', '엄마, 어디 있어?', '아파… 너무 아파', '숨이… 안 쉬어져', '불이야! 불이야!', '제발, 아이만이라도…', '살려 줘… 살려…',
+    // 후회
+    '그때 도망쳤어야 했는데', '한 번만 더 안아 줄걸', '왜 아무도 오지 않았지', '미안하다는 말도 못 했어', '조금만 더 빨랐다면…', '괜찮다고 거짓말했어', '내일이 올 줄 알았어', '그 손을 왜 놓았을까'];
+  // 작은 조각들 (화면 곳곳에 희미하게)
+  const FRAG = ['살려', '제발', '미안해', '여기…', '엄마', '아파', '왜', '도와줘', '지켜 줘', '…누구', '숨', '불', '기다려', '같이 가'];
   const wst = document.createElement('style');
   wst.textContent = `.hz-wh { position: fixed; left: 50%; top: 34%; z-index: 60; transform: translate(-50%, -50%); max-width: 86vw; pointer-events: none; text-align: center; white-space: nowrap;
     font: 700 clamp(15px, 2.4vw, 22px) 'Galmuri11', serif; letter-spacing: .12em; color: #ffe6e0; text-shadow: 0 0 8px rgba(255,40,40,.75), 0 0 22px rgba(120,0,0,.8), 0 2px 0 #000; opacity: 0; filter: blur(3px); transition: opacity 1.6s ease, filter 1.6s ease, letter-spacing 5s ease; }
-  .hz-wh.on { opacity: .92; filter: blur(0); letter-spacing: .2em; } .hz-wh.out { opacity: 0; filter: blur(4px); }
+  .hz-wh.on { opacity: .82; filter: blur(.6px); letter-spacing: .2em; } .hz-wh.out { opacity: 0; filter: blur(5px); }
+  .hz-wh::after { content: attr(data-t); position: absolute; left: 0; right: 0; top: 0; transform: translate(3px, 2px); opacity: .35; filter: blur(2.5px); color: #ff9a8a; } /* 먹먹한 잔향 */
+  .hz-fr { position: fixed; z-index: 59; pointer-events: none; font: 400 clamp(10px, 1.3vw, 13px) 'Galmuri11', serif; color: rgba(255,200,190,.0); text-shadow: 0 0 6px rgba(160,0,0,.8); filter: blur(1.4px); transition: color 2.2s ease, filter 2.2s ease; white-space: nowrap; }
+  .hz-fr.on { color: rgba(255,210,200,.42); filter: blur(.8px); } .hz-fr.out { color: rgba(255,200,190,0); filter: blur(3px); }
   @media (max-width: 520px) { .hz-wh { white-space: normal; } }`;
   document.head.appendChild(wst);
   let nextW = 0, order = [];
   function whisperNoise() { try { if (AudioSys && AudioSys.sfx) AudioSys.sfx('secret'); } catch (e) {} }
   function whisper() {
     if (!order.length) order = WH.map((_, i) => i).sort(() => Math.random() - .5);
-    const el = document.createElement('div'); el.className = 'hz-wh hz-keep'; el.setAttribute('data-noglitch', '1'); el.textContent = WH[order.pop()];
-    document.body.appendChild(el); whisperNoise();
+    const el = document.createElement('div'); el.className = 'hz-wh hz-keep'; el.setAttribute('data-noglitch', '1'); const tx = WH[order.pop()]; el.textContent = tx; el.setAttribute('data-t', tx);
+    document.body.appendChild(el);
+    const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(frag, 600 + i * 900 + Math.random() * 700);
     requestAnimationFrame(() => el.classList.add('on'));
     setTimeout(() => el.classList.add('out'), 4800); setTimeout(() => el.remove(), 6800);
   }
+  function frag() {
+    const f = document.createElement('div'); f.className = 'hz-fr hz-keep'; f.textContent = FRAG[Math.floor(Math.random() * FRAG.length)] + (Math.random() < .5 ? '…' : '');
+    f.style.left = (8 + Math.random() * 80) + 'vw'; f.style.top = (14 + Math.random() * 66) + 'vh'; document.body.appendChild(f);
+    requestAnimationFrame(() => f.classList.add('on')); setTimeout(() => f.classList.add('out'), 2600 + Math.random() * 1500); setTimeout(() => f.remove(), 5600);
+  }
+  let nextF = 0;
+  setInterval(() => { try { if (!isH() || (typeof cutOpen !== 'undefined' && cutOpen)) return; const now = Date.now(); if (now > nextF) { frag(); nextF = now + 5000 + Math.random() * 9000; } } catch (e) {} }, 1000);
   setInterval(() => {
     try {
       if (!isH() || typeof MAP === 'undefined' || !MAP) { nextW = 0; return; }
-      const now = Date.now(); if (!nextW) { nextW = now + 12000 + Math.random() * 8000; return; }
+      const now = Date.now(); if (!nextW) { nextW = now + 6000 + Math.random() * 5000; return; }
       if (now < nextW) return;
       if ((typeof cutOpen !== 'undefined' && cutOpen) || document.querySelector('.hz-wh, .dcard')) { nextW = now + 4000; return; }
-      whisper(); nextW = now + 45000 + Math.random() * 50000;
+      whisper(); nextW = now + 16000 + Math.random() * 16000;
     } catch (e) {}
   }, 1000);
   if (typeof drawAmbient === 'function') {
