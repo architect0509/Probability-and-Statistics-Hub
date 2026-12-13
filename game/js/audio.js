@@ -266,13 +266,14 @@ const AudioSys = (() => {
   // minstrel: 마을(낮·밤)·건물 안·타이틀·숲·엔딩 / (대화 · 컷씬은 따로 곡을 바꾸지 않고 배경음악 그대로) / foreboding: 동굴·지하수로·미궁·던전·보스·감옥·유령 저택
   // night: 밤의 바깥(중앙 성 · 동서남북) / frosylva: 동 · 서 · 남 숲(낮) / throne: 편향단 · 전투  — PeriTune (peritune.com)
   const FILE_TRACKS = { minstrel: 'assets/bgm/minstrel.mp3', foreboding: 'assets/bgm/foreboding.mp3',
-    night: 'assets/bgm/night.mp3', frosylva: 'assets/bgm/frosylva.mp3', throne: 'assets/bgm/black_throne.mp3' };
+    night: 'assets/bgm/night.mp3', frosylva: 'assets/bgm/frosylva.mp3', throne: 'assets/bgm/black_throne.mp3', halluc: 'assets/bgm/deep_frost.mp3' };
+  const TRACK_GAIN = { halluc: 0.45 }; // 환각의 날 곡은 작게 (지지직 노이즈가 더 잘 들리게)
   const PLACE_TRACKS = new Set(['minstrel', 'night', 'frosylva']); // 장소 음악: 다시 들어와도 이어서
   const THEME_MAPS = new Set(['title', 'town', 'house', 'inn', 'innroom', 'shop', 'smithy', 'alchemy', 'lab', 'temple', 'library', 'archive', 'observatory', 'tower', 'court', 'calm', 'forest', 'ending']);
-  const FILE_ALIAS = { cave: 'foreboding', dungeon: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding', night_out: 'night', frosylva: 'frosylva', bias: 'throne', battle: 'throne', boss: 'throne' };
+  const FILE_ALIAS = { cave: 'foreboding', dungeon: 'foreboding', prison: 'foreboding', haunt: 'foreboding', epic: 'foreboding', night_out: 'night', frosylva: 'frosylva', halluc: 'halluc', bias: 'throne', battle: 'throne', boss: 'throne' };
   const THEME_GAIN = 0.42; // 녹음 곡은 효과음보다 한발 뒤로
   const els = {}; let fades = {}, retryOn = false;
-  const themeTarget = () => (vol.on ? vol.music * THEME_GAIN : 0);
+  const themeTarget = k => (vol.on ? vol.music * THEME_GAIN * ((k && TRACK_GAIN[k]) || 1) : 0);
   const fileOf = name => FILE_ALIAS[name] || (THEME_MAPS.has(name) ? 'minstrel' : null);
   function ramp(k, to, ms, after) {
     const el = els[k]; if (!el) return; clearInterval(fades[k]);
@@ -280,7 +281,7 @@ const AudioSys = (() => {
     fades[k] = setInterval(() => { const q = Math.min(1, (performance.now() - t0) / ms); el.volume = Math.max(0, Math.min(1, from + (to - from) * q)); if (q >= 1) { clearInterval(fades[k]); after && after(); } }, 30);
   }
   function fileStart(k) {
-    if (!els[k]) { const el = new Audio(FILE_TRACKS[k]); el.loop = true; el.preload = 'auto'; el.volume = 0; els[k] = el; }
+    if (!els[k]) { const el = new Audio(FILE_TRACKS[k]); el._k = k; el.loop = true; el.preload = 'auto'; el.volume = 0; els[k] = el; }
     const el = els[k]; el._want = true; applyRate(el);
     const p = el.play();
     if (p && p.catch) p.catch(() => { // 자동 재생이 막히면 첫 클릭/키 입력 때 다시
@@ -288,33 +289,56 @@ const AudioSys = (() => {
       const go = () => { retryOn = false; window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); Object.keys(els).forEach(n => { if (els[n]._want) fileStart(n); }); };
       window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
     });
-    ramp(k, themeTarget(), 900);
+    ramp(k, themeTarget(k), 900);
   }
   // 👁 환각의 날: 배경음을 느리고 낮게(음높이째로 늘어지게) + 지지직 노이즈
   let EERIE = false, hiss = null;
-  function applyRate(el) { try { el.preservesPitch = !EERIE; el.mozPreservesPitch = !EERIE; el.webkitPreservesPitch = !EERIE; el.playbackRate = EERIE ? 0.62 : 1; } catch (e) {} }
+  function applyRate(el) { if (el && el._k === 'halluc') { try { el.playbackRate = 1; } catch (e) {} return; } try { el.preservesPitch = !EERIE; el.mozPreservesPitch = !EERIE; el.webkitPreservesPitch = !EERIE; el.playbackRate = EERIE ? 0.62 : 1; } catch (e) {} }
   function eerie(on) {
     on = !!on; if (on === EERIE) return; EERIE = on;
     Object.keys(els).forEach(k => applyRate(els[k]));
+    try { if (on) play('halluc'); } catch (e) {}
     resume();
     if (on && ctx && !hiss) {
       const len = ctx.sampleRate * 2, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < len; i++) { let v = (Math.random() * 2 - 1) * 0.5; if (Math.random() < 0.0009) v = (Math.random() < .5 ? -1 : 1); d[i] = v; } // 잔잔한 지글거림 + 가끔 툭툭 튀는 소리
       const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
-      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7;
+      const bp = ctx.createBiquadFilter(); bp.type = 'highpass'; bp.frequency.value = 900; bp.Q.value = 0.5;
       const g = ctx.createGain(); g.gain.value = 0;
-      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.23; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.23; lg.gain.value = 0.02; lfo.connect(lg); lg.connect(g.gain);
       src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(); lfo.start();
       hiss = { src, g, lfo };
     }
-    if (hiss && ctx) { const t = ctx.currentTime, to = on && vol.on ? 0.035 * Math.max(.3, vol.sfx) : 0; hiss.g.gain.cancelScheduledValues(t); hiss.g.gain.setValueAtTime(hiss.g.gain.value, t); hiss.g.gain.linearRampToValueAtTime(to, t + 1.2); if (!on) setTimeout(() => { if (!EERIE && hiss) { try { hiss.src.stop(); hiss.lfo.stop(); } catch (e) {} hiss = null; } }, 1500); }
+    if (hiss && ctx) { const t = ctx.currentTime, to = on && vol.on ? 0.075 * Math.max(.4, vol.sfx) : 0; hiss.g.gain.cancelScheduledValues(t); hiss.g.gain.setValueAtTime(hiss.g.gain.value, t); hiss.g.gain.linearRampToValueAtTime(to, t + 1.2); if (!on) setTimeout(() => { if (!EERIE && hiss) { try { hiss.src.stop(); hiss.lfo.stop(); } catch (e) {} hiss = null; } }, 1500); }
     if (ctx && musicBus) { try { const t = ctx.currentTime; /* 합성 곡도 살짝 어둡게 */ } catch (e) {} }
+  }
+  // ☔ 빗소리: 잔잔한 쏴아(필터 거친 노이즈) + 가끔 톡톡 떨어지는 빗방울. 실내에서는 작고 먹먹하게
+  let rainN = null, rainLv = 0, rainKey = '';
+  function rain(level) {
+    level = Math.max(0, Math.min(1, +level || 0)); const key = level.toFixed(2) + '|' + vol.on + '|' + vol.sfx; if (key === rainKey && (rainN || !level)) return; rainKey = key; rainLv = level;
+    if (level) resume(); if (!ctx) return;
+    if (!rainN && level) {
+      const len = ctx.sampleRate * 3, b = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = last * .55 + w * .45; d[i] = last; if (Math.random() < .0016) { const a = (Math.random() * .7 + .3) * (Math.random() < .5 ? -1 : 1); for (let j = 0; j < 90 && i + j < len; j++) d[i + j] += a * Math.exp(-j / 14) * .6; } } }
+      const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .3;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 350;
+      const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
+      rainN = { src, g, lp };
+    }
+    if (rainN) {
+      const t = ctx.currentTime, to = vol.on ? level * 0.11 * Math.max(.4, vol.sfx) : 0;
+      rainN.g.gain.cancelScheduledValues(t); rainN.g.gain.setValueAtTime(rainN.g.gain.value, t); rainN.g.gain.linearRampToValueAtTime(to, t + 1.5);
+      rainN.lp.frequency.setTargetAtTime(level < .6 ? 1300 : 5200, t, .4); // 실내: 먹먹하게
+    }
   }
   function fileStop(k) { const el = els[k]; if (!el) return; el._want = false; if (!el.paused) ramp(k, 0, 600, () => { if (!el._want) el.pause(); }); }
   let themeEl = null; // (호환용)
   // restart: 이미 그 곡이 나오고 있어도 처음부터 (컷씬 시작 때)
   function play(name, night, restart) {
     if (name === 'talk' || name === 'cinema') return; // 대화 · 컷씬: 흐르던 배경음악을 그대로
+    if (EERIE) { name = 'halluc'; night = false; } // 👁 환각의 날: 하루 종일 이 곡만
     name = ALIAS[name] || name;
     const fk = fileOf(name);
     if (fk) {
@@ -399,8 +423,8 @@ const AudioSys = (() => {
   function sfx(name) { if (!ctx || !vol.on) return; try { SFX[name] && SFX[name](); } catch (e) {} }
 
   function save() { try { localStorage.setItem('belesta_audio', JSON.stringify(vol)); } catch (e) {} }
-  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; Object.keys(els).forEach(k => { clearInterval(fades[k]); els[k].volume = cur === k ? themeTarget() : 0; }); save(); }
-  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (els[cur]) { clearInterval(fades[cur]); els[cur].volume = themeTarget(); } save(); }
+  function setOn(on) { vol.on = on; if (master) master.gain.value = on ? 1 : 0; Object.keys(els).forEach(k => { clearInterval(fades[k]); els[k].volume = cur === k ? themeTarget(k) : 0; }); save(); }
+  function setMusic(v) { vol.music = v; if (musicBus) musicBus.gain.value = v * MUSIC_GAIN; if (els[cur]) { clearInterval(fades[cur]); els[cur].volume = themeTarget(cur); } save(); }
   function setSfx(v) { vol.sfx = v; if (sfxBus) sfxBus.gain.value = v * 0.6; save(); }
-  return { play, sfx, resume, vol, setOn, setMusic, setSfx, eerie, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
+  return { play, sfx, resume, vol, setOn, setMusic, setSfx, eerie, rain, current: () => cur, renderOffline, renderFoot, songs: () => Object.keys(SONGS) };
 })();

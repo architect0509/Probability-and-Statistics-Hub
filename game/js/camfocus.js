@@ -81,6 +81,7 @@
   let idle = 0, lastP = '', lastNudge = 0;
   window.camNudge = () => nudge();
   function nudge() {
+    if (typeof S !== 'undefined' && S && S.dayEv && S.dayEv.id === 'halluc') return; // 환각의 날엔 나비 없음
     const p = GUIDE.path, tgt = p[Math.min(p.length - 1, 10)];
     const cv = document.getElementById('game'); if (!cv) return;
     const r = cv.getBoundingClientRect();

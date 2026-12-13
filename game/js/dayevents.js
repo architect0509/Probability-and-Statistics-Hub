@@ -143,7 +143,12 @@
   window.DAYRAIN_BURST = ms => { burstUntil = Date.now() + (ms || 25000); syncRain(); };
   // 「갑작스러운 소나기」 돌발 이벤트가 뜨면 잠깐 비를 내린다
   if (typeof openTurn === 'function') { const _ot = openTurn; window.openTurn = openTurn = function (t) { try { if (t && /소나기/.test(t.title || '') && MAP && /^(town|forest)$/.test(MAP.theme)) window.DAYRAIN_BURST(30000); } catch (e) {} return _ot.apply(this, arguments); }; }
-  function syncRain() { setRain(!!(S && MAP && /^(town|forest)$/.test(MAP.theme) && (today() === 'rain' || Date.now() < burstUntil))); }
+  function syncRain() {
+    const wet = !!(S && MAP && (today() === 'rain' || Date.now() < burstUntil)), out = !!(MAP && /^(town|forest)$/.test(MAP.theme));
+    setRain(wet && out);
+    // ☔ 빗소리: 바깥은 크게, 실내는 작고 먹먹하게, 동굴 · 던전은 안 들림
+    try { AudioSys.rain(wet ? (out ? 1 : MAP.theme === 'interior' ? .4 : 0) : 0); } catch (e) {}
+  }
 
   // ---------------------------------------------------------------- 상단 표시
   function chip() {
