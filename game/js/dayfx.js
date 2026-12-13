@@ -227,11 +227,11 @@
     const d = D(), nx = S.dayNext && d[S.dayNext];
     const ids = Object.keys(d);
     return { _vm: true, obj: 'crystal', svg: typeof window.pixHTML === 'function' ? window.pixHTML('crystal', '예지 자판기') : undefined, title: '🔮 예지 자판기', sub: `동전 ${PRICE}G · 내일을 고르세요`, noIgnore: true, many: true,
-      desc: `보라색 자판기가 웅웅 울린다. 유리창 속 수정 구슬이 빙글빙글 돈다.\n「띠링♪ 내일의 운명을 판매합니다. 1회 ${PRICE}G. 환불 불가. 부작용: 내일이 옴.」\n${nx ? `\n<span class="ex">📌 이미 예약된 내일: ${nx.ic} ${esc(nx.n)}</span>` : ''}${cur() !== 'none' ? `\n<span class="ex">🔄 「오늘 되감기」(${RESET}G): 오늘을 평범한 하루로 바꾼다.</span>` : ''}\n<span class="ex">💰 가진 돈: ${S.gold}G</span>`,
+      desc: `보라색 자판기가 웅웅 울린다. 유리창 속 수정 구슬이 빙글빙글 돈다.\n「띠링♪ 내일의 운명을 판매합니다. 1회 ${PRICE}G. 환불 불가. 부작용: 내일이 옴.」\n${nx ? `\n<span class="ex">📌 이미 예약된 내일: ${nx.ic} ${esc(nx.n)}</span>` : ''}${cur() !== 'none' && cur() !== 'halluc' ? `\n<span class="ex">🔄 「오늘 되감기」(${RESET}G): 오늘을 평범한 하루로 바꾼다.</span>` : ''}\n<span class="ex">💰 가진 돈: ${S.gold}G</span>`,
       // 선택지는 한 화면에 4개씩 (다음 목록으로 넘겨 본다)
       choices: ids.slice(page * 4, page * 4 + 4).map(k => ({ t: `${d[k].ic} 내일은 「${d[k].n}」`, tag: `${PRICE}G`, run: () => buy(k) }))
         .concat([{ t: `▶ 다른 날 보기 (${page + 1}/${Math.ceil(ids.length / 4)})`, kind: 'normal', run: () => vmTurn((page + 1) % Math.ceil(ids.length / 4)) }])
-        .concat(cur() !== 'none' ? [{ t: '🔄 오늘 되감기 (오늘을 평범하게)', tag: `${RESET}G`, run: rewind }] : [{ t: '그만둔다', kind: 'ignore', run: () => null }]) };
+        .concat(cur() !== 'none' && cur() !== 'halluc' ? [{ t: '🔄 오늘 되감기 (오늘을 평범하게)', tag: `${RESET}G`, run: rewind }] : [{ t: '그만둔다', kind: 'ignore', run: () => null }]) };
   }
   function buy(k) {
     const d = D()[k];
@@ -242,7 +242,7 @@
     return { _vm: true, obj: 'crystal', title: '🔮 예지 완료', noIgnore: true, desc: `덜컹! 배출구에서 작은 캡슐이 굴러 나온다. 안에 쪽지가 들어 있다.\n\n<b>「내일은 ${d.ic} ${esc(d.n)}」</b>${odd}\n\n<span class="ex">💡 다음 날 아침 6시에 그날이 된다. (자고 일어나도 된다)</span>`, choices: [{ t: '캡슐을 주머니에 넣는다', run: () => null }] };
   }
   function rewind() {
-    if (window.STORY3 && [1, 2].includes(window.STORY3.step()) && cur() === 'halluc') return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠…링…」 화면에 붉은 글자가 번진다. 「이 꿈은 되감을 수 없습니다. 잠에서 깨어나세요.」', choices: [{ t: '물러선다', run: () => null }] };
+    if (cur() === 'halluc') return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「띠…링…」 화면에 붉은 글자가 번진다. 「이 날은 되감을 수 없습니다. 시간이 멈춰 있습니다. 침대에서 잠드세요.」', choices: [{ t: '물러선다', run: () => null }] };
     if (S.gold < RESET) return { _vm: true, obj: 'crystal', title: '🔮 예지 자판기', noIgnore: true, desc: '「잔액 부족. 시간은 비쌉니다.」', choices: [{ t: '돌아선다', run: () => null }] };
     const was = cur(); S.gold -= RESET; try { syncHUD(); } catch (e) {}
     S.dayEv.id = 'none'; S.dayEv.told = true; try { save(); } catch (e) {}

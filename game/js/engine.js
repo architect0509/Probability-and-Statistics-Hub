@@ -1318,7 +1318,7 @@ function shake(a) { shakeAmt = Math.max(shakeAmt, a); }
 const MOVE_MS = 150;
 function update(dt) {
   S.playMs += dt; musicTick(dt);
-  if (!dlgOpen && !panelOpen) S.time += dt / 1000;
+  if (!dlgOpen && !panelOpen && !(S.dayEv && S.dayEv.id === 'halluc')) S.time += dt / 1000; // 환각의 날에는 시간이 멈춘다 (침대에서 자야만 끝난다)
   // 플레이어 이동 (8방향 · 칸 사이 끊김 없이 이어 걷기)
   if (PLAYER.moving > 0) {
     PLAYER.moving -= dt;

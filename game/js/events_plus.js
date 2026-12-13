@@ -1350,7 +1350,7 @@
       if (MAP.theme === 'town' && ROOFSET.has(c)) { x.drawImage(LAYER, xx * TS, yy * TS, TS, TS, xx * TS, yy * TS, TS, TS); mask[yy * W + xx] = 1; any = true; }
     }
     (MAP.landmarks || []).forEach(l => { const lm = LANDMARKS.find(q => q.id === l.id); if (!lm) return; x.drawImage(lmImage(lm), l.x * TS, l.y * TS); for (let j = 0; j < l.fh; j++) for (let i = 0; i < l.fw; i++) mask[(l.y + j) * W + l.x + i] = 1; any = true; });
-    FRONT = any ? { cv, mask, map: MAP } : null;
+    FRONT = any ? { cv, mask, map: MAP, layer: LAYER } : null; buildFront._layer = LAYER;
   }
   function drawEnt(ctx, a, t, alpha) {
     const spr = a.spr; if (!spr || !spr[a.dir]) return;
@@ -1363,7 +1363,8 @@
     ctx.restore();
   }
   window.drawFrontLayer = function (ctx, t, ents) {
-    if (!FRONT || FRONT.map !== MAP) { safe(buildFront); if (!FRONT) return; }
+    // 지도 그림(LAYER)이 다시 그려지면 지붕 레이어도 다시 (환각의 날이 끝난 뒤 부서진 지붕이 남던 문제)
+    if (!FRONT || FRONT.map !== MAP || FRONT.layer !== LAYER) { if (FRONT || buildFront._layer !== LAYER) safe(buildFront); if (!FRONT) return; }
     ctx.drawImage(FRONT.cv, 0, 0);
     const W = MAP.w, M = FRONT.mask, inM = (x, y) => x >= 0 && y >= 0 && x < W && y < MAP.h && M[y * W + x];
     (ents || []).forEach(a => {
