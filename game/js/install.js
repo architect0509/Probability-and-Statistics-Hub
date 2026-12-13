@@ -38,6 +38,9 @@
   #getg .gg-c b.t { display: block; font-size: 13.5px; margin-bottom: 3px; }
   #getg .gg-c p { margin: 0 0 7px; color: #5a4030; }
   #getg .gg-c ol { margin: 4px 0 2px 18px; padding: 0; }
+  #getg .gb.big { font-size: 15px; padding: 10px 18px; }
+  #getg .gg-note { margin: 8px 0 0 !important; font-size: 11px; color: #3a7a3a !important; }
+  #getg .gg-adv summary { cursor: pointer; list-style: none; } #getg .gg-adv summary::-webkit-details-marker { display: none; } #getg .gg-adv summary::before { content: '▸ '; } #getg .gg-adv[open] summary::before { content: '▾ '; } #getg .gg-adv p { margin-top: 6px; }
   #getg .gg-c.rec { box-shadow: 0 0 0 2px #2b1a24, 0 0 0 4px #d9b56a, inset -2px -2px 0 #e4cf9e; }
   #getg .gg-tag { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 10px; background: #d9b56a; color: #2b1a24; vertical-align: 1px; }
   #getg button.gb { min-height: 34px; padding: 0 12px; border: 0; font: 800 12.5px 'Galmuri11', sans-serif; cursor: pointer; background: #ffd84d; color: #2b1a24; box-shadow: 0 0 0 2px #2b1a24, inset 2px 2px 0 #fff3b0, inset -2px -2px 0 #c99a20; }
@@ -57,26 +60,30 @@
   document.body.appendChild(box);
   box.addEventListener('click', e => { if (e.target === box) close(); });
 
+  const EDGE = /Edg\//.test(UA), CHROME = /Chrome\//.test(UA) && !EDGE && !/OPR\//.test(UA), CAN_PWA = EDGE || CHROME || /SamsungBrowser/.test(UA);
   function installCard() {
-    if (standalone()) return `<div class="gg-c"><b class="t">✅ 지금 앱으로 실행 중</b><p>이미 설치된 게임이에요. 인터넷이 없어도 열려요.</p></div>`;
+    if (standalone()) return `<div class="gg-c rec"><b class="t">✅ 프로그램으로 실행 중</b><p>이미 설치된 벨레스타 연대기예요. 인터넷이 없어도 열려요.</p></div>`;
     let how;
-    if (deferred) how = `<p>버튼을 누르면 설치 창이 떠요. 설치하면 홈 화면에 「벨레스타」 아이콘이 생기고, 전체 화면 · 가로 모드로 바로 실행돼요.</p><div class="gg-row"><button class="gb" data-a="install">📲 앱으로 설치</button></div>`;
-    else if (IOS) how = `<p>아이폰 · 아이패드는 Safari에서 이렇게 설치해요.</p><ol><li>아래쪽(아이패드는 위쪽) <b>공유 버튼</b> 누르기</li><li><b>「홈 화면에 추가」</b> 누르기</li><li>오른쪽 위 <b>「추가」</b></li></ol><p>홈 화면의 「벨레스타」 아이콘으로 열면 주소창 없이 앱처럼 실행돼요. (Safari가 아닌 앱 안 브라우저에서는 이 메뉴가 없을 수 있어요)</p>`;
-    else if (ANDROID) how = `<p>설치 창이 바로 안 뜨면 브라우저 메뉴에서 설치해요.</p><ol><li>Chrome 오른쪽 위 <b>⋮</b> (삼성 인터넷은 아래 <b>≡</b>)</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b></li></ol><p>카카오톡 · 인스타 안 브라우저에서 열었다면 「다른 브라우저로 열기」부터 해 주세요.</p>`;
-    else how = `<p>PC의 Chrome · Edge에서는 주소창 오른쪽 <b>설치 아이콘(⊕)</b>을 누르면 창 하나짜리 앱으로 설치돼요. 버튼이 안 보이면 아래 파일 받기를 쓰세요.</p>`;
-    return `<div class="gg-c ${MOBILE ? 'rec' : ''}"><b class="t">📲 앱으로 설치${MOBILE ? '<span class="gg-tag">휴대폰 추천</span>' : ''}</b>${how}</div>`;
+    if (deferred) how = `<p>${MOBILE ? '버튼을 누르면 설치 창이 떠요. 홈 화면에 「벨레스타」 아이콘이 생기고, 전체 화면 · 가로 모드로 실행돼요.' : '버튼을 누르면 설치 창이 떠요. 설치하면 <b>바탕화면 · 시작 메뉴에 「벨레스타 연대기」 프로그램</b>이 생기고, 브라우저 없이 자기 창으로 실행돼요. 인터넷이 없어도 돼요.'}</p><div class="gg-row"><button class="gb big" data-a="install">${MOBILE ? '📲 앱 설치하기' : '💻 프로그램 설치하기'}</button></div>`;
+    else if (IOS) how = `<p>아이폰 · 아이패드는 Safari에서 이렇게 설치해요.</p><ol><li>아래쪽(아이패드는 위쪽) <b>공유 버튼</b> 누르기</li><li><b>「홈 화면에 추가」</b> 누르기</li><li>오른쪽 위 <b>「추가」</b> 누르기</li></ol>`;
+    else if (ANDROID) how = `<p>설치 창이 바로 안 뜨면 브라우저 메뉴에서 설치해요.</p><ol><li>Chrome 오른쪽 위 <b>⋮</b> (삼성 인터넷은 아래 <b>≡</b>)</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b></li></ol>`;
+    else if (EDGE) how = `<p>Edge에서는 이렇게 설치해요. 설치하면 바탕화면 · 시작 메뉴에 프로그램이 생겨요.</p><ol><li>오른쪽 위 <b>⋯</b> 메뉴</li><li><b>「앱」 → 「이 사이트를 앱으로 설치」</b></li><li><b>「설치」</b> 누르기</li></ol>`;
+    else if (CHROME) how = `<p>Chrome에서는 주소창 오른쪽의 <b>설치 아이콘(⊕ 또는 모니터 모양)</b>을 누르거나, 오른쪽 위 <b>⋮ → 「전송, 저장, 공유」 → 「페이지를 앱으로 설치」</b>를 누르세요. 바탕화면 · 시작 메뉴에 프로그램이 생겨요.</p>`;
+    else how = `<p>지금 브라우저는 프로그램 설치를 지원하지 않아요. <b>Chrome 또는 Edge</b>로 이 페이지를 열면 한 번에 설치할 수 있어요.</p><div class="gg-row"><button class="gb alt" data-a="copy">🔗 주소 복사</button><span class="gg-st" id="gg-cst"></span></div>`;
+    return `<div class="gg-c rec"><b class="t">${MOBILE ? '📲 앱으로 설치' : '💻 프로그램으로 설치'}<span class="gg-tag">추천</span></b>${how}
+      <p class="gg-note">✔ 자기 창 · 아이콘으로 실행 ✔ 인터넷 없이 실행 ✔ 새 버전이 나오면 자동으로 업데이트</p></div>`;
   }
   function render() {
     box.innerHTML = `<div class="gg">
-      <div class="gg-h"><img src="icons/favicon-32.png" alt="">게임 받기 · 벨레스타 연대기<button class="gg-x" data-a="close" aria-label="닫기">✕</button></div>
+      <div class="gg-h"><img src="icons/favicon-32.png" alt="">게임 설치 · 벨레스타 연대기<button class="gg-x" data-a="close" aria-label="닫기">✕</button></div>
       <div class="gg-b">
         ${installCard()}
-        <div class="gg-c ${MOBILE ? '' : 'rec'}"><b class="t">💾 파일로 받기 (.zip)${MOBILE ? '' : '<span class="gg-tag">PC 추천</span>'}</b>
-          <p>게임 파일 전체를 압축 파일 하나로 받아요. 압축을 풀고 <b>「게임 시작.html」</b>을 열면 인터넷 없이 실행돼요. (USB · 다른 컴퓨터로 옮기기 좋아요)</p>
-          <div class="gg-row"><button class="gb${MOBILE ? ' alt' : ''}" data-a="zip">💾 zip 받기</button><div class="gg-bar" hidden><i></i></div><span class="gg-st" id="gg-zst"></span></div></div>
         <div class="gg-c"><b class="t">🎒 세이브 옮기기</b>
-          <p>사이트 · 설치한 앱 · 받은 파일은 저장이 따로일 수 있어요. 여기서 세이브를 파일로 내보내고, 다른 쪽에서 불러오세요.</p>
+          <p>사이트와 설치한 프로그램은 저장이 따로예요. 여기서 세이브를 파일로 내보내고, 다른 쪽에서 불러오세요.</p>
           <div class="gg-row"><button class="gb alt" data-a="exp">내보내기</button><button class="gb alt" data-a="imp">불러오기</button><input type="file" accept=".json,application/json" hidden id="gg-file"><span class="gg-st" id="gg-sst"></span></div></div>
+        <details class="gg-c gg-adv"><summary><b>고급 · 파일 묶음(.zip)으로 받기</b></summary>
+          <p>설치가 안 되는 컴퓨터용. 압축을 풀고 <b>「게임 시작.html」</b>을 열면 실행돼요. (USB로 옮길 때)</p>
+          <div class="gg-row"><button class="gb alt" data-a="zip">💾 zip 받기</button><div class="gg-bar" hidden><i></i></div><span class="gg-st" id="gg-zst"></span></div></details>
       </div></div>`;
   }
   function refresh() { if (box.classList.contains('on')) render(); }
@@ -90,6 +97,7 @@
     if (a === 'close') return close();
     if (a === 'install' && deferred) { sfx('select'); deferred.prompt(); try { await deferred.userChoice; } catch (err) {} deferred = null; refresh(); return; }
     if (a === 'zip') return buildZip(b);
+    if (a === 'copy') { try { await navigator.clipboard.writeText(location.href.replace(/[?#].*$/, '')); box.querySelector('#gg-cst').textContent = '복사했어요! Chrome · Edge 주소창에 붙여 넣으세요.'; sfx('ok'); } catch (err) { box.querySelector('#gg-cst').textContent = location.href; } return; }
     if (a === 'exp') return exportSave();
     if (a === 'imp') return box.querySelector('#gg-file').click();
   });
